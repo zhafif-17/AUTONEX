@@ -1,0 +1,105 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Menu, Search, X } from "lucide-react";
+import { brands, cities } from "@/lib/data";
+
+const publicLinks = [
+  { href: "/mobil", label: "Katalog" },
+  { href: "/jual-mobil", label: "Jual Mobil" },
+  { href: "/tukar-tambah", label: "Tukar Tambah" },
+  { href: "/rental", label: "Jual ke Tempat Rental" },
+  { href: "/bandingkan", label: "Bandingkan" },
+];
+const buyerLinks = [
+  { href: "/akun/wishlist", label: "Wishlist" },
+  { href: "/chat", label: "Chat" },
+  { href: "/akun/aktivitas", label: "Riwayat Aktivitas" },
+  { href: "/akun/profil", label: "Profil Saya" },
+];
+const sellerLinks = [
+  { href: "/penjual/iklan", label: "Iklan Saya" },
+  { href: "/penjual/calon-pembeli", label: "Calon Pembeli" },
+  { href: "/penjual/penawaran", label: "Penawaran Masuk" },
+  { href: "/chat", label: "Chat" },
+  { href: "/penjual/profil", label: "Profil Penjual" },
+];
+const adminLinks = [
+  { href: "/admin/pengguna", label: "Kelola Pengguna" },
+  { href: "/admin/merk", label: "Master Merk" },
+  { href: "/admin/rental", label: "Master Tempat Rental" },
+];
+
+export function SiteShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchCity, setSearchCity] = useState("");
+  const sellerWorkspace = pathname.startsWith("/penjual/iklan") || pathname === "/penjual/calon-pembeli" || pathname === "/penjual/penawaran" || pathname === "/penjual/profil";
+  const area = pathname.startsWith("/admin") ? "admin" : sellerWorkspace ? "seller" : pathname.startsWith("/akun") || pathname.startsWith("/chat") ? "buyer" : "public";
+  const workspaceLinks = area === "admin" ? adminLinks : area === "seller" ? sellerLinks : buyerLinks;
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const params = new URLSearchParams();
+    if (searchQuery.trim()) params.set("q", searchQuery.trim());
+    if (searchCity) params.set("kota", searchCity);
+    router.push(`/mobil${params.size ? `?${params.toString()}` : ""}`);
+  }
+
+  return <>
+    {area === "public" ? <>
+      <div className="bg-white text-brand-900"><div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6 lg:flex-nowrap lg:px-8">
+        <Link href="/" className="order-0 rounded-sm text-xl font-bold tracking-[0.08em]" aria-label="AUTONEX, beranda">AUTONEX</Link>
+        <form className="order-3 flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center lg:order-1 lg:w-auto lg:flex-1" onSubmit={submitSearch}>
+          <label className="sr-only" htmlFor="header-city">Pilih kota</label>
+          <select id="header-city" aria-label="Pilih kota" value={searchCity} onChange={(event) => setSearchCity(event.target.value)} className="min-h-11 w-full rounded-lg border border-silver bg-white px-3 text-sm text-brand-900 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100 sm:w-40">
+            <option value="">Semua kota</option>{cities.map((city) => <option key={city} value={city}>{city}</option>)}
+          </select>
+          <div className="flex min-w-0 flex-1">
+            <label className="sr-only" htmlFor="header-car-search">Cari merek atau model mobil</label>
+            <input id="header-car-search" type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Cari kendaraan impianmu di sini..." className="min-h-11 min-w-0 flex-1 rounded-l-lg border border-silver bg-white px-3 text-sm text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"/>
+            <button type="submit" aria-label="Cari mobil" className="inline-flex min-h-11 min-w-12 items-center justify-center rounded-r-lg bg-accent-500 text-white hover:bg-accent-600"><Search aria-hidden="true" size={20}/></button>
+          </div>
+        </form>
+        <div className="order-2 ml-auto flex shrink-0 items-center gap-2 lg:order-2">
+          <Link className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-brand-600 hover:text-accent-600" href="/masuk">Masuk</Link>
+          <Link className="inline-flex min-h-11 items-center rounded-lg border border-brand-600 px-4 text-sm font-semibold text-brand-600 hover:bg-brand-50" href="/jual-mobil">Jual</Link>
+        </div>
+      </div></div>
+      <header className="relative z-10 border-b border-white/15 bg-brand-600 text-white">
+        <div className="mx-auto flex min-h-12 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <nav className="hidden items-center gap-6 lg:flex" aria-label="Navigasi utama">{publicLinks.map((item) => <Link key={item.href} className={`min-h-11 content-center text-sm transition-colors hover:text-accent-200 ${pathname === item.href ? "font-semibold text-white" : "text-brand-100"}`} href={item.href}>{item.label}</Link>)}</nav>
+          <span className="text-sm font-semibold text-white lg:hidden">Navigasi</span>
+          <button type="button" aria-label={menuOpen ? "Tutup menu" : "Buka menu"} aria-expanded={menuOpen} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-white/30 lg:hidden" onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
+        </div>
+        {menuOpen ? <nav className="grid gap-1 border-t border-white/15 px-4 py-3 lg:hidden" aria-label="Navigasi seluler">{publicLinks.map((item) => <Link key={item.href} className="flex min-h-11 items-center rounded-lg px-3 text-sm text-brand-100 hover:bg-white/10 hover:text-white" href={item.href} onClick={() => setMenuOpen(false)}>{item.label}</Link>)}</nav> : null}
+      </header>
+    </> : <header className="relative z-10 bg-brand-600 text-white">
+      <div className="mx-auto flex min-h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <Link href="/" className="rounded-sm text-xl font-bold tracking-[0.08em]" aria-label="AUTONEX, beranda">AUTONEX</Link>
+        <nav className="hidden items-center gap-5 lg:flex" aria-label="Navigasi utama">
+          {publicLinks.map((item) => <Link key={item.href} className={`min-h-11 content-center text-sm transition-colors hover:text-accent-200 ${pathname === item.href ? "text-white" : "text-brand-100"}`} href={item.href}>{item.label}</Link>)}
+          <Link className="inline-flex min-h-11 items-center rounded-lg border border-white/30 px-4 text-sm font-semibold hover:bg-white/10" href="/masuk">Masuk</Link>
+        </nav>
+        <button type="button" aria-label={menuOpen ? "Tutup menu" : "Buka menu"} aria-expanded={menuOpen} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-white/30 lg:hidden" onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
+      </div>
+      {menuOpen ? <nav className="grid gap-1 border-t border-white/15 px-4 py-3 lg:hidden" aria-label="Navigasi seluler">{publicLinks.map((item) => <Link key={item.href} className="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-white/10" href={item.href} onClick={() => setMenuOpen(false)}>{item.label}</Link>)}<Link className="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-white/10" href="/masuk" onClick={() => setMenuOpen(false)}>Masuk</Link></nav> : null}
+    </header>}
+    <div className="bg-brand-50"><p className="mx-auto max-w-7xl px-4 py-1.5 text-xs text-brand-400 sm:px-6 lg:px-8">Pratinjau Fase 1. Data yang tampil merupakan data contoh.</p></div>
+    {area === "public" ? <main className="w-full min-w-0 flex-1">{children}</main> : <div className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-5 sm:px-6 lg:px-8"><div className="grid min-w-0 gap-6 md:grid-cols-[230px_minmax(0,1fr)]">
+      <aside className={`min-w-0 rounded-2xl ${area === "buyer" ? "border border-silver bg-white" : "bg-brand-900 text-white"} p-3 md:p-4`}>
+        <p className={`px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wide ${area === "buyer" ? "text-brand-400" : "text-brand-200"}`}>{area === "buyer" ? "Akun Pembeli" : area === "seller" ? "Area Penjual" : "Area Admin"}</p>
+        <nav aria-label={`Navigasi ${area}`} className="flex min-w-0 gap-1 overflow-x-auto md:grid">{workspaceLinks.map((item) => <Link key={item.href} className={`flex min-h-11 shrink-0 items-center rounded-lg px-3 text-sm font-medium transition-colors ${pathname === item.href ? area === "buyer" ? "bg-brand-100 text-brand-600" : "bg-brand-700 text-white" : area === "buyer" ? "text-brand-400 hover:bg-brand-50 hover:text-brand-600" : "text-brand-200 hover:bg-brand-800 hover:text-white"}`} href={item.href}>{item.label}</Link>)}</nav>
+      </aside>
+      <main className="min-w-0">{children}</main>
+    </div></div>}
+    <footer className="mt-12 bg-brand-600 text-white"><div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+      <div><Link href="/" className="font-bold tracking-[0.08em]">AUTONEX</Link><p className="mt-1 text-xs text-brand-200">Cari mobil seken melalui katalog AUTONEX.</p></div>
+      <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-brand-100" aria-label="Navigasi footer"><Link className="min-h-11 content-center hover:text-white" href="/mobil">Katalog mobil</Link><Link className="min-h-11 content-center hover:text-white" href="/jual-mobil">Jual mobil</Link><Link className="min-h-11 content-center hover:text-white" href="/tukar-tambah">Tukar tambah</Link><Link className="min-h-11 content-center hover:text-white" href="/rental">Tempat rental</Link><Link className="min-h-11 content-center hover:text-white" href="/bandingkan">Bandingkan mobil</Link></nav>
+      <p className="text-xs text-brand-200">© 2026 AUTONEX</p>
+    </div></footer>
+  </>;
+}
