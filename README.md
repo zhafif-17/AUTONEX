@@ -87,3 +87,8 @@ Perintah tersebut memerlukan akses internet dan akan menulis ulang `public/data/
 Aplikasi saat ini adalah pratinjau Fase 1. Data kendaraan, akun, penawaran, dan interaksi lain masih berupa data contoh; perubahan belum disimpan ke backend atau database. Integrasi autentikasi produksi, email, chat real-time, dan penyimpanan transaksi belum tersedia.
 
 Untuk cakupan fitur dan kriteria produk, lihat [PRD-JB-MOBIL.md](./PRD-JB-MOBIL.md).
+
+## Kontributor
+
+- zhafif-17
+- rizkyfitrahr13-oss
