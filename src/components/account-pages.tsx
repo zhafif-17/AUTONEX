@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { cars, carHref, formatRupiah } from "@/lib/data";
 import { Badge, Button, CarArtwork, Card, EmptyState, Input, PageTitle } from "@/components/ui";
-import { useAuth } from "@/components/auth-provider";
 
 export function WishlistPage() {
   const [saved, setSaved] = useState([cars[0], cars[1]]);
@@ -37,43 +36,33 @@ export function BuyerProfilePage() {
   return <><PageTitle title="Profil Saya" description="Perbarui nama dan nomor telepon pada akun Anda."/><Card className="max-w-2xl"><form className="grid gap-4" onSubmit={(event) => { event.preventDefault(); if (phone.replace(/\D/g, "").length < 10 || phone.replace(/\D/g, "").length > 15) { setNotice("Nomor telepon harus berisi 10 sampai 15 digit."); return; } setNotice("Pratinjau Fase 1. Perubahan profil belum disimpan ke server."); }}><Input label="Nama" minLength={3} maxLength={100} value={name} onChange={(event) => setName(event.target.value)}/><Input label="Nomor telepon" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="0812XXXXXXXX" hint="Nomor contoh ditulis dengan karakter X."/><Input label="Email akun Google" type="email" value="nama@contoh.com" readOnly/><Button type="submit">Simpan Profil</Button></form>{notice ? <p role="status" className="mt-4 rounded-lg bg-accent-50 p-3 text-sm text-accent-800">{notice}</p> : null}</Card></>;
 }
 
-const buyerConversations = [
+const conversations = [
   { id: "percakapan-01", title: "Toyota Avanza G 2019", other: "Dimas Motor Bekasi", last: "Ya, iklan masih aktif. Silakan ajukan jadwal untuk melihat mobil.", time: "10.30" },
   { id: "percakapan-02", title: "Honda HR-V SE 2021", other: "Ratna Auto Serpong", last: "Silakan ajukan jadwal test drive yang sesuai.", time: "Kemarin" },
 ];
-const sellerConversations = [
-  { id: "percakapan-01", title: "Toyota Avanza G 2019", other: "Bayu Saputra", last: "Apakah mobil masih tersedia?", time: "10.30" },
-  { id: "percakapan-02", title: "Honda HR-V SE 2021", other: "Sari Wulandari", last: "Bisa test drive akhir pekan ini?", time: "Kemarin" },
-];
 
 export function ChatListPage() {
-  const { account } = useAuth();
-  const isSeller = account?.role === "SELLER";
-  const conversations = isSeller ? sellerConversations : buyerConversations;
-  return <><PageTitle title="Daftar Chat" description={isSeller ? "Percakapan dengan pembeli." : "Percakapan dengan penjual."}/><Card>{conversations.length ? <div className="divide-y divide-silver">{conversations.map((chat) => <Link key={chat.id} href={`/chat/${chat.id}`} className="flex min-h-20 flex-col justify-center gap-1 py-3 hover:bg-brand-50 sm:flex-row sm:items-center sm:justify-between sm:px-3"><div><p className="font-semibold text-brand-600">{chat.title}</p><p className="text-sm text-brand-400">{chat.other} · {chat.last}</p></div><span className="text-xs text-brand-400">{chat.time} · data contoh</span></Link>)}</div> : <EmptyState title="Belum ada percakapan." description={isSeller ? "Percakapan dengan pembeli akan tampil di sini." : "Percakapan dengan penjual akan tampil di sini."} href="/mobil" action="Lihat Katalog"/>}</Card></>;
+  return <><PageTitle title="Daftar Chat" description="Percakapan dengan pembeli atau penjual."/><Card>{conversations.length ? <div className="divide-y divide-silver">{conversations.map((chat) => <Link key={chat.id} href={`/chat/${chat.id}`} className="flex min-h-20 flex-col justify-center gap-1 py-3 hover:bg-brand-50 sm:flex-row sm:items-center sm:justify-between sm:px-3"><div><p className="font-semibold text-brand-600">{chat.title}</p><p className="text-sm text-brand-400">{chat.other} · {chat.last}</p></div><span className="text-xs text-brand-400">{chat.time} · data contoh</span></Link>)}</div> : <EmptyState title="Belum ada percakapan." description="Percakapan dengan penjual akan tampil di sini." href="/mobil" action="Lihat Katalog"/>}</Card></>;
 }
 
 export function ChatRoomPage({ conversationId }: { conversationId: string }) {
-  const { account } = useAuth();
-  const isSeller = account?.role === "SELLER";
-  const conversations = isSeller ? sellerConversations : buyerConversations;
   const selected = conversations.find((item) => item.id === conversationId);
-  const initialMessages = getMessagesFor(conversationId, isSeller);
+  const initialMessages = getMessagesForBuyer(conversationId);
   const [messages, setMessages] = useState(initialMessages);
   const [text, setText] = useState("");
   const [notice, setNotice] = useState("");
-  useEffect(() => { setMessages(getMessagesFor(conversationId, isSeller)); }, [conversationId, isSeller]);
+  useEffect(() => { setMessages(getMessagesForBuyer(conversationId)); }, [conversationId]);
   function send(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const value = text.trim(); if (!value || value.length > 1000) return; setMessages((list) => [...list, { id: Date.now(), mine: true, text: value }]); setText(""); setNotice("Pesan tampil pada pratinjau lokal dan belum dikirim ke server."); }
   if (!selected) return <><PageTitle title="Ruang Chat" description="Percakapan tidak ditemukan."/><EmptyState title="Belum ada riwayat pesan." description="Pilih percakapan dari daftar chat." href="/chat" action="Kembali ke Daftar Chat"/></>;
-  return <><div className="mb-5"><Link href="/chat" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-600">Kembali ke daftar chat</Link><PageTitle title={selected.title} description={`Dengan ${selected.other}. Data percakapan contoh.`}/></div><Card className="flex min-h-[520px] flex-col !p-0"><div className="flex-1 space-y-4 p-4 sm:p-6" aria-live="polite">{messages.map((message) => <div key={message.id} className={`flex ${message.mine ? "justify-end" : "justify-start"}`}><p className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm ${message.mine ? "bg-accent-500 text-white" : "bg-brand-100 text-brand-600"}`}>{message.text}</p></div>)}</div><form className="border-t border-silver p-4" onSubmit={send}><label className="sr-only" htmlFor="chat-message">Tulis pesan</label><textarea id="chat-message" rows={3} maxLength={1000} value={text} onChange={(event) => setText(event.target.value)} className="w-full resize-y rounded-lg border border-silver p-3 text-sm focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100" placeholder={isSeller ? "Tulis pesan untuk pembeli" : "Tulis pesan untuk penjual"}/><div className="mt-2 flex flex-wrap items-center justify-between gap-3"><span className="text-xs text-brand-400">{text.length}/1000 karakter</span><Button type="submit" disabled={!text.trim() || text.length > 1000}>Kirim Pesan</Button></div>{notice ? <p role="status" className="mt-2 text-xs text-brand-400">{notice}</p> : null}</form></Card></>;
+  return <><div className="mb-5"><Link href="/chat" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-600">Kembali ke daftar chat</Link><PageTitle title={selected.title} description={`Dengan ${selected.other}. Data percakapan contoh.`}/></div><Card className="flex min-h-[520px] flex-col !p-0"><div className="flex-1 space-y-4 p-4 sm:p-6" aria-live="polite">{messages.map((message) => <div key={message.id} className={`flex ${message.mine ? "justify-end" : "justify-start"}`}><p className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm ${message.mine ? "bg-accent-500 text-white" : "bg-brand-100 text-brand-600"}`}>{message.text}</p></div>)}</div><form className="border-t border-silver p-4" onSubmit={send}><label className="sr-only" htmlFor="chat-message">Tulis pesan</label><textarea id="chat-message" rows={3} maxLength={1000} value={text} onChange={(event) => setText(event.target.value)} className="w-full resize-y rounded-lg border border-silver p-3 text-sm focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100" placeholder="Tulis pesan untuk penjual"/><div className="mt-2 flex flex-wrap items-center justify-between gap-3"><span className="text-xs text-brand-400">{text.length}/1000 karakter</span><Button type="submit" disabled={!text.trim() || text.length > 1000}>Kirim Pesan</Button></div>{notice ? <p role="status" className="mt-2 text-xs text-brand-400">{notice}</p> : null}</form></Card></>;
 }
 
-function getMessagesFor(conversationId: string, isSeller: boolean) {
+function getMessagesForBuyer(conversationId: string) {
   const sellerReply = conversationId === "percakapan-02"
     ? "Iklan masih aktif. Silakan ajukan jadwal test drive yang sesuai."
     : "Ya, iklan masih aktif. Silakan ajukan jadwal untuk melihat mobil.";
   return [
-    { id: 1, mine: !isSeller, text: "Apakah mobil masih tersedia?" },
-    { id: 2, mine: isSeller, text: sellerReply },
+    { id: 1, mine: true, text: "Apakah mobil masih tersedia?" },
+    { id: 2, mine: false, text: sellerReply },
   ];
 }

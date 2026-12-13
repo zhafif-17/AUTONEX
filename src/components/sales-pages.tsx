@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ChevronDown, ChevronUp, Search } from "lucide-react";
-import { cars, carHref, brands, formatNumber, formatRupiah } from "@/lib/data";
+import { cars, carHref, formatNumber, formatRupiah } from "@/lib/data";
 import { Badge, Button, Card, EmptyState, Input, PageTitle, Select } from "@/components/ui";
 
 type CatalogTransmission = { id: number; name: string };
@@ -13,7 +13,6 @@ type CatalogYear = { id: number; name: string; variants: CatalogVariant[] };
 type CatalogModel = { id: number; name: string; years: CatalogYear[] };
 type CatalogBrand = { id: number; name: string; image?: string; models: CatalogModel[] };
 type VehicleCatalog = { source: string; scrapedAt: string; brands: CatalogBrand[] };
-const allowedBrands = new Set(brands);
 const mileageRanges = Array.from({ length: 30 }, (_, index) => {
   const start = index * 10000;
   const end = start + 10000;
@@ -57,12 +56,12 @@ function VehicleDetailsFields({ prefix }: { prefix: string }) {
     let active = true;
     fetch("/data/carsome-vehicle-catalog.json")
       .then((response) => {
-        if (!response.ok) throw new Error(`Katalog AUTONEX gagal dimuat (${response.status}).`);
+        if (!response.ok) throw new Error(`Katalog Carsome gagal dimuat (${response.status}).`);
         return response.json() as Promise<VehicleCatalog>;
       })
       .then((data) => {
         if (!active) return;
-        setCatalog({ ...data, brands: data.brands.filter((item) => allowedBrands.has(item.name)) });
+        setCatalog(data);
         setCatalogStatus("ready");
       })
       .catch(() => {

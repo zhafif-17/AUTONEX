@@ -26,15 +26,39 @@ const seededCars: Car[] = [
 ];
 
 export const cars: Car[] = seededCars.map((car) => ({ ...car, seller: car.sellerId === "toko-nusantara" ? "Dimas Motor Bekasi" : "Ratna Auto Serpong" }));
-const featuredBrandNames = ["BYD", "Chery", "Wuling", "Suzuki", "Toyota", "Honda", "Mitsubishi", "Daihatsu", "Hyundai", "Mazda", "Nissan"];
-export const brands = [...new Set([...featuredBrandNames, ...cars.map((car) => car.brand)])].sort((left, right) => left.localeCompare(right, "id"));
+export const brands = [...new Set(cars.map((car) => car.brand))].sort();
 export const cities = [...new Set(cars.map((car) => car.city))].sort((left, right) => left.localeCompare(right, "id"));
 export const featuredCars = cars.slice(0, 3);
-export const rentals = [
-  { id: "rental-sinar", name: "Rental Mobil Sinar Jaya", city: "Surabaya", address: "Jl. Ahmad Yani 120", phone: "031XXXXXXX", email: "nama@contoh.com" },
-  { id: "rental-nusantara", name: "Tempat Rental Contoh", city: "Bandung", address: "Alamat contoh", phone: "022XXXXXXX", email: "" },
-  { id: "rental-jakarta", name: "Tempat Rental Contoh", city: "Jakarta", address: "Alamat contoh", phone: "021XXXXXXX", email: "nama@contoh.com" },
+export type Rental = {
+  id: string; name: string; city: string; address: string; phone: string; email: string;
+  hours?: string; lat?: number; lng?: number;
+};
+
+// Data kontak dikumpulkan dari situs resmi dan direktori publik masing-masing rental (Desember 2026).
+export const rentals: Rental[] = [
+  { id: "olxmobbi-cempaka-putih", name: "OLXmobbi Store - Cempaka Putih", city: "Jakarta Pusat", address: "Jl. Jenderal Ahmad Yani No. 51, Cempaka Putih Timur, Jakarta Pusat 10510", phone: "0813-6830-1922", email: "", hours: "Senin-Minggu 13.00-17.00", lat: -6.185628, lng: 106.8752 },
+  { id: "olxmobbi-itc-cempaka-mas", name: "OLXmobbi Store - ITC Cempaka Mas", city: "Jakarta Pusat", address: "B1 Parking, ITC Cempaka Mas, Jl. Letjen Suprapto No. Kav. 1, Jakarta Pusat 10640", phone: "0812-3998-8287", email: "", hours: "Senin-Minggu 09.00-17.00", lat: -6.164462, lng: 106.877354 },
+  { id: "olxmobbi-roxy-square", name: "OLXmobbi Store - Roxy Square", city: "Jakarta Barat", address: "Roxy Square, area parkir Lt. 6, Jl. Kyai Tapa No. 1, Tomang, Jakarta Barat 11440", phone: "0812-9557-5816", email: "", hours: "Senin-Minggu 13.00-17.00", lat: -6.166782, lng: 106.799589 },
+  { id: "trac-kantor-pusat", name: "TRAC - PT Serasi Autoraya", city: "Jakarta Utara", address: "GRHA SERA, Jl. Mitra Sunter Boulevard Kav. 90/C2, Sunter Jaya, Tanjung Priok, Jakarta Utara 14350", phone: "021-2660-5333", email: "rco.nasional@trac.astra.co.id" },
+  { id: "mpm-rent-kantor-pusat", name: "MPMRent - PT Mitra Pinasthika Mustika Rent", city: "Tangerang", address: "Sunburst CBD Lot II No. 10, Jl. Kapten Soebijanto Djojohadikusumo, BSD City, Tangerang 15322", phone: "021-5315-7668", email: "contact@mpm-rent.com" },
+  { id: "agungrent-jakarta", name: "Agungrent - PT Agung Solusi Trans", city: "Jakarta Timur", address: "Jl. Pinang Ranti II No. 38, Jakarta Timur 13560", phone: "021-298-260-84", email: "cs@agungrent.co.id" },
+  { id: "universal-bandung", name: "PT Universal Rental Mobil - Bandung", city: "Bandung", address: "Jl. Maulana Yusuf No. 1, Citarum, Bandung Wetan, Kota Bandung 40115", phone: "022-4202233", email: "bandung@ptuniversal.com" },
+  { id: "dewa-rental-bandung", name: "Dewa Rental Mobil Bandung", city: "Bandung", address: "Jl. Dr. Djunjunan No. 103, Sukabungah, Sukajadi, Kota Bandung 40161", phone: "0857-2337-7997", email: "info@dewarentalmobilbandung.com", hours: "Senin-Minggu 07.00-22.00" },
+  { id: "universal-surabaya", name: "PT Universal Rental Mobil - Surabaya", city: "Surabaya", address: "Jl. Raya Kupang Baru No. 41, Sonokwijenan, Sukomanunggal, Surabaya 60189", phone: "031-7310000", email: "surabaya@ptuniversal.com" },
+  { id: "ws-rent-a-car", name: "WS Rent a Car - PT Wijaya Santoso Rental", city: "Surabaya", address: "Dian Istana Blok F2-35, Wiyung, Surabaya 60228", phone: "0813-1641-3681", email: "wsrentalmobil@gmail.com" },
+  { id: "okkarent-surabaya", name: "OKKarent Surabaya", city: "Surabaya", address: "Jl. Gn. Anyar Jaya No. 4, Gunung Anyar, Surabaya 60294", phone: "0813-3460-3687", email: "info@okkarent.com" },
+  { id: "satrio-langit-yogyakarta", name: "Satrio Langit Transport", city: "Yogyakarta", address: "Jl. Imogiri Timur 200B, Giwangan, Umbulharjo, Yogyakarta 55163", phone: "0274-4340-635", email: "satriolangit.transport@gmail.com" },
 ];
+
+export const rentalTelHref = (phone: string) => {
+  const digits = phone.replace(/\D/g, "");
+  return `tel:${digits.startsWith("0") ? `+62${digits.slice(1)}` : digits}`;
+};
+
+export const rentalMapUrl = (rental: Rental) => {
+  const query = rental.lat !== undefined && rental.lng !== undefined ? `${rental.lat},${rental.lng}` : `${rental.name}, ${rental.address}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+};
 export const sellerProfile = { id: "toko-nusantara", name: "Dimas Motor Bekasi", city: "Bekasi", phone: "0812XXXXXXXX", email: "nama@contoh.com" };
 export const formatRupiah = (value: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
 export const formatNumber = (value: number) => new Intl.NumberFormat("id-ID").format(value);
