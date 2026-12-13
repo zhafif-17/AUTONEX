@@ -52,7 +52,6 @@ npm start
 - `/mobil/[slug]` — detail mobil, inspeksi, dan simulasi cicilan.
 - `/jual-mobil` — formulir data kendaraan untuk penjualan.
 - `/tukar-tambah` — formulir tukar tambah.
-- `/rental` — daftar kontak tempat rental.
 - `/masuk` — tampilan masuk dan daftar pratinjau.
 - `/verifikasi` — tampilan verifikasi kode.
 

@@ -34,7 +34,6 @@ import {
   cities,
   formatNumber,
   formatRupiah,
-  rentals,
   type Car,
 } from "@/lib/data";
 import { articleHref } from "@/lib/articles";
@@ -1036,55 +1035,6 @@ export function SellerPublicPage({ id }: { id: string }) {
           </div>
         </section>
       </div>
-    </div>
-  );
-}
-
-export function RentalPage() {
-  return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <PageTitle
-        title="Jual Mobil ke Tempat Rental"
-        description="Hubungi tempat rental berikut untuk menanyakan penjualan kendaraan Anda."
-      />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {rentals.map((rental) => (
-          <Card key={rental.id}>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold text-brand-600">
-                  {rental.name}
-                </h2>
-                <p className="mt-1 flex items-center gap-2 text-sm text-brand-400">
-                  <MapPin size={16} aria-hidden="true" />
-                  {rental.city}
-                </p>
-              </div>
-              <Badge tone="blue">Tempat rental</Badge>
-            </div>
-            <p className="mt-5 text-sm text-brand-400">Alamat</p>
-            <p className="text-sm text-brand-600">{rental.address}</p>
-            <p className="mt-3 text-sm text-brand-400">Nomor telepon</p>
-            <p className="inline-flex min-h-11 items-center font-semibold text-brand-600">
-              {rental.phone}
-            </p>
-            {rental.email ? (
-              <>
-                <p className="mt-2 text-sm text-brand-400">Email</p>
-                <p className="inline-flex min-h-11 items-center break-all font-medium text-brand-600">
-                  {rental.email}
-                </p>
-              </>
-            ) : null}
-          </Card>
-        ))}
-      </div>
-      {rentals.length === 0 ? (
-        <EmptyState
-          title="Belum ada tempat rental."
-          description="Daftar tempat rental akan tampil di sini."
-        />
-      ) : null}
     </div>
   );
 }

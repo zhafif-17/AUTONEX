@@ -127,7 +127,6 @@ export function SellCarPage() {
       </form></Card>
       <aside className="grid content-start gap-4">
         <Card><h2 className="text-lg font-bold text-brand-600">Alur Penjualan</h2><ol className="mt-4 grid gap-4">{[["Isi data kendaraan", "Masukkan detail dasar mobil yang ingin dijual."], ["Tinjau kondisi mobil", "Penjual dan pembeli membahas pemeriksaan kendaraan."], ["Sepakati penjualan", "Lanjutkan setelah kedua pihak menyetujui harga dan kondisi."]].map(([title, description], index) => <li key={title} className="flex gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-100 text-sm font-semibold text-brand-600">{index + 1}</span><div><h3 className="font-semibold text-brand-600">{title}</h3><p className="mt-1 text-sm text-brand-400">{description}</p></div></li>)}</ol></Card>
-        <Card className="bg-brand-50 shadow-none"><p className="text-sm font-semibold text-brand-600">Ingin menawarkan mobil ke tempat rental?</p><Link href="/rental" className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent-600 hover:text-accent-700">Lihat kontak tempat rental</Link></Card>
       </aside>
     </div>
   </div>;

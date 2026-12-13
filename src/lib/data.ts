@@ -30,11 +30,6 @@ const featuredBrandNames = ["BYD", "Chery", "Wuling", "Suzuki", "Toyota", "Honda
 export const brands = [...new Set([...featuredBrandNames, ...cars.map((car) => car.brand)])].sort((left, right) => left.localeCompare(right, "id"));
 export const cities = [...new Set(cars.map((car) => car.city))].sort((left, right) => left.localeCompare(right, "id"));
 export const featuredCars = cars.slice(0, 3);
-export const rentals = [
-  { id: "rental-sinar", name: "Rental Mobil Sinar Jaya", city: "Surabaya", address: "Jl. Ahmad Yani 120", phone: "031XXXXXXX", email: "nama@contoh.com" },
-  { id: "rental-nusantara", name: "Tempat Rental Contoh", city: "Bandung", address: "Alamat contoh", phone: "022XXXXXXX", email: "" },
-  { id: "rental-jakarta", name: "Tempat Rental Contoh", city: "Jakarta", address: "Alamat contoh", phone: "021XXXXXXX", email: "nama@contoh.com" },
-];
 export const sellerProfile = { id: "toko-nusantara", name: "Dimas Motor Bekasi", city: "Bekasi", phone: "0812XXXXXXXX", email: "nama@contoh.com" };
 export const formatRupiah = (value: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
 export const formatNumber = (value: number) => new Intl.NumberFormat("id-ID").format(value);

@@ -11,7 +11,6 @@ const publicLinks = [
   { href: "/mobil", label: "Katalog" },
   { href: "/jual-mobil", label: "Jual Mobil" },
   { href: "/tukar-tambah", label: "Tukar Tambah" },
-  { href: "/rental", label: "Jual ke Tempat Rental" },
   { href: "/bandingkan", label: "Bandingkan" },
   { href: "/artikel", label: "Artikel" },
 ];
@@ -32,7 +31,6 @@ const sellerLinks = [
 const adminLinks = [
   { href: "/admin/pengguna", label: "Kelola Pengguna" },
   { href: "/admin/merk", label: "Master Merk" },
-  { href: "/admin/rental", label: "Master Tempat Rental" },
   { href: "/admin/artikel", label: "Kelola Artikel" },
 ];
 
@@ -117,7 +115,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
     </div></div>}
     <footer className="mt-12 bg-brand-600 text-white"><div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
       <div><Link href="/" className="font-bold tracking-[0.08em]">AUTONEX</Link><p className="mt-1 text-xs text-brand-200">Cari mobil seken melalui katalog AUTONEX.</p></div>
-      <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-brand-100" aria-label="Navigasi footer"><Link className="min-h-11 content-center hover:text-white" href="/mobil">Katalog mobil</Link><Link className="min-h-11 content-center hover:text-white" href="/jual-mobil">Jual mobil</Link><Link className="min-h-11 content-center hover:text-white" href="/tukar-tambah">Tukar tambah</Link><Link className="min-h-11 content-center hover:text-white" href="/rental">Tempat rental</Link><Link className="min-h-11 content-center hover:text-white" href="/bandingkan">Bandingkan mobil</Link><Link className="min-h-11 content-center hover:text-white" href="/artikel">Artikel &amp; panduan</Link></nav>
+      <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-brand-100" aria-label="Navigasi footer"><Link className="min-h-11 content-center hover:text-white" href="/mobil">Katalog mobil</Link><Link className="min-h-11 content-center hover:text-white" href="/jual-mobil">Jual mobil</Link><Link className="min-h-11 content-center hover:text-white" href="/tukar-tambah">Tukar tambah</Link><Link className="min-h-11 content-center hover:text-white" href="/bandingkan">Bandingkan mobil</Link><Link className="min-h-11 content-center hover:text-white" href="/artikel">Artikel &amp; panduan</Link></nav>
       <p className="text-xs text-brand-200">© 2026 AUTONEX</p>
     </div></footer>
   </>;
