@@ -5,12 +5,25 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
+  ArrowUpDown,
+  Calculator,
+  CalendarDays,
+  Camera,
+  CarFront,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
+  Clock,
   Eye,
   EyeOff,
+  FileText,
   MapPin,
+  MessageCircle,
   Phone,
+  RefreshCw,
+  Search,
+  Send,
   SlidersHorizontal,
   X,
 } from "lucide-react";
@@ -19,12 +32,15 @@ import {
   carHref,
   cars,
   cities,
-  featuredCars,
   formatNumber,
   formatRupiah,
   rentals,
   type Car,
 } from "@/lib/data";
+import { articleHref } from "@/lib/articles";
+import { demoAccounts } from "@/lib/demo-accounts";
+import { useArticles } from "@/components/use-articles";
+import { useAuth } from "@/components/auth-provider";
 import {
   Badge,
   Button,
@@ -37,10 +53,8 @@ import {
   Select,
 } from "@/components/ui";
 
-const featuredBrands = [
-  { name: "BYD", wordmark: "BYD" },
-  { name: "JAECOO", wordmark: "JAECOO" },
-  { name: "Geely", logo: "/images/brands/geely.png" },
+const featuredBrands: { name: string; logo: string; wordmark?: string }[] = [
+  { name: "BYD", logo: "/images/brands/byd-logo.png" },
   { name: "Wuling", logo: "/images/brands/wuling.png" },
   { name: "Chery", logo: "/images/brands/chery.png" },
   { name: "Suzuki", logo: "/images/brands/suzuki.png" },
@@ -51,40 +65,127 @@ const featuredBrands = [
   { name: "Hyundai", logo: "/images/brands/hyundai.png" },
   { name: "Mazda", logo: "/images/brands/mazda.png" },
   { name: "Nissan", logo: "/images/brands/nissan.png" },
-  { name: "MG", logo: "/images/brands/mg.png" },
+];
+
+const howItWorks = [
+  {
+    id: "cara-membeli",
+    label: "Cara Membeli",
+    steps: [
+      {
+        title: "Pilih mobil",
+        description:
+          "Temukan mobil seken impian dari katalog AUTONEX yang sudah melalui inspeksi.",
+        icon: Search,
+        href: "/mobil",
+        linkLabel: "Cari mobil",
+      },
+      {
+        title: "Ajukan penawaran",
+        description:
+          "Hubungi penjual atau ajukan penawaran langsung melalui halaman mobil.",
+        icon: MessageCircle,
+      },
+      {
+        title: "Inspeksi dan test drive",
+        description:
+          "Pelajari laporan inspeksi dan jadwalkan test drive sebelum memutuskan.",
+        icon: ClipboardCheck,
+      },
+      {
+        title: "Selesaikan transaksi",
+        description:
+          "Sepakati harga, selesaikan pembayaran, lalu mobil siap diambil.",
+        icon: CarFront,
+      },
+    ],
+  },
+  {
+    id: "cara-menjual",
+    label: "Cara Menjual",
+    steps: [
+      {
+        title: "Pasang iklan",
+        description:
+          "Unggah foto dan detail mobil Anda melalui formulir jual mobil AUTONEX.",
+        icon: Camera,
+        href: "/jual-mobil",
+        linkLabel: "Jual mobil",
+      },
+      {
+        title: "Inspeksi mobil",
+        description:
+          "Tim AUTONEX memeriksa kondisi mobil agar calon pembeli lebih yakin.",
+        icon: ClipboardCheck,
+      },
+      {
+        title: "Terima penawaran",
+        description:
+          "Kelola penawaran dari calon pembeli lewat dashboard penjual.",
+        icon: MessageCircle,
+      },
+      {
+        title: "Selesaikan transaksi",
+        description:
+          "Sepakati harga dan serahkan mobil setelah pembayaran diterima.",
+        icon: FileText,
+      },
+    ],
+  },
+  {
+    id: "cara-tukar-tambah",
+    label: "Cara Tukar Tambah",
+    steps: [
+      {
+        title: "Ajukan mobil lama",
+        description:
+          "Kirim detail mobil lama Anda untuk mendapatkan estimasi nilai tukar.",
+        icon: RefreshCw,
+        href: "/tukar-tambah",
+        linkLabel: "Mulai tukar tambah",
+      },
+      {
+        title: "Dapatkan penilaian",
+        description:
+          "Tim kami menghitung nilai mobil lama berdasarkan kondisi dan pasar.",
+        icon: Calculator,
+      },
+      {
+        title: "Pilih mobil pengganti",
+        description:
+          "Pilih mobil AUTONEX yang sesuai dengan kebutuhan dan anggaran Anda.",
+        icon: CarFront,
+      },
+      {
+        title: "Selesaikan selisih",
+        description: "Bayar selisih harga dan mobil pengganti siap digunakan.",
+        icon: Send,
+      },
+    ],
+  },
 ];
 
 export function HomePage() {
+  const [activeGuide, setActiveGuide] = useState(howItWorks[0].id);
+  const { articles } = useArticles();
+  const homeArticles = articles.slice(0, 3);
+
   return (
     <>
-      <section className="relative isolate overflow-hidden bg-brand-50 text-white">
+      <section aria-label="Banner AUTONEX" className="w-full bg-brand-50">
         <Image
-          src="/images/hero-banner-moody-sports-cars.jpg"
-          alt=""
-          fill
+          src="/images/home-banner-autonex.png"
+          alt="Banner AUTONEX: Temukan mobil impian, mulai perjalanan luar biasa."
+          width={3780}
+          height={1890}
           sizes="100vw"
           preload
-          style={{ objectPosition: "center 50%" }}
-          className="object-cover"
+          className="block h-auto w-full"
         />
-        <div className="relative z-10 mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-          <div className="hero-banner-copy max-w-3xl">
-            <p className="mb-4 text-sm font-semibold text-accent-200">
-              Katalog mobil seken AUTONEX
-            </p>
-            <h1 className="max-w-3xl text-4xl font-bold leading-[1.12] sm:text-5xl lg:text-[3.25rem]">
-              Cari mobil seken, cek inspeksinya, lalu hubungi penjual langsung.
-            </h1>
-            <p className="mt-5 max-w-xl text-base text-white/95">
-              Bandingkan detail kendaraan dan hitung perkiraan cicilan sebelum
-              menghubungi penjual.
-            </p>
-          </div>
-        </div>
       </section>
       <section
         aria-labelledby="featured-brands-title"
-        className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10"
+        className="mx-auto max-w-7xl px-4 pt-8 pb-4 sm:px-6 lg:px-8 lg:pt-10 lg:pb-5"
       >
         <div className="mb-5 flex items-center justify-between gap-4">
           <h2
@@ -100,15 +201,15 @@ export function HomePage() {
             Lihat Semua
           </Link>
         </div>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
-          {featuredBrands.map((item) => (
+        <div className="grid grid-cols-3 gap-x-2 gap-y-3 sm:grid-cols-6 lg:gap-x-3 lg:gap-y-5">
+          {featuredBrands.slice(0, 6).map((item) => (
             <Link
               key={item.name}
               href={`/mobil?merk=${encodeURIComponent(item.name)}`}
               aria-label={`Lihat mobil merek ${item.name}`}
-              className="group flex min-w-0 flex-col items-center gap-2 text-center"
+              className="group flex min-w-0 flex-col items-center gap-1.5 text-center sm:gap-2"
             >
-              <span className="grid h-20 w-full place-items-center rounded-xl border border-silver bg-white p-3 transition-colors group-hover:border-accent-300 group-focus-visible:outline-2 group-focus-visible:outline-accent-500">
+              <span className="grid h-16 w-full place-items-center rounded-lg border border-silver bg-white p-2 transition-colors group-hover:border-accent-300 group-focus-visible:outline-2 group-focus-visible:outline-accent-500 sm:h-20 sm:rounded-xl sm:p-3">
                 {item.logo ? (
                   <Image
                     src={item.logo}
@@ -116,36 +217,32 @@ export function HomePage() {
                     width={160}
                     height={64}
                     sizes="160px"
-                    className="h-10 w-32 object-contain"
+                    className="h-6 w-16 object-contain sm:h-8 sm:w-20 lg:h-10 lg:w-28"
                   />
                 ) : (
                   <span
                     aria-hidden="true"
-                    className={
-                      item.name === "JAECOO"
-                        ? "text-sm font-bold italic tracking-[0.22em] text-brand-900"
-                        : "text-xl font-black tracking-[0.18em] text-brand-900"
-                    }
+                    className="text-base font-black tracking-[0.18em] text-brand-900 sm:text-xl"
                   >
                     {item.wordmark}
                   </span>
                 )}
               </span>
-              <span className="text-sm font-medium text-brand-400">
+              <span className="text-xs font-medium text-brand-400 sm:text-sm">
                 {item.name}
               </span>
             </Link>
           ))}
         </div>
       </section>
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+      <section className="mx-auto max-w-7xl px-4 pt-6 pb-12 sm:px-6 lg:px-8 lg:pt-8 lg:pb-16">
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="text-sm font-semibold text-accent-600">
               Dari katalog aktif
             </p>
             <h2 className="mt-1 text-2xl font-bold text-brand-600 sm:text-3xl">
-              Mobil terbaru
+              Rekomendasi Mobil Second
             </h2>
           </div>
           <Link
@@ -155,7 +252,7 @@ export function HomePage() {
             Lihat semua mobil
           </Link>
         </div>
-        {featuredCars.length === 0 ? (
+        {cars.length === 0 ? (
           <EmptyState
             title="Belum ada mobil aktif."
             description="Buka katalog untuk melihat mobil yang tersedia."
@@ -163,13 +260,191 @@ export function HomePage() {
             action="Buka Katalog"
           />
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {featuredCars.map((car) => (
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+            {cars.map((car) => (
               <CarCard key={car.slug} car={car} />
             ))}
           </div>
         )}
       </section>
+      <section
+        aria-labelledby="how-it-works-title"
+        className="border-t border-silver bg-snow"
+      >
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-accent-600">
+                Mudah dan transparan
+              </p>
+              <h2
+                id="how-it-works-title"
+                className="mt-1 text-2xl font-bold text-brand-600 sm:text-3xl"
+              >
+                Cara Jual &amp; Beli Mobil
+              </h2>
+            </div>
+            <p className="max-w-md text-sm text-brand-400">
+              Empat langkah sederhana untuk membeli, menjual, atau menukar
+              tambah mobil Anda di AUTONEX.
+            </p>
+          </div>
+          <div className="sticky top-0 z-20 -mx-4 bg-snow px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+            <div
+              role="tablist"
+              aria-label="Panduan cara jual beli mobil"
+              className="flex gap-1 overflow-x-auto border-b border-silver pb-px [scrollbar-width:none] sm:gap-2 [&::-webkit-scrollbar]:hidden"
+            >
+              {howItWorks.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  id={`how-tab-${item.id}`}
+                  aria-selected={activeGuide === item.id}
+                  aria-controls={`how-panel-${item.id}`}
+                  onClick={() => setActiveGuide(item.id)}
+                  className={`min-h-11 shrink-0 rounded-t-lg border-b-2 px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 sm:px-4 ${
+                    activeGuide === item.id
+                      ? "border-accent-500 text-accent-600"
+                      : "border-transparent text-brand-400 hover:text-brand-600"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {howItWorks.map((item) => (
+            <div
+              key={item.id}
+              role="tabpanel"
+              id={`how-panel-${item.id}`}
+              aria-labelledby={`how-tab-${item.id}`}
+              hidden={activeGuide !== item.id}
+              className="mt-6"
+            >
+              <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+                {item.steps.map((step, index) => {
+                  const Icon = step.icon;
+                  return (
+                    <article
+                      key={step.title}
+                      className="flex h-full flex-col rounded-2xl border border-silver bg-white p-4 shadow-card sm:p-5"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="grid h-10 w-10 place-items-center rounded-full bg-accent-50 text-accent-600">
+                          <Icon size={20} aria-hidden="true" />
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="text-2xl font-bold text-brand-100"
+                        >
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+                      </div>
+                      <h4 className="mt-4 text-base font-semibold text-brand-600">
+                        {step.title}
+                      </h4>
+                      <p className="mt-1 text-sm leading-relaxed text-brand-400">
+                        {step.description}
+                      </p>
+                      {step.href && step.linkLabel ? (
+                        <Link
+                          href={step.href}
+                          className="mt-auto inline-flex min-h-11 items-center gap-1 pt-3 text-sm font-semibold text-accent-600 hover:text-accent-700"
+                        >
+                          {step.linkLabel}
+                          <ChevronRight size={16} aria-hidden="true" />
+                        </Link>
+                      ) : null}
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+      {homeArticles.length ? (
+      <section
+        aria-labelledby="articles-title"
+        className="border-t border-silver bg-white"
+      >
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-accent-600">
+                Artikel &amp; Panduan
+              </p>
+              <h2
+                id="articles-title"
+                className="mt-1 text-2xl font-bold text-brand-600 sm:text-3xl"
+              >
+                Artikel &amp; Panduan Otomotif
+              </h2>
+            </div>
+            <div className="flex flex-col gap-1 sm:items-end">
+              <p className="max-w-md text-sm text-brand-400">
+                Tips, panduan, dan wawasan seputar jual beli mobil untuk
+                membantu keputusan Anda.
+              </p>
+              <Link
+                href="/artikel"
+                className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-accent-600 hover:text-accent-700"
+              >
+                Lihat semua artikel
+                <ChevronRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+            {homeArticles.map((article) => (
+              <Link
+                key={article.slug}
+                href={articleHref(article.slug)}
+                className="group flex h-full flex-col overflow-hidden rounded-2xl border border-silver bg-white shadow-card transition-colors hover:border-accent-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+              >
+                <span className="relative block aspect-[16/9] w-full overflow-hidden bg-snow">
+                  <Image
+                    src={article.image}
+                    alt={article.imageAlt}
+                    fill
+                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                    className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  <span className="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-accent-600 shadow-sm">
+                    {article.category}
+                  </span>
+                </span>
+                <span className="flex flex-1 flex-col p-4 sm:p-5">
+                  <h3 className="line-clamp-2 text-base font-semibold text-brand-600 transition-colors group-hover:text-accent-600 sm:text-lg">
+                    {article.title}
+                  </h3>
+                  <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-brand-400">
+                    {article.excerpt}
+                  </p>
+                  <span className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-4 text-xs text-brand-400">
+                    <span className="inline-flex items-center gap-1.5">
+                      <CalendarDays size={14} aria-hidden="true" />
+                      {article.date}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock size={14} aria-hidden="true" />
+                      {article.readTime}
+                    </span>
+                  </span>
+                  <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-accent-600">
+                    Baca artikel
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+      ) : null}
     </>
   );
 }
@@ -182,6 +457,19 @@ type CatalogFilters = {
   query?: string;
   city?: string;
 };
+const sortOptions = [
+  { value: "direkomendasikan", label: "Direkomendasikan" },
+  { value: "terbaru", label: "Mobil Terbaru" },
+  { value: "harga-rendah", label: "Harga: Rendah ke Tinggi" },
+  { value: "harga-tinggi", label: "Harga: Tinggi ke Rendah" },
+  { value: "jarak-rendah", label: "Jarak Tempuh: Rendah ke Tinggi" },
+  { value: "jarak-tinggi", label: "Jarak Tempuh: Tinggi ke Rendah" },
+  { value: "tahun-baru", label: "Tahun: Baru ke Lama" },
+  { value: "tahun-lama", label: "Tahun: Lama ke Baru" },
+  { value: "cicilan-rendah", label: "Cicilan: Rendah ke Tinggi" },
+  { value: "cicilan-tinggi", label: "Cicilan: Tinggi ke Rendah" },
+] as const;
+type SortValue = (typeof sortOptions)[number]["value"];
 export function CatalogPage({ initial = {} }: { initial?: CatalogFilters }) {
   const router = useRouter();
   const [query, setQuery] = useState(initial.query ?? "");
@@ -193,6 +481,21 @@ export function CatalogPage({ initial = {} }: { initial?: CatalogFilters }) {
     initial.brands ?? [],
   );
   const [applied, setApplied] = useState(initial);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [sortBy, setSortBy] = useState<SortValue>("direkomendasikan");
+  const [sortOpen, setSortOpen] = useState(false);
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 1024px)").matches) setFilterOpen(true);
+  }, []);
+  useEffect(() => {
+    if (!mobileFilterOpen && !sortOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [mobileFilterOpen, sortOpen]);
   const filterBrands = [
     ...new Set([...brands, ...(initial.brands ?? [])]),
   ].sort((left, right) => left.localeCompare(right, "id"));
@@ -201,27 +504,38 @@ export function CatalogPage({ initial = {} }: { initial?: CatalogFilters }) {
   ].sort((left, right) => left.localeCompare(right, "id"));
   const invalidYears =
     yearFrom !== "" && yearTo !== "" && Number(yearFrom) > Number(yearTo);
-  const filtered = useMemo(
-    () =>
-      cars.filter(
-        (car) =>
-          (!applied.query ||
-            `${car.brand} ${car.model}`
-              .toLocaleLowerCase("id")
-              .includes(applied.query.toLocaleLowerCase("id"))) &&
-          (!applied.city || car.city === applied.city) &&
-          (!applied.transmission ||
-            car.transmission.toLowerCase() ===
-              applied.transmission.toLowerCase()) &&
-          (!applied.yearFrom || car.year >= Number(applied.yearFrom)) &&
-          (!applied.yearTo || car.year <= Number(applied.yearTo)) &&
-          (!applied.brands?.length || applied.brands.includes(car.brand)),
-      ),
-    [applied],
-  );
+  const filtered = useMemo(() => {
+    const result = cars.filter(
+      (car) =>
+        (!applied.query ||
+          `${car.brand} ${car.model}`
+            .toLocaleLowerCase("id")
+            .includes(applied.query.toLocaleLowerCase("id"))) &&
+        (!applied.city || car.city === applied.city) &&
+        (!applied.transmission ||
+          car.transmission.toLowerCase() ===
+            applied.transmission.toLowerCase()) &&
+        (!applied.yearFrom || car.year >= Number(applied.yearFrom)) &&
+        (!applied.yearTo || car.year <= Number(applied.yearTo)) &&
+        (!applied.brands?.length || applied.brands.includes(car.brand)),
+    );
+    const comparators: Record<SortValue, (left: Car, right: Car) => number> = {
+      direkomendasikan: () => 0,
+      terbaru: (left, right) => right.year - left.year,
+      "harga-rendah": (left, right) => left.price - right.price,
+      "harga-tinggi": (left, right) => right.price - left.price,
+      "jarak-rendah": (left, right) => left.mileage - right.mileage,
+      "jarak-tinggi": (left, right) => right.mileage - left.mileage,
+      "tahun-baru": (left, right) => right.year - left.year,
+      "tahun-lama": (left, right) => left.year - right.year,
+      "cicilan-rendah": (left, right) => left.price - right.price,
+      "cicilan-tinggi": (left, right) => right.price - left.price,
+    };
+    return [...result].sort(comparators[sortBy]);
+  }, [applied, sortBy]);
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (invalidYears) return;
+    if (invalidYears) return false;
     const next: CatalogFilters = {
       query,
       city,
@@ -241,6 +555,114 @@ export function CatalogPage({ initial = {} }: { initial?: CatalogFilters }) {
       scroll: false,
     });
     setApplied(next);
+    return true;
+  }
+  function renderFilterForm(
+    onSubmit: (event: FormEvent<HTMLFormElement>) => void,
+    onDone?: () => void,
+  ) {
+    return (
+      <form className="grid gap-4" onSubmit={onSubmit}>
+        <Input
+          label="Merek atau model"
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Contoh: Avanza"
+        />
+        <Select
+          label="Lokasi"
+          value={city}
+          onChange={(event) => setCity(event.target.value)}
+        >
+          <option value="">Semua kota</option>
+          {filterCities.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </Select>
+        <Select
+          label="Transmisi"
+          value={transmission}
+          onChange={(event) => setTransmission(event.target.value)}
+        >
+          <option value="">Semua transmisi</option>
+          <option value="manual">Manual</option>
+          <option value="matic">Matic</option>
+        </Select>
+        <div className="grid grid-cols-2 gap-3">
+          <Input
+            label="Tahun dari"
+            type="number"
+            min="1990"
+            max="2026"
+            value={yearFrom}
+            onChange={(event) => setYearFrom(event.target.value)}
+            error={
+              invalidYears
+                ? "Tahun dari harus lebih kecil atau sama dengan tahun sampai."
+                : undefined
+            }
+          />
+          <Input
+            label="Tahun sampai"
+            type="number"
+            min="1990"
+            max="2026"
+            value={yearTo}
+            onChange={(event) => setYearTo(event.target.value)}
+          />
+        </div>
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium text-brand-600">
+            Merk
+          </legend>
+          <div className="grid grid-cols-2 gap-x-2 gap-y-1 sm:grid-cols-1">
+            {filterBrands.map((item) => (
+              <label
+                key={item}
+                className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-brand-400"
+              >
+                <input
+                  className="h-4 w-4 accent-accent-500"
+                  type="checkbox"
+                  checked={selectedBrands.includes(item)}
+                  onChange={(event) =>
+                    setSelectedBrands((old) =>
+                      event.target.checked
+                        ? [...old, item]
+                        : old.filter((value) => value !== item),
+                    )
+                  }
+                />
+                {item}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <Button type="submit" disabled={invalidYears}>
+          Terapkan Filter
+        </Button>
+        <Button
+          type="button"
+          variant="quiet"
+          onClick={() => {
+            setQuery("");
+            setCity("");
+            setTransmission("");
+            setYearFrom("");
+            setYearTo("");
+            setSelectedBrands([]);
+            setApplied({});
+            router.replace("/mobil", { scroll: false });
+            onDone?.();
+          }}
+        >
+          Hapus Filter
+        </Button>
+      </form>
+    );
   }
   const title = applied.brands?.length
     ? `Mobil Seken ${applied.brands.join(", ")}`
@@ -252,122 +674,77 @@ export function CatalogPage({ initial = {} }: { initial?: CatalogFilters }) {
         description="Cari berdasarkan merek, model, dan kota, lalu persempit dengan transmisi atau tahun."
       />
       <div className="grid gap-6 lg:grid-cols-[270px_minmax(0,1fr)]">
-        <Card className="h-fit">
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal size={18} aria-hidden="true" />
-            <h2 className="font-semibold text-brand-600">Filter mobil</h2>
-          </div>
-          <form className="mt-5 grid gap-4" onSubmit={applyFilters}>
-            <Input
-              label="Merek atau model"
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Contoh: Avanza"
+        <Card className="hidden h-fit lg:block">
+          <button
+            type="button"
+            onClick={() => setFilterOpen((open) => !open)}
+            aria-expanded={filterOpen}
+            aria-controls="catalog-filter-body"
+            className="flex min-h-11 w-full items-center justify-between gap-2 text-left"
+          >
+            <span className="flex items-center gap-2">
+              <SlidersHorizontal size={18} aria-hidden="true" />
+              <span className="font-semibold text-brand-600">Filter mobil</span>
+            </span>
+            <ChevronDown
+              size={20}
+              aria-hidden="true"
+              className={`shrink-0 text-brand-400 transition-transform ${filterOpen ? "rotate-180" : ""}`}
             />
-            <Select
-              label="Lokasi"
-              value={city}
-              onChange={(event) => setCity(event.target.value)}
-            >
-              <option value="">Semua kota</option>
-              {filterCities.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </Select>
-            <Select
-              label="Transmisi"
-              value={transmission}
-              onChange={(event) => setTransmission(event.target.value)}
-            >
-              <option value="">Semua transmisi</option>
-              <option value="manual">Manual</option>
-              <option value="matic">Matic</option>
-            </Select>
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                label="Tahun dari"
-                type="number"
-                min="1990"
-                max="2026"
-                value={yearFrom}
-                onChange={(event) => setYearFrom(event.target.value)}
-                error={
-                  invalidYears
-                    ? "Tahun dari harus lebih kecil atau sama dengan tahun sampai."
-                    : undefined
-                }
-              />
-              <Input
-                label="Tahun sampai"
-                type="number"
-                min="1990"
-                max="2026"
-                value={yearTo}
-                onChange={(event) => setYearTo(event.target.value)}
-              />
-            </div>
-            <fieldset>
-              <legend className="mb-2 text-sm font-medium text-brand-600">
-                Merk
-              </legend>
-              <div className="grid grid-cols-2 gap-x-2 gap-y-1 sm:grid-cols-1">
-                {filterBrands.map((item) => (
-                  <label
-                    key={item}
-                    className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-brand-400"
-                  >
-                    <input
-                      className="h-4 w-4 accent-accent-500"
-                      type="checkbox"
-                      checked={selectedBrands.includes(item)}
-                      onChange={(event) =>
-                        setSelectedBrands((old) =>
-                          event.target.checked
-                            ? [...old, item]
-                            : old.filter((value) => value !== item),
-                        )
-                      }
-                    />
-                    {item}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <Button type="submit" disabled={invalidYears}>
-              Terapkan Filter
-            </Button>
-            <Button
-              type="button"
-              variant="quiet"
-              onClick={() => {
-                setQuery("");
-                setCity("");
-                setTransmission("");
-                setYearFrom("");
-                setYearTo("");
-                setSelectedBrands([]);
-                setApplied({});
-                router.replace("/mobil", { scroll: false });
-              }}
-            >
-              Hapus Filter
-            </Button>
-          </form>
+          </button>
+          <div
+            id="catalog-filter-body"
+            className={filterOpen ? "mt-5" : "mt-5 hidden"}
+          >
+            {renderFilterForm(applyFilters)}
+          </div>
         </Card>
         <section aria-live="polite">
-          <p className="mb-4 text-sm text-brand-400">
-            {filtered.length} mobil dalam data contoh
-          </p>
+          <div className="mb-4 grid grid-cols-2 gap-3 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileFilterOpen(true)}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-silver bg-white px-3 text-sm font-semibold text-brand-600"
+            >
+              <SlidersHorizontal size={18} aria-hidden="true" />
+              Filter mobil
+            </button>
+            <button
+              type="button"
+              onClick={() => setSortOpen(true)}
+              aria-haspopup="dialog"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-silver bg-white px-3 text-sm font-semibold text-brand-600"
+            >
+              <ArrowUpDown size={18} aria-hidden="true" />
+              Sort
+            </button>
+          </div>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-brand-400">
+              {filtered.length} mobil dalam data contoh
+            </p>
+            <label className="hidden items-center gap-2 text-sm text-brand-400 lg:flex">
+              <span>Urutkan</span>
+              <select
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value as SortValue)}
+                className="min-h-11 rounded-xl border border-silver bg-white px-3 text-sm font-medium text-brand-600"
+              >
+                {sortOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           {filtered.length === 0 ? (
             <EmptyState
               title="Belum ada mobil yang cocok dengan filter ini."
               description="Coba ubah merk atau rentang tahun."
             />
           ) : (
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5">
               {filtered.map((car, index) => (
                 <CarCard key={car.slug} car={car} featured={index === 0} />
               ))}
@@ -375,6 +752,76 @@ export function CatalogPage({ initial = {} }: { initial?: CatalogFilters }) {
           )}
         </section>
       </div>
+      {mobileFilterOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex flex-col bg-white lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Filter mobil"
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-silver px-4 py-3">
+            <h2 className="text-base font-semibold text-brand-600">
+              Filter mobil
+            </h2>
+            <button
+              type="button"
+              onClick={() => setMobileFilterOpen(false)}
+              aria-label="Tutup filter"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-brand-600 hover:bg-brand-50"
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto px-4 py-5">
+            {renderFilterForm(
+              (event) => {
+                if (applyFilters(event)) setMobileFilterOpen(false);
+              },
+              () => setMobileFilterOpen(false),
+            )}
+          </div>
+        </div>
+      ) : null}
+      {sortOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex flex-col bg-white lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Sort By"
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-silver px-4 py-3">
+            <h2 className="text-base font-semibold text-brand-600">Sort By</h2>
+            <button
+              type="button"
+              onClick={() => setSortOpen(false)}
+              aria-label="Tutup sort"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-brand-600 hover:bg-brand-50"
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto py-2">
+            {sortOptions.map((option) => (
+              <label
+                key={option.value}
+                className="flex min-h-12 cursor-pointer items-center gap-3 px-4 text-sm text-brand-600"
+              >
+                <input
+                  type="radio"
+                  name="catalog-sort"
+                  className="h-4 w-4 accent-accent-500"
+                  checked={sortBy === option.value}
+                  onChange={() => {
+                    setSortBy(option.value);
+                    setSortOpen(false);
+                  }}
+                />
+                {option.label}
+              </label>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -642,14 +1089,184 @@ export function RentalPage() {
   );
 }
 
+export function InstallmentSimulator({
+  initialPrice = 0,
+}: {
+  initialPrice?: number;
+}) {
+  const [loanPrice, setLoanPrice] = useState(
+    initialPrice > 0 ? String(initialPrice) : "",
+  );
+  const [downPayment, setDownPayment] = useState("0");
+  const [term, setTerm] = useState("36");
+  const [rate, setRate] = useState("8");
+  const loanPriceValue = Number(loanPrice || "0");
+  const downPaymentValue = Number(downPayment || "0");
+  const termValue = Number(term || "0");
+  const rateValue = Number(rate || "0");
+  const principal = loanPriceValue - downPaymentValue;
+  const validLoan =
+    loanPriceValue > 0 &&
+    downPaymentValue >= 0 &&
+    downPaymentValue < loanPriceValue &&
+    termValue >= 12 &&
+    termValue <= 60 &&
+    Number.isInteger(termValue) &&
+    rateValue >= 0 &&
+    rateValue <= 30;
+  const loan = Math.round(
+    (principal + (principal * (rateValue / 100) * termValue) / 12) / termValue,
+  );
+  const totalPayment = Math.round(
+    loanPriceValue + (principal * (rateValue / 100) * termValue) / 12,
+  );
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Input
+          label="Harga mobil"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          placeholder="Contoh: 250000000"
+          className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          value={loanPrice}
+          onChange={(event) => setLoanPrice(event.target.value)}
+          error={
+            loanPrice.trim() !== "" && loanPriceValue <= 0
+              ? "Harga mobil harus lebih dari 0."
+              : undefined
+          }
+        />
+        <Input
+          label="Uang muka (DP)"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          max={loanPriceValue - 1}
+          value={downPayment}
+          onChange={(event) => setDownPayment(event.target.value)}
+          error={
+            loanPriceValue > 0 &&
+            downPayment.trim() !== "" &&
+            (downPaymentValue < 0 || downPaymentValue >= loanPriceValue)
+              ? "DP harus lebih kecil dari harga mobil."
+              : undefined
+          }
+        />
+        <Input
+          label="Tenor (bulan)"
+          type="number"
+          inputMode="numeric"
+          min={12}
+          max={60}
+          value={term}
+          onChange={(event) => setTerm(event.target.value)}
+          hint="12 sampai 60 bulan"
+          error={
+            term.trim() !== "" &&
+            (termValue < 12 || termValue > 60 || !Number.isInteger(termValue))
+              ? "Tenor harus bilangan bulat 12 sampai 60 bulan."
+              : undefined
+          }
+        />
+        <Input
+          label="Bunga per tahun (%)"
+          type="number"
+          inputMode="decimal"
+          min={0}
+          max={30}
+          step={0.1}
+          value={rate}
+          onChange={(event) => setRate(event.target.value)}
+          hint="Umumnya 6 sampai 12 persen"
+          error={
+            rate.trim() !== "" && (rateValue < 0 || rateValue > 30)
+              ? "Bunga harus 0 sampai 30 persen."
+              : undefined
+          }
+        />
+      </div>
+      <div className="mt-5 rounded-xl bg-brand-50 p-4">
+        <p className="text-sm text-brand-400">Perkiraan cicilan per bulan</p>
+        <p className="mt-1 text-2xl font-bold text-brand-600">
+          {validLoan ? formatRupiah(loan) : "Periksa kembali input"}
+        </p>
+        <p className="mt-2 text-sm text-brand-600">
+          Total pembayaran:{" "}
+          {validLoan ? formatRupiah(totalPayment) : "Periksa input di atas"}
+        </p>
+        <p className="mt-2 text-xs text-brand-400">
+          Estimasi flat, bukan jadwal resmi lembaga leasing.
+        </p>
+      </div>
+    </>
+  );
+}
+
+export function InstallmentSimulatorPage() {
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <PageTitle
+        title="Simulasi Cicilan"
+        description="Hitung perkiraan cicilan bulanan mobil seken. Isi harga mobil, uang muka, tenor, dan bunga, lalu lihat hasilnya langsung."
+      />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <Card>
+          <h2 className="text-2xl font-bold text-brand-600">Hitung cicilan</h2>
+          <p className="mt-1 text-sm text-brand-400">
+            Perkiraan bunga flat per tahun. Hasil tidak disimpan.
+          </p>
+          <div className="mt-5">
+            <InstallmentSimulator />
+          </div>
+        </Card>
+        <aside className="grid content-start gap-4">
+          <Card>
+            <h2 className="text-lg font-bold text-brand-600">Cara pakai</h2>
+            <ol className="mt-3 grid gap-3 text-sm text-brand-400">
+              <li>
+                <span className="font-semibold text-brand-600">1.</span> Isi
+                harga mobil sesuai iklan.
+              </li>
+              <li>
+                <span className="font-semibold text-brand-600">2.</span> Isi
+                uang muka (DP) yang akan dibayar di awal.
+              </li>
+              <li>
+                <span className="font-semibold text-brand-600">3.</span> Pilih
+                tenor, yaitu lama cicilan dalam bulan.
+              </li>
+              <li>
+                <span className="font-semibold text-brand-600">4.</span> Isi
+                bunga per tahun dari leasing, lalu lihat hasilnya.
+              </li>
+            </ol>
+          </Card>
+          <Card>
+            <p className="text-sm text-brand-400">
+              Angka ini hanya perkiraan. Nilai akhir tetap mengikuti perhitungan
+              lembaga leasing.
+            </p>
+            <Link
+              className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-accent-600 hover:text-accent-700"
+              href="/mobil"
+            >
+              Cari mobil untuk dihitung
+            </Link>
+          </Card>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
 export function CarDetailPage({ car }: { car?: Car }) {
   const router = useRouter();
+  const { account } = useAuth();
   const [photo, setPhoto] = useState(0);
   const [notice, setNotice] = useState("");
-  const [loanPrice, setLoanPrice] = useState(car?.price ?? 0);
-  const [downPayment, setDownPayment] = useState(0);
-  const [term, setTerm] = useState(36);
-  const [rate, setRate] = useState(8);
   const [offer, setOffer] = useState("");
   const [testDate, setTestDate] = useState("");
   const [phone, setPhone] = useState("");
@@ -668,23 +1285,13 @@ export function CarDetailPage({ car }: { car?: Car }) {
         </Link>
       </div>
     );
-  const principal = loanPrice - downPayment;
-  const validLoan =
-    loanPrice > 0 &&
-    downPayment >= 0 &&
-    downPayment < loanPrice &&
-    term >= 12 &&
-    term <= 60 &&
-    Number.isInteger(term) &&
-    rate >= 0 &&
-    rate <= 30;
-  const loan = Math.round(
-    (principal + (principal * (rate / 100) * term) / 12) / term,
-  );
-  const totalPayment = Math.round(
-    loanPrice + (principal * (rate / 100) * term) / 12,
-  );
   function requireLogin() {
+    if (account) {
+      setNotice(
+        `Halo ${account.name}, fitur pembeli masih berupa demo di Fase 1.`,
+      );
+      return;
+    }
     setNotice("Masuk dengan Google untuk menggunakan fitur pembeli.");
   }
   function submitOffer(event: FormEvent<HTMLFormElement>) {
@@ -768,7 +1375,9 @@ export function CarDetailPage({ car }: { car?: Car }) {
                 Hubungi Penjual
               </Button>
               <p className="mt-1 text-xs text-brand-400">
-                Masuk untuk memulai chat.
+                {account
+                  ? "Chat demo tersedia setelah backend terhubung."
+                  : "Masuk untuk memulai chat."}
               </p>
             </div>
             <div>
@@ -780,7 +1389,9 @@ export function CarDetailPage({ car }: { car?: Car }) {
                 Tambah ke Wishlist
               </Button>
               <p className="mt-1 text-xs text-brand-400">
-                Masuk untuk menyimpan mobil.
+                {account
+                  ? "Wishlist demo tersedia setelah backend terhubung."
+                  : "Masuk untuk menyimpan mobil."}
               </p>
             </div>
           </div>
@@ -841,72 +1452,8 @@ export function CarDetailPage({ car }: { car?: Car }) {
           <p className="mt-1 text-sm text-brand-400">
             Perkiraan bunga flat per tahun. Hasil tidak disimpan.
           </p>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <Input
-              label="Harga mobil"
-              type="number"
-              min={1}
-              value={loanPrice}
-              onChange={(event) => setLoanPrice(Number(event.target.value))}
-              error={
-                loanPrice <= 0 ? "Harga mobil harus lebih dari 0." : undefined
-              }
-            />
-            <Input
-              label="Uang muka (DP)"
-              type="number"
-              min={0}
-              max={loanPrice - 1}
-              value={downPayment}
-              onChange={(event) => setDownPayment(Number(event.target.value))}
-              error={
-                downPayment < 0 || downPayment >= loanPrice
-                  ? "DP harus lebih kecil dari harga mobil."
-                  : undefined
-              }
-            />
-            <Input
-              label="Tenor (bulan)"
-              type="number"
-              min={12}
-              max={60}
-              value={term}
-              onChange={(event) => setTerm(Number(event.target.value))}
-              error={
-                term < 12 || term > 60 || !Number.isInteger(term)
-                  ? "Tenor harus bilangan bulat 12 sampai 60 bulan."
-                  : undefined
-              }
-            />
-            <Input
-              label="Bunga per tahun (%)"
-              type="number"
-              min={0}
-              max={30}
-              step={0.1}
-              value={rate}
-              onChange={(event) => setRate(Number(event.target.value))}
-              error={
-                rate < 0 || rate > 30
-                  ? "Bunga harus 0 sampai 30 persen."
-                  : undefined
-              }
-            />
-          </div>
-          <div className="mt-5 rounded-xl bg-brand-50 p-4">
-            <p className="text-sm text-brand-400">
-              Perkiraan cicilan per bulan
-            </p>
-            <p className="mt-1 text-2xl font-bold text-brand-600">
-              {validLoan ? formatRupiah(loan) : "Periksa kembali input"}
-            </p>
-            <p className="mt-2 text-sm text-brand-600">
-              Total pembayaran:{" "}
-              {validLoan ? formatRupiah(totalPayment) : "Periksa input di atas"}
-            </p>
-            <p className="mt-2 text-xs text-brand-400">
-              Estimasi flat, bukan jadwal resmi lembaga leasing.
-            </p>
+          <div className="mt-5">
+            <InstallmentSimulator initialPrice={car.price} />
           </div>
         </Card>
       </div>
@@ -914,7 +1461,9 @@ export function CarDetailPage({ car }: { car?: Car }) {
         <Card>
           <h2 className="text-xl font-bold text-brand-600">Ajukan Penawaran</h2>
           <p className="mt-1 text-xs text-brand-400">
-            Masuk untuk mengajukan penawaran.
+            {account
+              ? "Penawaran demo, belum dikirim ke penjual."
+              : "Masuk untuk mengajukan penawaran."}
           </p>
           <form className="mt-4 grid gap-4" onSubmit={submitOffer}>
             <Input
@@ -932,7 +1481,9 @@ export function CarDetailPage({ car }: { car?: Car }) {
         <Card>
           <h2 className="text-xl font-bold text-brand-600">Pesan Test Drive</h2>
           <p className="mt-1 text-xs text-brand-400">
-            Masuk untuk meminta test drive.
+            {account
+              ? "Permintaan test drive demo, belum dikirim."
+              : "Masuk untuk meminta test drive."}
           </p>
           <form className="mt-4 grid gap-4" onSubmit={submitDrive}>
             <Input
@@ -972,6 +1523,8 @@ export function CarDetailPage({ car }: { car?: Car }) {
 }
 
 export function LoginPage() {
+  const router = useRouter();
+  const { signIn } = useAuth();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [identifier, setIdentifier] = useState("");
@@ -981,7 +1534,10 @@ export function LoginPage() {
   const [notice, setNotice] = useState("");
   const isRegister = mode === "register";
   const canSubmit = isRegister
-    ? name.trim().length >= 2 && identifier.trim().length > 0 && password.length >= 8 && acceptedTerms
+    ? name.trim().length >= 2 &&
+      identifier.trim().length > 0 &&
+      password.length >= 8 &&
+      acceptedTerms
     : identifier.trim().length > 0 && password.length > 0;
 
   function switchMode(nextMode: "login" | "register") {
@@ -992,38 +1548,201 @@ export function LoginPage() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setNotice(isRegister
-      ? "Pendaftaran akan aktif setelah layanan akun AUTONEX terhubung."
-      : "Masuk dengan nomor telepon atau email akan aktif setelah layanan akun terhubung.");
+    if (isRegister) {
+      setNotice(
+        "Pendaftaran akan aktif setelah layanan akun AUTONEX terhubung.",
+      );
+      return;
+    }
+
+    const account = demoAccounts.find(
+      (item) =>
+        item.email.toLowerCase() === identifier.trim().toLowerCase() &&
+        item.password === password,
+    );
+    if (!account) {
+      setNotice("Email atau kata sandi tidak cocok dengan akun demo.");
+      return;
+    }
+
+    signIn({
+      name: account.name,
+      email: account.email,
+      role: account.role,
+    });
+    router.push(account.redirect);
   }
 
   return (
     <div className="fixed inset-0 z-[60] flex min-h-screen justify-center overflow-y-auto bg-brand-900/45 sm:items-center sm:p-6">
-      <section role="dialog" aria-modal="true" aria-labelledby="auth-title" className="flex min-h-screen w-full max-w-[448px] flex-col bg-white px-4 pb-6 pt-5 sm:min-h-0 sm:max-w-sm sm:rounded-2xl sm:p-5 sm:shadow-card">
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-title"
+        className="flex min-h-screen w-full max-w-[448px] flex-col bg-white px-4 pb-6 pt-5 sm:min-h-0 sm:max-w-sm sm:rounded-2xl sm:p-5 sm:shadow-card"
+      >
         <div className="flex items-center justify-between">
-          <h1 id="auth-title" className="text-xl font-semibold text-brand-900">{isRegister ? "Daftar" : "Masuk"}</h1>
-          <Link href="/" aria-label="Tutup" className="grid min-h-11 min-w-11 place-items-center rounded-lg text-brand-900 hover:bg-brand-50"><X aria-hidden="true" size={24}/></Link>
+          <h1 id="auth-title" className="text-xl font-bold text-brand-900">
+            {isRegister ? "Daftar" : "Masuk"}
+          </h1>
+          <Link
+            href="/"
+            aria-label="Tutup"
+            className="grid min-h-11 min-w-11 place-items-center rounded-lg text-brand-900 hover:bg-brand-50"
+          >
+            <X aria-hidden="true" size={24} />
+          </Link>
         </div>
 
         <form className="mt-5 grid gap-3" onSubmit={submit}>
-          {isRegister ? <><label className="sr-only" htmlFor="auth-name">Nama</label><input id="auth-name" autoComplete="name" required minLength={2} maxLength={100} value={name} onChange={(event) => setName(event.target.value)} placeholder="Nama" className="h-14 w-full rounded-2xl border border-silver bg-white px-4 text-base text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"/></> : null}
-          <label className="sr-only" htmlFor="auth-identifier">Nomor handphone atau email</label>
-          <input id="auth-identifier" autoComplete="username" required value={identifier} onChange={(event) => setIdentifier(event.target.value)} placeholder="Nomor handphone atau email" className={`h-14 w-full rounded-2xl border ${isRegister ? "border-silver" : "border-brand-900"} bg-white px-4 text-base text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100`}/>
+          {isRegister ? (
+            <>
+              <label className="sr-only" htmlFor="auth-name">
+                Nama
+              </label>
+              <input
+                id="auth-name"
+                autoComplete="name"
+                required
+                minLength={2}
+                maxLength={100}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Nama"
+                className="h-14 w-full rounded-2xl border border-silver bg-white px-4 text-base text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+              />
+            </>
+          ) : null}
+          <label className="sr-only" htmlFor="auth-identifier">
+            Nomor handphone atau email
+          </label>
+          <input
+            id="auth-identifier"
+            autoComplete="username"
+            required
+            value={identifier}
+            onChange={(event) => setIdentifier(event.target.value)}
+            placeholder="Nomor handphone atau email"
+            className={`h-14 w-full rounded-2xl border ${isRegister ? "border-silver" : "border-brand-900"} bg-white px-4 text-base text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100`}
+          />
           <div className="relative">
-            <label className="sr-only" htmlFor="auth-password">Kata Sandi</label>
-            <input id="auth-password" type={showPassword ? "text" : "password"} autoComplete={isRegister ? "new-password" : "current-password"} required minLength={isRegister ? 8 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Kata Sandi" className="h-14 w-full rounded-2xl border border-silver bg-white px-4 pr-14 text-base text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"/>
-            <button type="button" aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"} aria-pressed={showPassword} className="absolute inset-y-0 right-0 grid min-h-11 w-12 place-items-center rounded-r-2xl text-brand-400 hover:text-brand-600" onClick={() => setShowPassword((visible) => !visible)}>{showPassword ? <EyeOff aria-hidden="true" size={21}/> : <Eye aria-hidden="true" size={21}/>}</button>
+            <label className="sr-only" htmlFor="auth-password">
+              Kata Sandi
+            </label>
+            <input
+              id="auth-password"
+              type={showPassword ? "text" : "password"}
+              autoComplete={isRegister ? "new-password" : "current-password"}
+              required
+              minLength={isRegister ? 8 : undefined}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Kata Sandi"
+              className="h-14 w-full rounded-2xl border border-silver bg-white px-4 pr-14 text-base text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+            />
+            <button
+              type="button"
+              aria-label={
+                showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"
+              }
+              aria-pressed={showPassword}
+              className="absolute inset-y-0 right-0 grid min-h-11 w-12 place-items-center rounded-r-2xl text-brand-400 hover:text-brand-600"
+              onClick={() => setShowPassword((visible) => !visible)}
+            >
+              {showPassword ? (
+                <EyeOff aria-hidden="true" size={21} />
+              ) : (
+                <Eye aria-hidden="true" size={21} />
+              )}
+            </button>
           </div>
 
-          {isRegister ? <label className="flex cursor-pointer items-start gap-3 px-1 text-sm leading-6 text-brand-600"><input type="checkbox" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-accent-500"/><span>Dengan mendaftar, saya menyetujui <span className="font-semibold text-accent-600">Syarat &amp; Ketentuan</span> dan <span className="font-semibold text-accent-600">Kebijakan Privasi</span> AUTONEX.</span></label> : <div className="flex justify-end"><button type="button" className="min-h-10 text-sm font-semibold text-accent-600 hover:text-accent-700" onClick={() => setNotice("Pemulihan kata sandi akan tersedia setelah layanan akun AUTONEX terhubung.")}>Lupa kata sandi?</button></div>}
+          {isRegister ? (
+            <label className="flex cursor-pointer items-start gap-3 px-1 text-sm leading-6 text-brand-600">
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(event) => setAcceptedTerms(event.target.checked)}
+                className="mt-1 h-5 w-5 shrink-0 accent-accent-500"
+              />
+              <span>
+                Dengan mendaftar, saya menyetujui{" "}
+                <span className="font-semibold text-accent-600">
+                  Syarat &amp; Ketentuan
+                </span>{" "}
+                dan{" "}
+                <span className="font-semibold text-accent-600">
+                  Kebijakan Privasi
+                </span>{" "}
+                AUTONEX.
+              </span>
+            </label>
+          ) : (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                className="min-h-10 text-sm font-semibold text-accent-600 hover:text-accent-700"
+                onClick={() =>
+                  setNotice(
+                    "Pemulihan kata sandi akan tersedia setelah layanan akun AUTONEX terhubung.",
+                  )
+                }
+              >
+                Lupa kata sandi?
+              </button>
+            </div>
+          )}
 
-          <button type="submit" disabled={!canSubmit} className="mt-1 min-h-12 w-full rounded-md bg-accent-500 px-4 text-base font-semibold text-white transition-colors hover:bg-accent-600 disabled:cursor-not-allowed disabled:bg-silver disabled:text-brand-400">{isRegister ? "Daftar" : "Masuk"}</button>
+          <button
+            type="submit"
+            disabled={!canSubmit}
+            className="mt-1 min-h-12 w-full rounded-md bg-accent-500 px-4 text-base font-semibold text-white transition-colors hover:bg-accent-600 disabled:cursor-not-allowed disabled:bg-silver disabled:text-brand-400"
+          >
+            {isRegister ? "Daftar" : "Masuk"}
+          </button>
         </form>
 
-        <div className="mt-6 flex items-center gap-3 text-brand-600"><span aria-hidden="true" className="h-px flex-1 bg-silver"/><span className="text-sm">Atau {isRegister ? "daftar" : "masuk"} dengan</span><span aria-hidden="true" className="h-px flex-1 bg-silver"/></div>
-        <button type="button" aria-label={isRegister ? "Daftar dengan Google" : "Masuk dengan Google"} className="mx-auto mt-4 grid h-12 w-12 place-items-center rounded-full border border-silver bg-white hover:bg-brand-50" onClick={() => setNotice("Google akan tersambung setelah integrasi akun AUTONEX tersedia.")}><span aria-hidden="true" className="text-xl font-bold text-[#4285F4]">G</span></button>
-        {notice ? <p role="status" className="mt-4 rounded-lg bg-accent-50 p-3 text-sm text-accent-800">{notice}</p> : null}
-        <p className="mt-auto pt-6 text-center text-sm text-brand-600">{isRegister ? "Sudah punya akun?" : "Belum punya akun?"} <button type="button" className="font-semibold text-accent-600 hover:text-accent-700" onClick={() => switchMode(isRegister ? "login" : "register")}>{isRegister ? "Masuk" : "Daftar"}</button></p>
+        <div className="mt-6 flex items-center gap-3 text-brand-600">
+          <span aria-hidden="true" className="h-px flex-1 bg-silver" />
+          <span className="text-sm">
+            Atau {isRegister ? "daftar" : "masuk"} dengan
+          </span>
+          <span aria-hidden="true" className="h-px flex-1 bg-silver" />
+        </div>
+        <button
+          type="button"
+          aria-label={
+            isRegister ? "Daftar dengan Google" : "Masuk dengan Google"
+          }
+          className="mx-auto mt-4 grid h-12 w-12 place-items-center rounded-full border border-silver bg-white hover:bg-brand-50"
+          onClick={() =>
+            setNotice(
+              "Google akan tersambung setelah integrasi akun AUTONEX tersedia.",
+            )
+          }
+        >
+          <span aria-hidden="true" className="text-xl font-bold text-[#4285F4]">
+            G
+          </span>
+        </button>
+        {notice ? (
+          <p
+            role="status"
+            className="mt-4 rounded-lg bg-accent-50 p-3 text-sm text-accent-800"
+          >
+            {notice}
+          </p>
+        ) : null}
+        <p className="mt-auto pt-6 text-center text-sm text-brand-600">
+          {isRegister ? "Sudah punya akun?" : "Belum punya akun?"}{" "}
+          <button
+            type="button"
+            className="font-semibold text-accent-600 hover:text-accent-700"
+            onClick={() => switchMode(isRegister ? "login" : "register")}
+          >
+            {isRegister ? "Masuk" : "Daftar"}
+          </button>
+        </p>
       </section>
     </div>
   );

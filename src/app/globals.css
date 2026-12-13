@@ -9,6 +9,8 @@
   --color-accent: #2563eb;
   --color-silver: #cbd5e1;
   --color-snow: #f8fafc;
+  --font-body: var(--font-inter), "Inter", Arial, sans-serif;
+  --font-heading: var(--font-jakarta), "Plus Jakarta Sans", var(--font-inter), "Inter", Arial, sans-serif;
 }
 * {
   box-sizing: border-box;
@@ -22,9 +24,27 @@ body {
   margin: 0;
   background: var(--color-snow);
   color: #040810;
-  font-family: var(--font-inter), Arial, sans-serif;
+  font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.6;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+}
+h1,
+h2 {
+  font-weight: 700;
+}
+h3,
+h4,
+h5,
+h6 {
+  font-weight: 600;
 }
 h1.text-3xl {
   font-size: 1.875rem;

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { SiteShell } from "@/components/site-shell";
+import { AuthProvider } from "@/components/auth-provider";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://autonex.example"),
@@ -13,5 +15,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  return <html lang="id" className={`h-full antialiased ${inter.variable}`}><body className="flex min-h-full flex-col"><SiteShell>{children}</SiteShell></body></html>;
+  return <html lang="id" className={`h-full antialiased ${inter.variable} ${jakarta.variable}`}><body className="flex min-h-full flex-col"><AuthProvider><SiteShell>{children}</SiteShell></AuthProvider></body></html>;
 }

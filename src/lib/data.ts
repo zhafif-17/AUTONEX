@@ -26,7 +26,8 @@ const seededCars: Car[] = [
 ];
 
 export const cars: Car[] = seededCars.map((car) => ({ ...car, seller: car.sellerId === "toko-nusantara" ? "Dimas Motor Bekasi" : "Ratna Auto Serpong" }));
-export const brands = [...new Set(cars.map((car) => car.brand))].sort();
+const featuredBrandNames = ["BYD", "Chery", "Wuling", "Suzuki", "Toyota", "Honda", "Mitsubishi", "Daihatsu", "Hyundai", "Mazda", "Nissan"];
+export const brands = [...new Set([...featuredBrandNames, ...cars.map((car) => car.brand)])].sort((left, right) => left.localeCompare(right, "id"));
 export const cities = [...new Set(cars.map((car) => car.city))].sort((left, right) => left.localeCompare(right, "id"));
 export const featuredCars = cars.slice(0, 3);
 export const rentals = [
