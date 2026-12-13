@@ -1,17 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import {
-  useState,
-  type FormEvent,
-  type TextareaHTMLAttributes,
-} from "react";
+import { useState, type FormEvent, type TextareaHTMLAttributes } from "react";
 import { CalendarDays, Clock, Plus, Trash2 } from "lucide-react";
-import {
-  articleHref,
-  articleImageOptions,
-  type Article,
-} from "@/lib/articles";
+import { articleHref, articleImageOptions, type Article } from "@/lib/articles";
 import type { DemoRole } from "@/lib/demo-accounts";
 import { useAuth } from "@/components/auth-provider";
 import { useArticles } from "@/components/use-articles";
@@ -171,9 +163,7 @@ export function ArticlesAdminPage() {
         />
         <Card>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-bold text-brand-600">
-              Akses terbatas
-            </h2>
+            <h2 className="text-lg font-bold text-brand-600">Akses terbatas</h2>
             <Badge tone="amber">
               {account.role === "SELLER" ? "Penjual" : "Pembeli"}
             </Badge>
@@ -252,7 +242,9 @@ function AdminArticlesContent({ role }: { role: DemoRole }) {
       .filter((section) => section.heading || section.paragraphs.length);
 
     if (!title || !category || !excerpt || !sections.length) {
-      setNotice("Lengkapi judul, kategori, ringkasan, dan minimal satu bagian.");
+      setNotice(
+        "Lengkapi judul, kategori, ringkasan, dan minimal satu bagian.",
+      );
       return;
     }
     if (

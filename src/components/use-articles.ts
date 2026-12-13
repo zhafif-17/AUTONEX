@@ -28,7 +28,7 @@ function isArticle(value: unknown): value is Article {
         typeof section === "object" &&
         typeof (section as { heading?: unknown }).heading === "string" &&
         Array.isArray((section as { paragraphs?: unknown }).paragraphs) &&
-        ((section as { paragraphs: unknown[] }).paragraphs).every(
+        (section as { paragraphs: unknown[] }).paragraphs.every(
           (paragraph) => typeof paragraph === "string",
         ),
     )
@@ -97,15 +97,12 @@ export function useArticles() {
     [],
   );
 
-  const restoreSeedArticles = useCallback(
-    (actorRole: DemoRole | undefined) => {
-      if (actorRole !== "ADMIN") return false;
-      persistArticles(automotiveArticles);
-      setArticles(automotiveArticles);
-      return true;
-    },
-    [],
-  );
+  const restoreSeedArticles = useCallback((actorRole: DemoRole | undefined) => {
+    if (actorRole !== "ADMIN") return false;
+    persistArticles(automotiveArticles);
+    setArticles(automotiveArticles);
+    return true;
+  }, []);
 
   return {
     articles,

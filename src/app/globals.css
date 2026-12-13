@@ -10,7 +10,9 @@
   --color-silver: #cbd5e1;
   --color-snow: #f8fafc;
   --font-body: var(--font-inter), "Inter", Arial, sans-serif;
-  --font-heading: var(--font-jakarta), "Plus Jakarta Sans", var(--font-inter), "Inter", Arial, sans-serif;
+  --font-heading:
+    var(--font-jakarta), "Plus Jakarta Sans", var(--font-inter), "Inter", Arial,
+    sans-serif;
 }
 * {
   box-sizing: border-box;

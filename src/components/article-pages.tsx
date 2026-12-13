@@ -343,7 +343,10 @@ export function ArticleDetailRoute({
   if (!article) {
     if (!ready && initialArticle) {
       return (
-        <ArticleDetailPage article={initialArticle} articles={automotiveArticles} />
+        <ArticleDetailPage
+          article={initialArticle}
+          articles={automotiveArticles}
+        />
       );
     }
     if (!ready) {

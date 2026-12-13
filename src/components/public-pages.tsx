@@ -366,83 +366,83 @@ export function HomePage() {
         </div>
       </section>
       {homeArticles.length ? (
-      <section
-        aria-labelledby="articles-title"
-        className="border-t border-silver bg-white"
-      >
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-sm font-semibold text-accent-600">
-                Artikel &amp; Panduan
-              </p>
-              <h2
-                id="articles-title"
-                className="mt-1 text-2xl font-bold text-brand-600 sm:text-3xl"
-              >
-                Artikel &amp; Panduan Otomotif
-              </h2>
+        <section
+          aria-labelledby="articles-title"
+          className="border-t border-silver bg-white"
+        >
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-accent-600">
+                  Artikel &amp; Panduan
+                </p>
+                <h2
+                  id="articles-title"
+                  className="mt-1 text-2xl font-bold text-brand-600 sm:text-3xl"
+                >
+                  Artikel &amp; Panduan Otomotif
+                </h2>
+              </div>
+              <div className="flex flex-col gap-1 sm:items-end">
+                <p className="max-w-md text-sm text-brand-400">
+                  Tips, panduan, dan wawasan seputar jual beli mobil untuk
+                  membantu keputusan Anda.
+                </p>
+                <Link
+                  href="/artikel"
+                  className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-accent-600 hover:text-accent-700"
+                >
+                  Lihat semua artikel
+                  <ChevronRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
             </div>
-            <div className="flex flex-col gap-1 sm:items-end">
-              <p className="max-w-md text-sm text-brand-400">
-                Tips, panduan, dan wawasan seputar jual beli mobil untuk
-                membantu keputusan Anda.
-              </p>
-              <Link
-                href="/artikel"
-                className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-accent-600 hover:text-accent-700"
-              >
-                Lihat semua artikel
-                <ChevronRight size={16} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-            {homeArticles.map((article) => (
-              <Link
-                key={article.slug}
-                href={articleHref(article.slug)}
-                className="group flex h-full flex-col overflow-hidden rounded-2xl border border-silver bg-white shadow-card transition-colors hover:border-accent-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
-              >
-                <span className="relative block aspect-[16/9] w-full overflow-hidden bg-snow">
-                  <Image
-                    src={article.image}
-                    alt={article.imageAlt}
-                    fill
-                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                    className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
-                  <span className="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-accent-600 shadow-sm">
-                    {article.category}
-                  </span>
-                </span>
-                <span className="flex flex-1 flex-col p-4 sm:p-5">
-                  <h3 className="line-clamp-2 text-base font-semibold text-brand-600 transition-colors group-hover:text-accent-600 sm:text-lg">
-                    {article.title}
-                  </h3>
-                  <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-brand-400">
-                    {article.excerpt}
-                  </p>
-                  <span className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-4 text-xs text-brand-400">
-                    <span className="inline-flex items-center gap-1.5">
-                      <CalendarDays size={14} aria-hidden="true" />
-                      {article.date}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Clock size={14} aria-hidden="true" />
-                      {article.readTime}
+            <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+              {homeArticles.map((article) => (
+                <Link
+                  key={article.slug}
+                  href={articleHref(article.slug)}
+                  className="group flex h-full flex-col overflow-hidden rounded-2xl border border-silver bg-white shadow-card transition-colors hover:border-accent-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+                >
+                  <span className="relative block aspect-[16/9] w-full overflow-hidden bg-snow">
+                    <Image
+                      src={article.image}
+                      alt={article.imageAlt}
+                      fill
+                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                      className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                    <span className="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-accent-600 shadow-sm">
+                      {article.category}
                     </span>
                   </span>
-                  <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-accent-600">
-                    Baca artikel
-                    <ChevronRight size={16} aria-hidden="true" />
+                  <span className="flex flex-1 flex-col p-4 sm:p-5">
+                    <h3 className="line-clamp-2 text-base font-semibold text-brand-600 transition-colors group-hover:text-accent-600 sm:text-lg">
+                      {article.title}
+                    </h3>
+                    <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-brand-400">
+                      {article.excerpt}
+                    </p>
+                    <span className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-4 text-xs text-brand-400">
+                      <span className="inline-flex items-center gap-1.5">
+                        <CalendarDays size={14} aria-hidden="true" />
+                        {article.date}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock size={14} aria-hidden="true" />
+                        {article.readTime}
+                      </span>
+                    </span>
+                    <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-accent-600">
+                      Baca artikel
+                      <ChevronRight size={16} aria-hidden="true" />
+                    </span>
                   </span>
-                </span>
-              </Link>
-            ))}
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
       ) : null}
     </>
   );
