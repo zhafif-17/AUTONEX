@@ -13,6 +13,7 @@ const publicLinks = [
   { href: "/tukar-tambah", label: "Tukar Tambah" },
   { href: "/bandingkan", label: "Bandingkan" },
   { href: "/artikel", label: "Artikel" },
+  { href: "/tentang-kami", label: "Tentang Kami" },
 ];
 const simulatorLink = { href: "/simulasi-cicilan", label: "Simulasi Cicilan" };
 const buyerLinks = [
@@ -476,6 +477,12 @@ export function SiteShell({ children }: { children: ReactNode }) {
               href="/artikel"
             >
               Artikel &amp; panduan
+            </Link>
+            <Link
+              className="min-h-11 content-center hover:text-white"
+              href="/tentang-kami"
+            >
+              Tentang kami
             </Link>
           </nav>
           <p className="text-xs text-brand-200">© 2026 AUTONEX</p>
