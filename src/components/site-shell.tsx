@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import {
   ChevronDown,
   Globe,
@@ -11,10 +17,10 @@ import {
   Menu,
   MessageCircle,
   Search,
-  X,
 } from "lucide-react";
 import { brands, cities } from "@/lib/data";
 import { useAuth } from "@/components/auth-provider";
+import { MobileSidebar } from "@/components/mobile-sidebar";
 
 const publicLinks = [
   { href: "/mobil", label: "Katalog" },
@@ -89,6 +95,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
       : area === "seller"
         ? sellerLinks
         : buyerLinks;
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const params = new URLSearchParams();
@@ -232,12 +242,13 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 )}
                 <button
                   type="button"
-                  aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
+                  aria-label="Buka menu"
                   aria-expanded={menuOpen}
+                  aria-controls="mobile-sidebar"
                   className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-brand-600 hover:bg-brand-50 lg:hidden"
-                  onClick={() => setMenuOpen((open) => !open)}
+                  onClick={() => setMenuOpen(true)}
                 >
-                  {menuOpen ? <X size={20} /> : <Menu size={20} />}
+                  <Menu size={20} aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -265,56 +276,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 </Link>
               </nav>
             </div>
-            {menuOpen ? (
-              <nav
-                className="grid gap-1 border-t border-white/15 px-4 py-3 lg:hidden"
-                aria-label="Navigasi seluler"
-              >
-                {publicLinks.map((item) => (
-                  <Link
-                    key={item.href}
-                    className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-brand-100 hover:bg-white/10 hover:text-white"
-                    href={item.href}
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-                <Link
-                  className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-brand-100 hover:bg-white/10 hover:text-white"
-                  href={simulatorLink.href}
-                  onClick={() => setMenuOpen(false)}
-                >
-                  {simulatorLink.label}
-                </Link>
-                {account ? (
-                  <>
-                    <Link
-                      className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-white hover:bg-white/10"
-                      href={homePath}
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      {account.name} ({roleLabel})
-                    </Link>
-                    <button
-                      type="button"
-                      className="flex min-h-11 items-center rounded-lg px-3 text-left text-sm font-medium text-brand-100 hover:bg-white/10 hover:text-white"
-                      onClick={logout}
-                    >
-                      Keluar
-                    </button>
-                  </>
-                ) : (
-                  <Link
-                    className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-brand-100 hover:bg-white/10 hover:text-white"
-                    href="/masuk"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Login/daftar
-                  </Link>
-                )}
-              </nav>
-            ) : null}
           </header>
         </>
       ) : (
@@ -374,66 +335,26 @@ export function SiteShell({ children }: { children: ReactNode }) {
             </nav>
             <button
               type="button"
-              aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
+              aria-label="Buka menu"
               aria-expanded={menuOpen}
+              aria-controls="mobile-sidebar"
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-white/10 lg:hidden"
-              onClick={() => setMenuOpen((open) => !open)}
+              onClick={() => setMenuOpen(true)}
             >
-              {menuOpen ? <X size={20} /> : <Menu size={20} />}
+              <Menu size={20} aria-hidden="true" />
             </button>
           </div>
-          {menuOpen ? (
-            <nav
-              className="grid gap-1 border-t border-white/15 px-4 py-3 lg:hidden"
-              aria-label="Navigasi seluler"
-            >
-              {publicLinks.map((item) => (
-                <Link
-                  key={item.href}
-                  className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium hover:bg-white/10"
-                  href={item.href}
-                  onClick={() => setMenuOpen(false)}
-                >
-                  {item.label}
-                </Link>
-              ))}
-              <Link
-                className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium hover:bg-white/10"
-                href={simulatorLink.href}
-                onClick={() => setMenuOpen(false)}
-              >
-                {simulatorLink.label}
-              </Link>
-              {account ? (
-                <>
-                  <Link
-                    className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-white/10"
-                    href={homePath}
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    {account.name} ({roleLabel})
-                  </Link>
-                  <button
-                    type="button"
-                    className="flex min-h-11 items-center rounded-lg px-3 text-left text-sm font-medium hover:bg-white/10"
-                    onClick={logout}
-                  >
-                    Keluar
-                  </button>
-                </>
-              ) : (
-                <Link
-                  className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium hover:bg-white/10"
-                  href="/masuk"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  Masuk
-                </Link>
-              )}
-            </nav>
-          ) : null}
         </header>
       )}
+      <MobileSidebar
+        open={menuOpen}
+        onClose={closeMenu}
+        account={account}
+        homePath={homePath}
+        roleLabel={roleLabel}
+        isActive={isLinkActive}
+        onLogout={logout}
+      />
       <div className="bg-brand-50">
         <p className="mx-auto max-w-7xl px-4 py-1.5 text-xs text-brand-400 sm:px-6 lg:px-8">
           Pratinjau Fase 1. Data yang tampil merupakan data contoh.
@@ -445,7 +366,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         <div className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-5 sm:px-6 lg:px-8">
           <div className="grid min-w-0 gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
             <aside
-              className={`min-w-0 rounded-2xl ${area === "buyer" ? "border border-silver bg-white" : "bg-brand-900 text-white"} p-3 md:p-4`}
+              className={`hidden min-w-0 rounded-2xl lg:block ${area === "buyer" ? "border border-silver bg-white" : "bg-brand-900 text-white"} p-3 md:p-4`}
             >
               <p
                 className={`px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wide ${area === "buyer" ? "text-brand-400" : "text-brand-200"}`}
