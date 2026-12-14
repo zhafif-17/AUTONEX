@@ -52,6 +52,7 @@ npm start
 - `/mobil/[slug]` — detail mobil, inspeksi, dan simulasi cicilan.
 - `/jual-mobil` — formulir data kendaraan untuk penjualan.
 - `/tukar-tambah` — formulir tukar tambah.
+- `/faq` — pertanyaan yang sering diajukan tentang jual beli, cicilan, dan akun.
 - `/tentang-kami` — profil, visi, misi, nilai, dan layanan AUTONEX.
 - `/masuk` — tampilan masuk dan daftar pratinjau.
 - `/verifikasi` — tampilan verifikasi kode.

@@ -3,7 +3,16 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { ChevronDown, MapPin, Menu, Search, X } from "lucide-react";
+import {
+  ChevronDown,
+  Globe,
+  Mail,
+  MapPin,
+  Menu,
+  MessageCircle,
+  Search,
+  X,
+} from "lucide-react";
 import { brands, cities } from "@/lib/data";
 import { useAuth } from "@/components/auth-provider";
 
@@ -13,6 +22,7 @@ const publicLinks = [
   { href: "/tukar-tambah", label: "Tukar Tambah" },
   { href: "/bandingkan", label: "Bandingkan" },
   { href: "/artikel", label: "Artikel" },
+  { href: "/faq", label: "FAQ" },
   { href: "/tentang-kami", label: "Tentang Kami" },
 ];
 const simulatorLink = { href: "/simulasi-cicilan", label: "Simulasi Cicilan" };
@@ -34,6 +44,15 @@ const adminLinks = [
   { href: "/admin/merk", label: "Master Merk" },
   { href: "/admin/artikel", label: "Kelola Artikel" },
 ];
+const popularCities = [
+  "Jakarta Selatan",
+  "Surabaya",
+  "Bandung",
+  "Yogyakarta",
+].filter((city) => cities.includes(city));
+const footerBrands = ["Toyota", "Honda", "Suzuki", "Mitsubishi"].filter(
+  (brand) => brands.includes(brand),
+);
 
 export function SiteShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -42,6 +61,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchCity, setSearchCity] = useState("");
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [newsletterStatus, setNewsletterStatus] = useState("");
   const sellerWorkspace =
     pathname.startsWith("/penjual/iklan") ||
     pathname === "/penjual/calon-pembeli" ||
@@ -89,6 +110,26 @@ export function SiteShell({ children }: { children: ReactNode }) {
       (href === "/artikel" && pathname.startsWith("/artikel/")) ||
       (href === "/chat" && pathname.startsWith("/chat/"))
     );
+  }
+  function submitNewsletter(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const email = newsletterEmail.trim();
+    if (!email) return;
+    try {
+      const stored = window.localStorage.getItem("autonex-demo-newsletter");
+      const list = stored ? (JSON.parse(stored) as string[]) : [];
+      if (!list.includes(email)) list.push(email);
+      window.localStorage.setItem(
+        "autonex-demo-newsletter",
+        JSON.stringify(list),
+      );
+    } catch {
+      // Abaikan kegagalan penyimpanan lokal pada mode demo.
+    }
+    setNewsletterStatus(
+      "Terima kasih! Email kamu tersimpan di perangkat ini. Newsletter aktif saat layanan diluncurkan.",
+    );
+    setNewsletterEmail("");
   }
   function logout() {
     signOut();
@@ -435,57 +476,189 @@ export function SiteShell({ children }: { children: ReactNode }) {
         </div>
       )}
       <footer className="mt-12 bg-brand-600 text-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <div>
-            <Link href="/" className="font-bold tracking-[0.08em]">
-              AUTONEX
-            </Link>
-            <p className="mt-1 text-xs text-brand-200">
-              Cari mobil seken melalui katalog AUTONEX.
-            </p>
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+          <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
+            <div className="lg:col-span-3">
+              <Link
+                href="/"
+                className="inline-block font-heading text-xl font-bold tracking-[0.08em]"
+              >
+                AUTONEX
+              </Link>
+              <p className="mt-5 max-w-sm text-sm leading-relaxed text-brand-200">
+                AUTONEX merupakan katalog jual beli mobil bekas yang membantu
+                pembeli dan penjual menemukan informasi harga, spesifikasi, dan
+                simulasi cicilan yang lebih jelas.
+              </p>
+              <div
+                aria-hidden="true"
+                className="mt-6 flex items-center gap-4 text-brand-300"
+              >
+                <Globe size={18} />
+                <Mail size={18} />
+                <MessageCircle size={18} />
+              </div>
+            </div>
+            <div className="lg:col-span-9">
+              <div className="mb-10">
+                <h2 className="font-heading text-[1.25rem] font-bold text-white">
+                  Berlangganan Newsletter Kami
+                </h2>
+                <p className="mt-2 text-sm text-brand-200">
+                  Dapatkan info stok terbaru, promo, dan tips membeli mobil
+                  bekas langsung ke email Anda.
+                </p>
+                <form
+                  className="mt-5 flex w-full max-w-md"
+                  onSubmit={submitNewsletter}
+                >
+                  <label className="sr-only" htmlFor="newsletter-email">
+                    Alamat email
+                  </label>
+                  <input
+                    id="newsletter-email"
+                    type="email"
+                    required
+                    value={newsletterEmail}
+                    onChange={(event) => setNewsletterEmail(event.target.value)}
+                    placeholder="Alamat email"
+                    className="min-h-12 min-w-0 flex-1 rounded-l-lg border border-transparent bg-white px-4 text-sm text-brand-900 placeholder:text-brand-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-300"
+                  />
+                  <button
+                    type="submit"
+                    className="min-h-12 shrink-0 rounded-r-lg bg-accent-500 px-6 text-sm font-semibold text-white transition-colors hover:bg-accent-600"
+                  >
+                    Kirim
+                  </button>
+                </form>
+                {newsletterStatus ? (
+                  <p
+                    role="status"
+                    className="mt-3 max-w-md text-xs leading-relaxed text-brand-200"
+                  >
+                    {newsletterStatus}
+                  </p>
+                ) : null}
+              </div>
+              <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
+                <nav aria-label="Layanan AUTONEX">
+                  <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-300">
+                    Layanan
+                  </h2>
+                  <ul className="mt-3 flex flex-col text-sm text-brand-100">
+                    <li>
+                      <Link
+                        className="inline-flex min-h-11 items-center transition-colors hover:text-accent-300"
+                        href="/mobil"
+                      >
+                        Katalog mobil
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        className="inline-flex min-h-11 items-center transition-colors hover:text-accent-300"
+                        href="/jual-mobil"
+                      >
+                        Jual mobil
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        className="inline-flex min-h-11 items-center transition-colors hover:text-accent-300"
+                        href="/tukar-tambah"
+                      >
+                        Tukar tambah
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        className="inline-flex min-h-11 items-center transition-colors hover:text-accent-300"
+                        href="/simulasi-cicilan"
+                      >
+                        Simulasi cicilan
+                      </Link>
+                    </li>
+                  </ul>
+                </nav>
+                <nav aria-label="Bantuan AUTONEX">
+                  <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-300">
+                    Bantuan
+                  </h2>
+                  <ul className="mt-3 flex flex-col text-sm text-brand-100">
+                    <li>
+                      <Link
+                        className="inline-flex min-h-11 items-center transition-colors hover:text-accent-300"
+                        href="/faq"
+                      >
+                        FAQ
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        className="inline-flex min-h-11 items-center transition-colors hover:text-accent-300"
+                        href="/artikel"
+                      >
+                        Artikel &amp; panduan
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        className="inline-flex min-h-11 items-center transition-colors hover:text-accent-300"
+                        href="/bandingkan"
+                      >
+                        Bandingkan mobil
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        className="inline-flex min-h-11 items-center transition-colors hover:text-accent-300"
+                        href="/tentang-kami"
+                      >
+                        Tentang kami
+                      </Link>
+                    </li>
+                  </ul>
+                </nav>
+                <nav aria-label="Merek populer AUTONEX">
+                  <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-300">
+                    Merek populer
+                  </h2>
+                  <ul className="mt-3 flex flex-col text-sm text-brand-100">
+                    {footerBrands.map((brand) => (
+                      <li key={brand}>
+                        <Link
+                          className="inline-flex min-h-11 items-center transition-colors hover:text-accent-300"
+                          href={`/mobil?merk=${encodeURIComponent(brand)}`}
+                        >
+                          {brand}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+                <nav aria-label="Kota populer AUTONEX">
+                  <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-300">
+                    Kota populer
+                  </h2>
+                  <ul className="mt-3 flex flex-col text-sm text-brand-100">
+                    {popularCities.map((city) => (
+                      <li key={city}>
+                        <Link
+                          className="inline-flex min-h-11 items-center transition-colors hover:text-accent-300"
+                          href={`/mobil?kota=${encodeURIComponent(city)}`}
+                        >
+                          {city}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              </div>
+            </div>
           </div>
-          <nav
-            className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-brand-100"
-            aria-label="Navigasi footer"
-          >
-            <Link
-              className="min-h-11 content-center hover:text-white"
-              href="/mobil"
-            >
-              Katalog mobil
-            </Link>
-            <Link
-              className="min-h-11 content-center hover:text-white"
-              href="/jual-mobil"
-            >
-              Jual mobil
-            </Link>
-            <Link
-              className="min-h-11 content-center hover:text-white"
-              href="/tukar-tambah"
-            >
-              Tukar tambah
-            </Link>
-            <Link
-              className="min-h-11 content-center hover:text-white"
-              href="/bandingkan"
-            >
-              Bandingkan mobil
-            </Link>
-            <Link
-              className="min-h-11 content-center hover:text-white"
-              href="/artikel"
-            >
-              Artikel &amp; panduan
-            </Link>
-            <Link
-              className="min-h-11 content-center hover:text-white"
-              href="/tentang-kami"
-            >
-              Tentang kami
-            </Link>
-          </nav>
-          <p className="text-xs text-brand-200">© 2026 AUTONEX</p>
+        </div>
+        <div className="border-t border-white/10 py-6 text-center">
+          <p className="text-xs text-brand-300">© 2026 AUTONEX.</p>
         </div>
       </footer>
     </>
