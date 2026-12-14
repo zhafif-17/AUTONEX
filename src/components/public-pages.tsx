@@ -1039,13 +1039,79 @@ export function SellerPublicPage({ id }: { id: string }) {
   );
 }
 
+const formatRupiahDigits = (digits: string) =>
+  digits ? new Intl.NumberFormat("id-ID").format(Number(digits)) : "";
+function caretAfterDigits(formatted: string, digitCount: number) {
+  if (digitCount <= 0) return 0;
+  let seen = 0;
+  for (let index = 0; index < formatted.length; index += 1) {
+    if (/\d/.test(formatted[index])) {
+      seen += 1;
+      if (seen === digitCount) return index + 1;
+    }
+  }
+  return formatted.length;
+}
+function RupiahInput({
+  id,
+  label,
+  value,
+  onValueChange,
+  placeholder,
+  error,
+  hint,
+  maxDigits = 15,
+}: {
+  id?: string;
+  label: string;
+  value: string;
+  onValueChange: (digits: string) => void;
+  placeholder?: string;
+  error?: string;
+  hint?: string;
+  maxDigits?: number;
+}) {
+  return (
+    <Input
+      id={id}
+      label={label}
+      prefix="Rp"
+      type="text"
+      inputMode="numeric"
+      autoComplete="off"
+      placeholder={placeholder}
+      value={formatRupiahDigits(value)}
+      error={error}
+      hint={hint}
+      onChange={(event) => {
+        const element = event.currentTarget;
+        const raw = element.value;
+        const caret = element.selectionStart ?? raw.length;
+        const digitsBefore = raw.slice(0, caret).replace(/\D/g, "").length;
+        const digits = raw
+          .replace(/\D/g, "")
+          .replace(/^0+(?=\d)/, "")
+          .slice(0, maxDigits);
+        const nextDisplay = formatRupiahDigits(digits);
+        element.value = nextDisplay;
+        const position = caretAfterDigits(
+          nextDisplay,
+          Math.min(digitsBefore, digits.length),
+        );
+        element.setSelectionRange(position, position);
+        onValueChange(digits);
+      }}
+    />
+  );
+}
+
 export function InstallmentSimulator({
   initialPrice = 0,
 }: {
   initialPrice?: number;
 }) {
   const [loanPrice, setLoanPrice] = useState(
-    initialPrice > 0 ? String(initialPrice) : "",
+    initialPrice > 0 ? String(Math.round(initialPrice)) : "",
   );
   const [downPayment, setDownPayment] = useState("0");
   const [term, setTerm] = useState("36");
@@ -1073,30 +1139,21 @@ export function InstallmentSimulator({
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Input
+        <RupiahInput
           label="Harga mobil"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          placeholder="Contoh: 250000000"
-          className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          placeholder="Contoh: 250.000.000"
           value={loanPrice}
-          onChange={(event) => setLoanPrice(event.target.value)}
+          onValueChange={setLoanPrice}
           error={
             loanPrice.trim() !== "" && loanPriceValue <= 0
               ? "Harga mobil harus lebih dari 0."
               : undefined
           }
         />
-        <Input
+        <RupiahInput
           label="Uang muka (DP)"
-          type="number"
-          inputMode="numeric"
-          min={0}
-          className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-          max={loanPriceValue - 1}
           value={downPayment}
-          onChange={(event) => setDownPayment(event.target.value)}
+          onValueChange={setDownPayment}
           error={
             loanPriceValue > 0 &&
             downPayment.trim() !== "" &&

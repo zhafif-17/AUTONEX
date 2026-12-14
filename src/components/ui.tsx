@@ -47,12 +47,14 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   error?: string;
   hint?: string;
+  prefix?: string;
 };
 export function Input({
   label,
   id,
   error,
   hint,
+  prefix,
   className = "",
   ...props
 }: InputProps) {
@@ -65,13 +67,23 @@ export function Input({
       htmlFor={inputId}
     >
       {label}
-      <input
-        id={inputId}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error || hint ? descriptionId : undefined}
-        className={`min-h-11 w-full rounded-lg border ${error ? "border-red-700" : "border-silver"} bg-white px-3 text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100 disabled:cursor-not-allowed disabled:bg-brand-50 ${className}`}
-        {...props}
-      />
+      <div className="relative">
+        {prefix ? (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-normal text-brand-400"
+          >
+            {prefix}
+          </span>
+        ) : null}
+        <input
+          id={inputId}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error || hint ? descriptionId : undefined}
+          className={`min-h-11 w-full rounded-lg border ${error ? "border-red-700" : "border-silver"} bg-white ${prefix ? "pl-9 pr-3" : "px-3"} text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100 disabled:cursor-not-allowed disabled:bg-brand-50 ${className}`}
+          {...props}
+        />
+      </div>
       {error ? (
         <span className="text-xs font-normal text-red-700" id={descriptionId}>
           {error}
