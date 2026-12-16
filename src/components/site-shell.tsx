@@ -49,6 +49,7 @@ const adminLinks = [
   { href: "/admin/pengguna", label: "Kelola Pengguna" },
   { href: "/admin/merk", label: "Master Merk" },
   { href: "/admin/artikel", label: "Kelola Artikel" },
+  { href: "/admin/banner", label: "Kelola Banner" },
 ];
 const popularCities = [
   "Jakarta Selatan",

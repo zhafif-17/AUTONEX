@@ -12,6 +12,7 @@ import {
   Heart,
   HelpCircle,
   History,
+  Images,
   Info,
   LogIn,
   LogOut,
@@ -66,6 +67,7 @@ const adminLinks: SidebarLink[] = [
   { href: "/admin/pengguna", label: "Kelola Pengguna", icon: Users },
   { href: "/admin/merk", label: "Master Merek", icon: Tag },
   { href: "/admin/artikel", label: "Kelola Artikel", icon: Newspaper },
+  { href: "/admin/banner", label: "Kelola Banner", icon: Images },
 ];
 const sellerWorkspaceLinks: SidebarLink[] = [
   { href: "/penjual/iklan", label: "Iklan Saya", icon: CarFront },
