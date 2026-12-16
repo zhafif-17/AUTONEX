@@ -7,7 +7,7 @@ import {
 } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { CarFront } from "lucide-react";
+import { CarFront, ChevronDown } from "lucide-react";
 import { carHref, formatNumber, formatRupiah, type Car } from "@/lib/data";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -116,13 +116,20 @@ export function Select({
       htmlFor={selectId}
     >
       {label}
-      <select
-        id={selectId}
-        className={`min-h-11 w-full rounded-lg border border-silver bg-white px-3 text-brand-900 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100 disabled:cursor-not-allowed disabled:bg-brand-50 ${className}`}
-        {...props}
-      >
-        {children}
-      </select>
+      <div className="relative">
+        <select
+          id={selectId}
+          className={`min-h-11 w-full appearance-none rounded-lg border border-silver bg-white pl-3 pr-10 text-brand-900 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100 disabled:cursor-not-allowed disabled:bg-brand-50 ${className}`}
+          {...props}
+        >
+          {children}
+        </select>
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-brand-400"
+        />
+      </div>
     </label>
   );
 }

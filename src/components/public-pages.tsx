@@ -40,6 +40,7 @@ import { articleHref } from "@/lib/articles";
 import { demoAccounts } from "@/lib/demo-accounts";
 import { useArticles } from "@/components/use-articles";
 import { useAuth } from "@/components/auth-provider";
+import { BannerCarousel } from "@/components/banner-carousel";
 import {
   Badge,
   Button,
@@ -171,17 +172,7 @@ export function HomePage() {
 
   return (
     <>
-      <section aria-label="Banner AUTONEX" className="w-full bg-brand-50">
-        <Image
-          src="/images/home-banner-autonex.png"
-          alt="Banner AUTONEX: Temukan mobil impian, mulai perjalanan luar biasa."
-          width={3780}
-          height={1890}
-          sizes="100vw"
-          preload
-          className="block h-auto w-full"
-        />
-      </section>
+      <BannerCarousel />
       <section
         aria-labelledby="featured-brands-title"
         className="mx-auto max-w-7xl px-4 pt-8 pb-4 sm:px-6 lg:px-8 lg:pt-10 lg:pb-5"

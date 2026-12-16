@@ -12,6 +12,8 @@ import {
   Heart,
   HelpCircle,
   History,
+  House,
+  Images,
   Info,
   LogIn,
   LogOut,
@@ -45,6 +47,7 @@ type MobileSidebarProps = {
 };
 
 const mainLinks: SidebarLink[] = [
+  { href: "/", label: "Beranda", icon: House },
   { href: "/mobil", label: "Katalog", icon: CarFront },
   { href: "/jual-mobil", label: "Jual Mobil", icon: CirclePlus },
   { href: "/tukar-tambah", label: "Tukar Tambah", icon: Repeat },
@@ -66,6 +69,7 @@ const adminLinks: SidebarLink[] = [
   { href: "/admin/pengguna", label: "Kelola Pengguna", icon: Users },
   { href: "/admin/merk", label: "Master Merek", icon: Tag },
   { href: "/admin/artikel", label: "Kelola Artikel", icon: Newspaper },
+  { href: "/admin/banner", label: "Kelola Banner", icon: Images },
 ];
 const sellerWorkspaceLinks: SidebarLink[] = [
   { href: "/penjual/iklan", label: "Iklan Saya", icon: CarFront },

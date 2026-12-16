@@ -23,6 +23,7 @@ import { useAuth } from "@/components/auth-provider";
 import { MobileSidebar } from "@/components/mobile-sidebar";
 
 const publicLinks = [
+  { href: "/", label: "Beranda" },
   { href: "/mobil", label: "Katalog" },
   { href: "/jual-mobil", label: "Jual Mobil" },
   { href: "/tukar-tambah", label: "Tukar Tambah" },
@@ -49,6 +50,7 @@ const adminLinks = [
   { href: "/admin/pengguna", label: "Kelola Pengguna" },
   { href: "/admin/merk", label: "Master Merk" },
   { href: "/admin/artikel", label: "Kelola Artikel" },
+  { href: "/admin/banner", label: "Kelola Banner" },
 ];
 const popularCities = [
   "Jakarta Selatan",
