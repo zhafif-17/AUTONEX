@@ -2,6 +2,7 @@ import type { CookieOptions } from "express";
 
 export const COOKIE_SESI = "autonex_session";
 export const COOKIE_VERIFIKASI = "autonex_verifikasi";
+export const COOKIE_CSRF = "csrf";
 
 /** Sesi login berlaku 7 hari. */
 export const SESI_BERLAKU_MS = 7 * 24 * 60 * 60 * 1000;

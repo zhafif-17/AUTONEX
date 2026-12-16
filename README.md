@@ -89,8 +89,13 @@ Alur login memakai Google, lalu kode 6 digit dikirim ke email akun tersebut.
 | `POST /api/auth/google`      | Memverifikasi ID token Google, membuat akun BUYER bila baru, lalu mengirim kode. |
 | `POST /api/auth/verifikasi`  | Memeriksa kode 6 digit (maksimal 5 percobaan) dan membuat sesi.                  |
 | `POST /api/auth/kirim-ulang` | Mengirim kode baru setelah cooldown 60 detik.                                    |
+| `GET /api/auth/saya`         | Mengembalikan data akun dan peran dari sesi aktif.                               |
 
 Aturan yang berlaku: kode ber-hash bcrypt, berlaku 10 menit, hanya sekali pakai, dan pengiriman email lewat antrean BullMQ (Redis) dengan nodemailer. Sesi disimpan pada cookie `autonex_session` (httpOnly, SameSite Lax, Secure di produksi, berlaku 7 hari). Selama verifikasi, cookie sementara `autonex_verifikasi` menyimpan identitas akun.
+
+Setiap endpoint wajib login, kecuali yang ditandai `@Publik()`. Peran dibatasi dengan `@Peran("SELLER", ...)` dan selalu dibaca ulang dari database, bukan dari isi JWT, sehingga akun yang dinonaktifkan Admin langsung ditolak 401.
+
+Perlindungan CSRF memakai pola double-submit: server menyiapkan cookie `csrf` yang bisa dibaca JavaScript, lalu setiap `POST`, `PATCH`, `PUT`, dan `DELETE` wajib mengirim header `X-CSRF-Token` bernilai sama. Tanpa itu server menjawab 403. Endpoint `POST /api/auth/google` dikecualikan karena menjadi titik masuk pertama sebelum cookie terbentuk.
 
 Variabel `JWT_SECRET` dan `GOOGLE_CLIENT_ID` wajib diisi di `api/.env`. Bila `SMTP_HOST` dibiarkan kosong (mis. di komputer lokal), email tidak dikirim dan kode verifikasi ditulis ke log server dengan awalan `[mode lokal]`.
 

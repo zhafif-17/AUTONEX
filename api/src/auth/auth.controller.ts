@@ -1,6 +1,7 @@
 ﻿import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Post,
@@ -17,6 +18,8 @@ import {
   SESI_BERLAKU_MS,
   VERIFIKASI_BERLAKU_MS,
 } from "./cookie";
+import { Publik } from "./decorators/publik.decorator";
+import { TanpaCsrf } from "./decorators/tanpa-csrf.decorator";
 import { GoogleLoginDto } from "./dto/google-login.dto";
 import { VerifikasiDto } from "./dto/verifikasi.dto";
 
@@ -27,6 +30,8 @@ export class AuthController {
   /** POST /api/auth/google */
   @Post("google")
   @HttpCode(HttpStatus.OK)
+  @Publik()
+  @TanpaCsrf()
   async google(
     @Body() dto: GoogleLoginDto,
     @Res({ passthrough: true }) res: Response,
@@ -50,6 +55,7 @@ export class AuthController {
   /** POST /api/auth/verifikasi */
   @Post("verifikasi")
   @HttpCode(HttpStatus.OK)
+  @Publik()
   async verifikasi(
     @Body() dto: VerifikasiDto,
     @Req() req: Request,
@@ -72,6 +78,7 @@ export class AuthController {
   /** POST /api/auth/kirim-ulang */
   @Post("kirim-ulang")
   @HttpCode(HttpStatus.OK)
+  @Publik()
   async kirimUlang(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
@@ -98,5 +105,18 @@ export class AuthController {
       kedaluwarsaAt: hasil.kedaluwarsaAt,
       cooldownDetik: hasil.cooldownDetik,
     };
+  }
+
+  /** GET /api/auth/saya */
+  @Get("saya")
+  async saya(@Req() req: Request) {
+    const pengguna = req.pengguna;
+    if (!pengguna) {
+      throw new UnauthorizedException(
+        "Anda belum masuk. Silakan masuk dengan Google.",
+      );
+    }
+
+    return { user: await this.auth.akunSaya(pengguna.id) };
   }
 }

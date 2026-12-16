@@ -310,4 +310,38 @@ export class AuthService {
       { expiresIn: SESI_BERLAKU_MS / 1000 },
     );
   }
+
+  /** Data akun untuk GET /api/auth/saya. */
+  async akunSaya(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        nama: true,
+        nomorTelepon: true,
+        role: true,
+        isActive: true,
+        createdAt: true,
+        profilPenjual: {
+          select: { namaToko: true, kota: true },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException("Sesi tidak valid. Silakan masuk lagi.");
+    }
+
+    return {
+      id: user.id,
+      email: user.email,
+      nama: user.nama,
+      nomorTelepon: user.nomorTelepon,
+      role: user.role,
+      isActive: user.isActive,
+      createdAt: user.createdAt,
+      profilPenjual: user.profilPenjual,
+    };
+  }
 }
