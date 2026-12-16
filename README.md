@@ -6,8 +6,9 @@ AUTONEX adalah prototipe marketplace mobil bekas. Proyek ini menggunakan Next.js
 
 - Node.js 20.9 atau lebih baru
 - npm
+- Laragon dengan MySQL 8 dan Redis, atau Docker, hanya bila ingin menjalankan backend API
 
-Versi dependensi tercatat di `package-lock.json`. Tidak diperlukan database atau berkas `.env` untuk menjalankan pratinjau saat ini.
+Versi dependensi tercatat di `package-lock.json`. Pratinjau frontend tidak memerlukan database atau berkas `.env`.
 
 ## Menjalankan di komputer lokal
 
@@ -28,6 +29,81 @@ Versi dependensi tercatat di `package-lock.json`. Tidak diperlukan database atau
 
 Tekan `Ctrl+C` di terminal untuk menghentikan server.
 
+## Backend API
+
+Backend NestJS berada di `api/` dan memakai Prisma dengan MySQL.
+
+### Menjalankan dengan Laragon
+
+1. Jalankan MySQL 8 dan Redis dari Laragon.
+2. Buat database `autonex` dan `autonex_shadow`, lalu beri akses ke pengguna `autonex`:
+
+   ```sql
+   CREATE DATABASE IF NOT EXISTS autonex CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE DATABASE IF NOT EXISTS autonex_shadow CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE USER IF NOT EXISTS 'autonex'@'127.0.0.1' IDENTIFIED BY 'autonex_dev';
+   GRANT ALL PRIVILEGES ON autonex.* TO 'autonex'@'127.0.0.1';
+   GRANT ALL PRIVILEGES ON autonex_shadow.* TO 'autonex'@'127.0.0.1';
+   FLUSH PRIVILEGES;
+   ```
+
+3. Salin `api/.env.example` ke `api/.env`, lalu sesuaikan `DATABASE_URL`, `SHADOW_DATABASE_URL`, dan `REDIS_URL` dengan kredensial Laragon.
+4. Instal dependensi dan jalankan migrasi:
+
+   ```bash
+   npm --prefix api install
+   npm --prefix api run prisma:migrate
+   ```
+
+5. Jalankan API:
+
+   ```bash
+   npm --prefix api run start:dev
+   ```
+
+API berjalan di `http://localhost:4000`.
+
+### Menjalankan dengan Docker
+
+```bash
+docker compose up -d mysql redis
+npm --prefix api run prisma:deploy
+```
+
+| Perintah                               | Fungsi                                         |
+| -------------------------------------- | ---------------------------------------------- |
+| `npm --prefix api run start:dev`       | Menjalankan API dengan pemantauan berkas.      |
+| `npm --prefix api run build`           | Membuat build produksi API.                    |
+| `npm --prefix api run prisma:generate` | Membuat Prisma Client dari skema.              |
+| `npm --prefix api run prisma:migrate`  | Membuat dan menerapkan migrasi baru.           |
+| `npm --prefix api run prisma:deploy`   | Menerapkan migrasi yang sudah ada.             |
+| `npm --prefix api run prisma:status`   | Memeriksa status migrasi dan koneksi database. |
+| `npm --prefix api run db:seed`         | Mengisi data contoh situs ke database.         |
+
+### Autentikasi (`/api/auth`)
+
+Alur login memakai Google, lalu kode 6 digit dikirim ke email akun tersebut.
+
+| Endpoint                     | Fungsi                                                                           |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| `POST /api/auth/google`      | Memverifikasi ID token Google, membuat akun BUYER bila baru, lalu mengirim kode. |
+| `POST /api/auth/verifikasi`  | Memeriksa kode 6 digit (maksimal 5 percobaan) dan membuat sesi.                  |
+| `POST /api/auth/kirim-ulang` | Mengirim kode baru setelah cooldown 60 detik.                                    |
+
+Aturan yang berlaku: kode ber-hash bcrypt, berlaku 10 menit, hanya sekali pakai, dan pengiriman email lewat antrean BullMQ (Redis) dengan nodemailer. Sesi disimpan pada cookie `autonex_session` (httpOnly, SameSite Lax, Secure di produksi, berlaku 7 hari). Selama verifikasi, cookie sementara `autonex_verifikasi` menyimpan identitas akun.
+
+Variabel `JWT_SECRET` dan `GOOGLE_CLIENT_ID` wajib diisi di `api/.env`. Bila `SMTP_HOST` dibiarkan kosong (mis. di komputer lokal), email tidak dikirim dan kode verifikasi ditulis ke log server dengan awalan `[mode lokal]`.
+
+Frontend Next.js belum memanggil endpoint ini; penyambungan dilakukan pada Task 2.17.
+
+### Data contoh
+
+```bash
+npm --prefix api run db:seed
+```
+
+Seed membaca `src/lib/data.ts` dan `src/lib/demo-accounts.ts`, lalu mengisi tabel `Merk`, `User`, `ProfilPenjual`, `Mobil`, `FotoMobil`, dan `InspeksiMobil`. Seed aman dijalankan berulang.
+
 ## Build produksi
 
 ```bash
@@ -39,11 +115,11 @@ npm start
 
 ## Perintah yang tersedia
 
-| Perintah | Fungsi |
-| --- | --- |
-| `npm run dev` | Menjalankan Next.js untuk pengembangan dengan Turbopack. |
-| `npm run build` | Membuat build produksi. |
-| `npm start` | Menjalankan build produksi. |
+| Perintah        | Fungsi                                                   |
+| --------------- | -------------------------------------------------------- |
+| `npm run dev`   | Menjalankan Next.js untuk pengembangan dengan Turbopack. |
+| `npm run build` | Membuat build produksi.                                  |
+| `npm start`     | Menjalankan build produksi.                              |
 
 ## Halaman utama
 
@@ -61,11 +137,11 @@ npm start
 
 Gunakan email dan kata sandi berikut pada halaman `/masuk` untuk membuka area tiap role:
 
-| Role | Email | Kata sandi | Halaman tujuan |
-| --- | --- | --- | --- |
-| Admin | `admin@autonex.test` | `Admin123!` | `/admin/pengguna` |
-| Seller | `seller@autonex.test` | `Seller123!` | `/penjual/iklan` |
-| Buyer | `buyer@autonex.test` | `Buyer123!` | `/akun/aktivitas` |
+| Role   | Email                 | Kata sandi   | Halaman tujuan    |
+| ------ | --------------------- | ------------ | ----------------- |
+| Admin  | `admin@autonex.test`  | `Admin123!`  | `/admin/pengguna` |
+| Seller | `seller@autonex.test` | `Seller123!` | `/penjual/iklan`  |
+| Buyer  | `buyer@autonex.test`  | `Buyer123!`  | `/akun/aktivitas` |
 
 Data akun demo didefinisikan di `src/lib/demo-accounts.ts`. Login ini hanya simulasi sisi klien untuk pratinjau, bukan autentikasi aman untuk produksi.
 

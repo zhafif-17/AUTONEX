@@ -1,0 +1,102 @@
+﻿import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  Res,
+  UnauthorizedException,
+} from "@nestjs/common";
+import type { Request, Response } from "express";
+import { AuthService } from "./auth.service";
+import {
+  COOKIE_SESI,
+  COOKIE_VERIFIKASI,
+  opsiCookie,
+  SESI_BERLAKU_MS,
+  VERIFIKASI_BERLAKU_MS,
+} from "./cookie";
+import { GoogleLoginDto } from "./dto/google-login.dto";
+import { VerifikasiDto } from "./dto/verifikasi.dto";
+
+@Controller("auth")
+export class AuthController {
+  constructor(private readonly auth: AuthService) {}
+
+  /** POST /api/auth/google */
+  @Post("google")
+  @HttpCode(HttpStatus.OK)
+  async google(
+    @Body() dto: GoogleLoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const hasil = await this.auth.masukGoogle(dto.idToken);
+
+    res.cookie(
+      COOKIE_VERIFIKASI,
+      await this.auth.buatTokenVerifikasi(hasil.id),
+      opsiCookie(VERIFIKASI_BERLAKU_MS),
+    );
+
+    return {
+      email: hasil.email,
+      nama: hasil.nama,
+      kedaluwarsaAt: hasil.kedaluwarsaAt,
+      cooldownDetik: hasil.cooldownDetik,
+    };
+  }
+
+  /** POST /api/auth/verifikasi */
+  @Post("verifikasi")
+  @HttpCode(HttpStatus.OK)
+  async verifikasi(
+    @Body() dto: VerifikasiDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const token = req.cookies?.[COOKIE_VERIFIKASI] as string | undefined;
+    const userId = await this.auth.bacaTokenVerifikasi(token);
+    const akun = await this.auth.verifikasi(userId, dto.kode);
+
+    res.clearCookie(COOKIE_VERIFIKASI, opsiCookie(VERIFIKASI_BERLAKU_MS));
+    res.cookie(
+      COOKIE_SESI,
+      await this.auth.buatTokenSesi(akun),
+      opsiCookie(SESI_BERLAKU_MS),
+    );
+
+    return { user: akun };
+  }
+
+  /** POST /api/auth/kirim-ulang */
+  @Post("kirim-ulang")
+  @HttpCode(HttpStatus.OK)
+  async kirimUlang(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const token = req.cookies?.[COOKIE_VERIFIKASI] as string | undefined;
+    if (!token) {
+      throw new UnauthorizedException(
+        "Sesi verifikasi berakhir. Silakan masuk lagi.",
+      );
+    }
+
+    const userId = await this.auth.bacaTokenVerifikasi(token);
+    const hasil = await this.auth.kirimUlang(userId);
+
+    res.cookie(
+      COOKIE_VERIFIKASI,
+      await this.auth.buatTokenVerifikasi(userId),
+      opsiCookie(VERIFIKASI_BERLAKU_MS),
+    );
+
+    return {
+      email: hasil.email,
+      nama: hasil.nama,
+      kedaluwarsaAt: hasil.kedaluwarsaAt,
+      cooldownDetik: hasil.cooldownDetik,
+    };
+  }
+}

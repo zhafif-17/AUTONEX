@@ -1,0 +1,236 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider          = "mysql"
+  url               = env("DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+}
+
+enum Role {
+  BUYER
+  SELLER
+  ADMIN
+}
+
+enum Transmisi {
+  MANUAL
+  MATIC
+}
+
+enum StatusIklan {
+  AKTIF
+  NONAKTIF
+  TERJUAL
+}
+
+enum StatusPenawaran {
+  PENDING
+  DITERIMA
+  DITOLAK
+}
+
+model User {
+  id             String                @id @default(cuid())
+  email          String                @unique @db.VarChar(255)
+  nama           String                @db.VarChar(100)
+  nomorTelepon   String?               @db.VarChar(15)
+  googleSub      String                @unique @db.VarChar(255)
+  role           Role                  @default(BUYER)
+  isActive       Boolean               @default(true)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  profilPenjual  ProfilPenjual?
+  mobil          Mobil[]
+  wishlist       Wishlist[]
+  penawaran      Penawaran[]
+  percakapanBeli Percakapan[]          @relation("PembeliPercakapan")
+  percakapanJual Percakapan[]          @relation("PenjualPercakapan")
+  pesan          Pesan[]
+  testDrive      PermintaanTestDrive[]
+  ulasan         Ulasan[]
+  kodeVerifikasi KodeVerifikasi[]
+}
+
+model ProfilPenjual {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  namaToko     String   @db.VarChar(100)
+  kota         String   @db.VarChar(100)
+  nomorTelepon String   @db.VarChar(15)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id])
+}
+
+model Merk {
+  id    Int     @id @default(autoincrement())
+  nama  String  @unique @db.VarChar(60)
+  slug  String  @unique @db.VarChar(80)
+  mobil Mobil[]
+}
+
+model RentalMobil {
+  id           Int      @id @default(autoincrement())
+  nama         String   @db.VarChar(100)
+  kota         String   @db.VarChar(100)
+  alamat       String   @db.VarChar(255)
+  nomorTelepon String   @db.VarChar(15)
+  email        String?  @db.VarChar(255)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Mobil {
+  id            String                @id @default(cuid())
+  penjualId     String
+  merkId        Int
+  slug          String                @unique @db.VarChar(160)
+  model         String                @db.VarChar(100)
+  tahun         Int
+  transmisi     Transmisi
+  harga         Decimal               @db.Decimal(15, 0)
+  kilometer     Int
+  kota          String                @db.VarChar(100)
+  deskripsi     String                @db.Text
+  status        StatusIklan           @default(AKTIF)
+  jumlahDilihat Int                   @default(0)
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  penjual       User                  @relation(fields: [penjualId], references: [id])
+  merk          Merk                  @relation(fields: [merkId], references: [id])
+  foto          FotoMobil[]
+  inspeksi      InspeksiMobil?
+  wishlist      Wishlist[]
+  penawaran     Penawaran[]
+  percakapan    Percakapan[]
+  testDrive     PermintaanTestDrive[]
+  ulasan        Ulasan[]
+
+  @@index([merkId, tahun, transmisi, status])
+  @@index([penjualId])
+}
+
+model FotoMobil {
+  id        String   @id @default(cuid())
+  mobilId   String
+  url       String   @db.VarChar(255)
+  urutan    Int
+  createdAt DateTime @default(now())
+  mobil     Mobil    @relation(fields: [mobilId], references: [id], onDelete: Cascade)
+
+  @@index([mobilId, urutan])
+}
+
+model InspeksiMobil {
+  id               String   @id @default(cuid())
+  mobilId          String   @unique
+  kondisiMesin     String   @db.VarChar(500)
+  kondisiBodi      String   @db.VarChar(500)
+  kondisiInterior  String   @db.VarChar(500)
+  kondisiKakiKaki  String   @db.VarChar(500)
+  pernahKecelakaan Boolean  @default(false)
+  nomorSertifikat  String?  @db.VarChar(100)
+  tanggalInspeksi  DateTime @db.Date
+  catatan          String?  @db.VarChar(500)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  mobil            Mobil    @relation(fields: [mobilId], references: [id], onDelete: Cascade)
+}
+
+model Wishlist {
+  id        String   @id @default(cuid())
+  userId    String
+  mobilId   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mobil     Mobil    @relation(fields: [mobilId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, mobilId])
+}
+
+model Penawaran {
+  id           String          @id @default(cuid())
+  mobilId      String
+  pembeliId    String
+  nominal      Decimal         @db.Decimal(15, 0)
+  status       StatusPenawaran @default(PENDING)
+  ditanggapiAt DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  mobil        Mobil           @relation(fields: [mobilId], references: [id])
+  pembeli      User            @relation(fields: [pembeliId], references: [id])
+  ulasan       Ulasan?
+
+  @@index([mobilId, status])
+  @@index([pembeliId])
+}
+
+model Percakapan {
+  id        String   @id @default(cuid())
+  mobilId   String
+  pembeliId String
+  penjualId String
+  createdAt DateTime @default(now())
+  mobil     Mobil    @relation(fields: [mobilId], references: [id])
+  pembeli   User     @relation("PembeliPercakapan", fields: [pembeliId], references: [id])
+  penjual   User     @relation("PenjualPercakapan", fields: [penjualId], references: [id])
+  pesan     Pesan[]
+
+  @@unique([mobilId, pembeliId])
+}
+
+model Pesan {
+  id           String     @id @default(cuid())
+  percakapanId String
+  pengirimId   String
+  isi          String     @db.VarChar(1000)
+  createdAt    DateTime   @default(now())
+  percakapan   Percakapan @relation(fields: [percakapanId], references: [id], onDelete: Cascade)
+  pengirim     User       @relation(fields: [pengirimId], references: [id])
+
+  @@index([percakapanId, createdAt])
+}
+
+model PermintaanTestDrive {
+  id           String   @id @default(cuid())
+  mobilId      String
+  pembeliId    String
+  nama         String   @db.VarChar(100)
+  nomorTelepon String   @db.VarChar(15)
+  tanggal      DateTime @db.Date
+  jam          String   @db.VarChar(5)
+  catatan      String?  @db.VarChar(500)
+  createdAt    DateTime @default(now())
+  mobil        Mobil    @relation(fields: [mobilId], references: [id])
+  pembeli      User     @relation(fields: [pembeliId], references: [id])
+
+  @@index([mobilId])
+}
+
+model Ulasan {
+  id          String    @id @default(cuid())
+  penawaranId String    @unique
+  mobilId     String
+  pembeliId   String
+  rating      Int
+  komentar    String?   @db.VarChar(500)
+  createdAt   DateTime  @default(now())
+  penawaran   Penawaran @relation(fields: [penawaranId], references: [id])
+  mobil       Mobil     @relation(fields: [mobilId], references: [id])
+  pembeli     User      @relation(fields: [pembeliId], references: [id])
+}
+
+model KodeVerifikasi {
+  id            String    @id @default(cuid())
+  userId        String
+  kodeHash      String    @db.VarChar(100)
+  kedaluwarsaAt DateTime
+  percobaan     Int       @default(0)
+  digunakanAt   DateTime?
+  createdAt     DateTime  @default(now())
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}

@@ -1,0 +1,3 @@
+CREATE DATABASE IF NOT EXISTS autonex_shadow;
+GRANT ALL PRIVILEGES ON autonex_shadow.* TO 'autonex'@'%';
+FLUSH PRIVILEGES;
