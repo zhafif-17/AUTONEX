@@ -234,3 +234,16 @@ model KodeVerifikasi {
 
   @@index([userId, createdAt])
 }
+
+model Banner {
+  id        String   @id @default(cuid())
+  gambar    String   @db.MediumText
+  alt       String   @db.VarChar(140)
+  tautan    String?  @db.VarChar(120)
+  urutan    Int      @default(0)
+  aktif     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([aktif, urutan])
+}

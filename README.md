@@ -99,7 +99,44 @@ Perlindungan CSRF memakai pola double-submit: server menyiapkan cookie `csrf` ya
 
 Variabel `JWT_SECRET` dan `GOOGLE_CLIENT_ID` wajib diisi di `api/.env`. Bila `SMTP_HOST` dibiarkan kosong (mis. di komputer lokal), email tidak dikirim dan kode verifikasi ditulis ke log server dengan awalan `[mode lokal]`.
 
-Frontend Next.js belum memanggil endpoint ini; penyambungan dilakukan pada Task 2.17.
+Frontend memanggil API lewat rewrite Next.js `/api/*` (lihat `next.config.ts` dan `API_INTERNAL_URL` di `.env.local`) agar cookie sesi tetap satu origin. Halaman `/masuk`, `/verifikasi`, `/akun/profil`, dan `/penjual/profil` sudah memakai endpoint ini; halaman lain menyusul pada Task 2.17.
+
+### Admin (`/api/admin`)
+
+Seluruh endpoint di bawah hanya untuk peran `ADMIN`; permintaan yang mengubah data wajib membawa header `X-CSRF-Token`.
+
+| Endpoint                               | Fungsi                                                                            |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| `GET /api/admin/merk`                  | Daftar merk beserta jumlah iklan yang memakainya.                                 |
+| `POST /api/admin/merk`                 | Menambah merk. Nama duplikat ditolak `Merk sudah terdaftar.`                      |
+| `PATCH /api/admin/merk/:id`            | Mengubah nama merk; slug menyesuaikan otomatis.                                   |
+| `DELETE /api/admin/merk/:id`           | Menghapus merk yang belum dipakai iklan.                                          |
+| `GET /api/admin/rental`                | Daftar tempat rental.                                                             |
+| `POST /api/admin/rental`               | Menambah tempat rental (nama, kota, alamat, nomor telepon wajib; email opsional). |
+| `PATCH /api/admin/rental/:id`          | Mengubah data tempat rental.                                                      |
+| `DELETE /api/admin/rental/:id`         | Menghapus tempat rental.                                                          |
+| `GET /api/admin/pengguna`              | Daftar pengguna dengan `cari`, `peran`, `halaman`, `perHalaman`.                  |
+| `PATCH /api/admin/pengguna/:id/peran`  | Mengubah peran menjadi `BUYER` atau `SELLER`.                                     |
+| `PATCH /api/admin/pengguna/:id/status` | Mengaktifkan atau menonaktifkan akun.                                             |
+| `GET /api/banner`                      | Daftar banner aktif untuk beranda (publik).                                       |
+| `GET /api/admin/banner`                | Semua banner di halaman admin.                                                    |
+| `POST /api/admin/banner`               | Menambah banner baru (URL atau data URL JPG/PNG/WEBP).                            |
+| `PATCH /api/admin/banner/:id`          | Mengubah data, urutan, atau status aktif banner.                                  |
+| `DELETE /api/admin/banner/:id`         | Menghapus banner.                                                                 |
+
+Merk yang sudah dipakai iklan tidak dapat dihapus, hanya diubah namanya. Admin tidak dapat mengubah peran atau menonaktifkan akunnya sendiri. Setiap perubahan merk, tempat rental, banner, peran, dan status akun dicatat di log server dengan email Admin yang melakukannya.
+
+### Profil (`/api/profil`, `/api/penjual`)
+
+| Endpoint                    | Fungsi                                                                  |
+| --------------------------- | ----------------------------------------------------------------------- |
+| `GET /api/profil`           | Profil akun yang sedang masuk (email, nama, nomor telepon, peran).      |
+| `PATCH /api/profil`         | Mengubah nama (3-100 karakter) dan nomor telepon (10-15 digit).         |
+| `GET /api/profil/penjual`   | Profil toko milik penjual beserta penanda `lengkap` (khusus `SELLER`).  |
+| `PATCH /api/profil/penjual` | Menyimpan nama toko, kota, dan nomor telepon (khusus `SELLER`).         |
+| `GET /api/penjual/:id`      | Profil penjual publik: nama toko, kota, telepon, mobil `AKTIF`, ulasan. |
+
+Email akun berasal dari Google dan tidak dapat diubah lewat API. Profil penjual yang belum lengkap tidak tampil di endpoint publik (`404`), dan penjual wajib melengkapinya sebelum membuat iklan pertama. Teks berisi karakter `<` atau `>` ditolak dengan pesan `Teks mengandung karakter yang tidak diizinkan.`
 
 ### Data contoh
 
@@ -107,7 +144,7 @@ Frontend Next.js belum memanggil endpoint ini; penyambungan dilakukan pada Task 
 npm --prefix api run db:seed
 ```
 
-Seed membaca `src/lib/data.ts` dan `src/lib/demo-accounts.ts`, lalu mengisi tabel `Merk`, `User`, `ProfilPenjual`, `Mobil`, `FotoMobil`, dan `InspeksiMobil`. Seed aman dijalankan berulang.
+Seed membaca `src/lib/data.ts`, `src/lib/banners.ts`, dan `src/lib/demo-accounts.ts`, lalu mengisi tabel `Merk`, `User`, `ProfilPenjual`, `Mobil`, `FotoMobil`, `InspeksiMobil`, dan `Banner`. Seed aman dijalankan berulang.
 
 ## Build produksi
 

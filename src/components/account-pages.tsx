@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { apiFetch, ApiError } from "@/lib/api";
 import { cars, carHref, formatRupiah } from "@/lib/data";
+import type { DemoRole } from "@/lib/demo-accounts";
 import {
   Badge,
   Button,
@@ -255,9 +257,120 @@ export function ReviewPage({ offerId }: { offerId: string }) {
 }
 
 export function BuyerProfilePage() {
-  const [name, setName] = useState("Bayu Saputra");
+  const { account, ready, signIn } = useAuth();
+  const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  const [noticeTone, setNoticeTone] = useState<"info" | "error">("info");
+
+  useEffect(() => {
+    if (!ready) return;
+    let active = true;
+
+    async function loadProfile() {
+      setLoading(true);
+      try {
+        const data = await apiFetch<{
+          user: {
+            id: string;
+            email: string;
+            nama: string;
+            nomorTelepon: string | null;
+            role: DemoRole;
+          };
+        }>("/api/profil");
+        if (!active) return;
+        setName(data.user.nama);
+        setPhone(data.user.nomorTelepon ?? "");
+        setEmail(data.user.email);
+      } catch (error) {
+        if (!active) return;
+        if (error instanceof ApiError && error.status === 401 && account) {
+          setName(account.name);
+          setEmail(account.email);
+          setNoticeTone("info");
+          setNotice(
+            "Anda sedang memakai sesi pratinjau lokal. Masuk dengan Google untuk menyimpan profil ke server.",
+          );
+        } else {
+          setNoticeTone("error");
+          setNotice(
+            error instanceof Error
+              ? error.message
+              : "Gagal memuat profil akun.",
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void loadProfile();
+    return () => {
+      active = false;
+    };
+  }, [ready, account]);
+
+  async function submitProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmedName = name.trim();
+    const phoneDigits = phone.replace(/\D/g, "");
+
+    if (trimmedName.length < 3 || trimmedName.length > 100) {
+      setNoticeTone("error");
+      setNotice("Nama harus berisi 3 sampai 100 karakter.");
+      return;
+    }
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      setNoticeTone("error");
+      setNotice("Nomor telepon harus berisi 10 sampai 15 digit.");
+      return;
+    }
+
+    setSaving(true);
+    setNotice("");
+    try {
+      const data = await apiFetch<{
+        user: {
+          id: string;
+          email: string;
+          nama: string;
+          nomorTelepon: string | null;
+          role: DemoRole;
+        };
+      }>("/api/profil", {
+        method: "PATCH",
+        body: JSON.stringify({
+          nama: trimmedName,
+          nomorTelepon: phoneDigits,
+        }),
+      });
+      setName(data.user.nama);
+      setPhone(data.user.nomorTelepon ?? "");
+      setEmail(data.user.email);
+      signIn(
+        {
+          name: data.user.nama,
+          email: data.user.email,
+          role: data.user.role,
+        },
+        "api",
+      );
+      setNoticeTone("info");
+      setNotice("Profil berhasil disimpan.");
+    } catch (error) {
+      setNoticeTone("error");
+      setNotice(
+        error instanceof Error ? error.message : "Gagal menyimpan profil.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <>
       <PageTitle
@@ -265,49 +378,45 @@ export function BuyerProfilePage() {
         description="Perbarui nama dan nomor telepon pada akun Anda."
       />
       <Card className="max-w-2xl">
-        <form
-          className="grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (
-              phone.replace(/\D/g, "").length < 10 ||
-              phone.replace(/\D/g, "").length > 15
-            ) {
-              setNotice("Nomor telepon harus berisi 10 sampai 15 digit.");
-              return;
-            }
-            setNotice(
-              "Pratinjau Fase 1. Perubahan profil belum disimpan ke server.",
-            );
-          }}
-        >
+        <form className="grid gap-4" onSubmit={submitProfile}>
           <Input
             label="Nama"
             minLength={3}
             maxLength={100}
+            required
+            disabled={loading || saving}
             value={name}
             onChange={(event) => setName(event.target.value)}
+            placeholder={loading ? "Memuat..." : "Nama lengkap"}
           />
           <Input
             label="Nomor telepon"
             type="tel"
+            disabled={loading || saving}
             value={phone}
             onChange={(event) => setPhone(event.target.value)}
             placeholder="0812XXXXXXXX"
-            hint="Nomor contoh ditulis dengan karakter X."
+            hint="Nomor telepon 10 sampai 15 digit angka."
           />
           <Input
             label="Email akun Google"
             type="email"
-            value="nama@contoh.com"
+            value={email}
             readOnly
+            placeholder={loading ? "Memuat..." : ""}
           />
-          <Button type="submit">Simpan Profil</Button>
+          <Button type="submit" disabled={loading || saving}>
+            {saving ? "Menyimpan..." : "Simpan Profil"}
+          </Button>
         </form>
         {notice ? (
           <p
             role="status"
-            className="mt-4 rounded-lg bg-accent-50 p-3 text-sm text-accent-800"
+            className={`mt-4 rounded-lg p-3 text-sm ${
+              noticeTone === "error"
+                ? "bg-amber-50 text-amber-800"
+                : "bg-accent-50 text-accent-800"
+            }`}
           >
             {notice}
           </p>

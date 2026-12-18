@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { apiFetch, ApiError } from "@/lib/api";
 import { cars, brands, formatNumber, formatRupiah } from "@/lib/data";
 import {
   Badge,
@@ -681,7 +682,119 @@ export function IncomingOffersPage() {
 }
 
 export function SellerProfilePage() {
+  const [namaToko, setNamaToko] = useState("");
+  const [kota, setKota] = useState("");
+  const [nomorTelepon, setNomorTelepon] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  const [noticeTone, setNoticeTone] = useState<"info" | "error">("info");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadSellerProfile() {
+      setLoading(true);
+      try {
+        const data = await apiFetch<{
+          profilPenjual: {
+            namaToko: string;
+            kota: string;
+            nomorTelepon: string;
+          } | null;
+          lengkap: boolean;
+        }>("/api/profil/penjual");
+        if (!active) return;
+        if (data.profilPenjual) {
+          setNamaToko(data.profilPenjual.namaToko);
+          setKota(data.profilPenjual.kota);
+          setNomorTelepon(data.profilPenjual.nomorTelepon);
+        } else {
+          setNoticeTone("info");
+          setNotice("Lengkapi profil penjual sebelum membuat iklan.");
+        }
+      } catch (error) {
+        if (!active) return;
+        if (error instanceof ApiError && error.status === 401) {
+          setNoticeTone("info");
+          setNotice(
+            "Anda sedang memakai sesi pratinjau lokal. Masuk dengan Google untuk menyimpan profil penjual ke server.",
+          );
+        } else {
+          setNoticeTone("error");
+          setNotice(
+            error instanceof Error
+              ? error.message
+              : "Gagal memuat profil penjual.",
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void loadSellerProfile();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function submitSellerProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const toko = namaToko.trim();
+    const city = kota.trim();
+    const digits = nomorTelepon.replace(/\D/g, "");
+
+    if (toko.length < 3 || toko.length > 100) {
+      setNoticeTone("error");
+      setNotice("Nama toko harus berisi 3 sampai 100 karakter.");
+      return;
+    }
+    if (city.length < 3 || city.length > 100) {
+      setNoticeTone("error");
+      setNotice("Kota harus berisi 3 sampai 100 karakter.");
+      return;
+    }
+    if (digits.length < 10 || digits.length > 15) {
+      setNoticeTone("error");
+      setNotice("Nomor telepon harus berisi 10 sampai 15 digit.");
+      return;
+    }
+
+    setSaving(true);
+    setNotice("");
+    try {
+      const data = await apiFetch<{
+        profilPenjual: {
+          namaToko: string;
+          kota: string;
+          nomorTelepon: string;
+        };
+      }>("/api/profil/penjual", {
+        method: "PATCH",
+        body: JSON.stringify({
+          namaToko: toko,
+          kota: city,
+          nomorTelepon: digits,
+        }),
+      });
+      setNamaToko(data.profilPenjual.namaToko);
+      setKota(data.profilPenjual.kota);
+      setNomorTelepon(data.profilPenjual.nomorTelepon);
+      setNoticeTone("info");
+      setNotice("Profil penjual berhasil disimpan.");
+    } catch (error) {
+      setNoticeTone("error");
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Gagal menyimpan profil penjual.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <>
       <PageTitle
@@ -689,40 +802,49 @@ export function SellerProfilePage() {
         description="Lengkapi informasi toko sebelum membuat iklan."
       />
       <Card className="max-w-2xl">
-        <form
-          className="grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setNotice("Pratinjau Fase 1. Profil belum disimpan ke server.");
-          }}
-        >
+        <form className="grid gap-4" onSubmit={submitSellerProfile}>
           <Input
             label="Nama toko"
-            defaultValue="Dimas Motor Bekasi"
+            value={namaToko}
+            onChange={(event) => setNamaToko(event.target.value)}
             minLength={3}
             maxLength={100}
             required
+            disabled={loading || saving}
+            placeholder={loading ? "Memuat..." : "Dimas Motor Bekasi"}
           />
           <Input
             label="Kota"
-            defaultValue="Bekasi"
+            value={kota}
+            onChange={(event) => setKota(event.target.value)}
             minLength={3}
             maxLength={100}
             required
+            disabled={loading || saving}
+            placeholder={loading ? "Memuat..." : "Bekasi"}
           />
           <Input
             label="Nomor telepon"
-            defaultValue="0812XXXXXXXX"
+            value={nomorTelepon}
+            onChange={(event) => setNomorTelepon(event.target.value)}
             type="tel"
             required
-            hint="Nomor contoh ditulis dengan karakter X."
+            disabled={loading || saving}
+            placeholder="0812XXXXXXXX"
+            hint="Nomor telepon 10 sampai 15 digit angka."
           />
-          <Button type="submit">Simpan Profil Penjual</Button>
+          <Button type="submit" disabled={loading || saving}>
+            {saving ? "Menyimpan..." : "Simpan Profil Penjual"}
+          </Button>
         </form>
         {notice ? (
           <p
             role="status"
-            className="mt-4 rounded-lg bg-accent-50 p-3 text-sm text-accent-800"
+            className={`mt-4 rounded-lg p-3 text-sm ${
+              noticeTone === "error"
+                ? "bg-amber-50 text-amber-800"
+                : "bg-accent-50 text-accent-800"
+            }`}
           >
             {notice}
           </p>

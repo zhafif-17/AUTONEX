@@ -69,7 +69,7 @@ export class MailProcessor extends WorkerHost {
     const { email, kode, berlakuMenit } = job.data;
     const transporter = this.ambilTransporter();
 
-    await transporter.sendMail({
+    const info = await transporter.sendMail({
       from: this.config.get<string>("MAIL_FROM") ?? PENGIRIM_BAWAAN,
       to: email,
       subject: "Kode verifikasi AUTONEX",
@@ -78,6 +78,10 @@ export class MailProcessor extends WorkerHost {
 
     if (this.modeDev) {
       this.logger.log(`[mode lokal] Kode verifikasi untuk ${email}: ${kode}`);
+    } else {
+      this.logger.log(
+        `Email kode verifikasi terkirim ke ${email} (${info.messageId ?? "ok"}).`,
+      );
     }
   }
 }

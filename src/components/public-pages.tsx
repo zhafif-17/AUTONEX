@@ -37,9 +37,10 @@ import {
   type Car,
 } from "@/lib/data";
 import { articleHref } from "@/lib/articles";
-import { demoAccounts } from "@/lib/demo-accounts";
+import { apiFetch, VERIFIKASI_META_KEY, type VerifikasiMeta } from "@/lib/api";
+import { demoAccounts, type DemoRole } from "@/lib/demo-accounts";
 import { useArticles } from "@/components/use-articles";
-import { useAuth } from "@/components/auth-provider";
+import { roleHomePath, useAuth } from "@/components/auth-provider";
 import { BannerCarousel } from "@/components/banner-carousel";
 import {
   Badge,
@@ -1520,6 +1521,35 @@ export function CarDetailPage({ car }: { car?: Car }) {
   );
 }
 
+type GoogleCredentialResponse = {
+  credential?: string;
+};
+
+type GoogleIdentityWindow = Window & {
+  google?: {
+    accounts?: {
+      id?: {
+        initialize: (config: {
+          client_id: string;
+          callback: (response: GoogleCredentialResponse) => void;
+          ux_mode?: "popup" | "redirect";
+        }) => void;
+        renderButton: (
+          parent: HTMLElement,
+          options: {
+            type?: "standard" | "icon";
+            theme?: "outline" | "filled_blue" | "filled_black";
+            size?: "large" | "medium" | "small";
+            shape?: "rectangular" | "pill" | "circle" | "square";
+          },
+        ) => void;
+      };
+    };
+  };
+};
+
+const googleClientId = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "").trim();
+
 export function LoginPage() {
   const router = useRouter();
   const { signIn } = useAuth();
@@ -1530,6 +1560,10 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [notice, setNotice] = useState("");
+  const [gisReady, setGisReady] = useState(false);
+  const [gisError, setGisError] = useState(false);
+  const [googlePending, setGooglePending] = useState(false);
+  const googleButtonRef = useRef<HTMLDivElement | null>(null);
   const isRegister = mode === "register";
   const canSubmit = isRegister
     ? name.trim().length >= 2 &&
@@ -1537,6 +1571,102 @@ export function LoginPage() {
       password.length >= 8 &&
       acceptedTerms
     : identifier.trim().length > 0 && password.length > 0;
+
+  useEffect(() => {
+    if (!googleClientId) return;
+    let cancelled = false;
+
+    async function handleCredential(response: GoogleCredentialResponse) {
+      const idToken = response.credential?.trim();
+      if (!idToken) {
+        setNotice("Google tidak mengembalikan token login. Coba lagi.");
+        return;
+      }
+
+      setGooglePending(true);
+      setNotice("Memverifikasi akun Google...");
+      try {
+        const hasil = await apiFetch<VerifikasiMeta>("/api/auth/google", {
+          method: "POST",
+          body: JSON.stringify({ idToken }),
+        });
+        try {
+          window.sessionStorage.setItem(
+            VERIFIKASI_META_KEY,
+            JSON.stringify(hasil),
+          );
+        } catch {
+          // Abaikan bila sessionStorage dibatasi; cookie verifikasi tetap aktif.
+        }
+        router.push("/verifikasi");
+      } catch (error) {
+        setNotice(
+          error instanceof Error
+            ? error.message
+            : "Gagal masuk dengan Google. Coba lagi.",
+        );
+        setGooglePending(false);
+      }
+    }
+
+    function renderGoogleButton() {
+      if (cancelled || !googleButtonRef.current) return false;
+      const gsi = (window as GoogleIdentityWindow).google?.accounts?.id;
+      if (!gsi) return false;
+
+      googleButtonRef.current.innerHTML = "";
+      gsi.initialize({
+        client_id: googleClientId,
+        callback: (response) => {
+          void handleCredential(response);
+        },
+        ux_mode: "popup",
+      });
+      gsi.renderButton(googleButtonRef.current, {
+        type: "icon",
+        shape: "circle",
+        size: "large",
+        theme: "outline",
+      });
+      setGisReady(true);
+      setGisError(false);
+      return true;
+    }
+
+    if (renderGoogleButton()) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://accounts.google.com/gsi/client"]',
+    );
+    const script = existing ?? document.createElement("script");
+    if (!existing) {
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+
+    const onLoad = () => {
+      if (!renderGoogleButton() && !cancelled) {
+        setGisError(true);
+      }
+    };
+    const onError = () => {
+      if (!cancelled) setGisError(true);
+    };
+
+    script.addEventListener("load", onLoad);
+    script.addEventListener("error", onError);
+    return () => {
+      cancelled = true;
+      script.removeEventListener("load", onLoad);
+      script.removeEventListener("error", onError);
+    };
+  }, [router]);
 
   function switchMode(nextMode: "login" | "register") {
     setMode(nextMode);
@@ -1707,22 +1837,46 @@ export function LoginPage() {
           </span>
           <span aria-hidden="true" className="h-px flex-1 bg-silver" />
         </div>
-        <button
-          type="button"
-          aria-label={
-            isRegister ? "Daftar dengan Google" : "Masuk dengan Google"
-          }
-          className="mx-auto mt-4 grid h-12 w-12 place-items-center rounded-full border border-silver bg-white hover:bg-brand-50"
-          onClick={() =>
-            setNotice(
-              "Google akan tersambung setelah integrasi akun AUTONEX tersedia.",
-            )
-          }
-        >
-          <span aria-hidden="true" className="text-xl font-bold text-[#4285F4]">
-            G
-          </span>
-        </button>
+        <div className="mt-4 flex flex-col items-center">
+          <div
+            ref={googleButtonRef}
+            className={
+              gisReady && !googlePending
+                ? "flex min-h-12 items-center justify-center"
+                : "hidden"
+            }
+          />
+          {!gisReady || googlePending ? (
+            <button
+              type="button"
+              disabled={googlePending}
+              aria-label={
+                isRegister ? "Daftar dengan Google" : "Masuk dengan Google"
+              }
+              className="mx-auto grid h-12 w-12 place-items-center rounded-full border border-silver bg-white hover:bg-brand-50 disabled:cursor-wait disabled:opacity-60"
+              onClick={() => {
+                if (!googleClientId) {
+                  setNotice(
+                    "Login Google belum dikonfigurasi. Isi NEXT_PUBLIC_GOOGLE_CLIENT_ID di .env.local dan GOOGLE_CLIENT_ID di api/.env.",
+                  );
+                } else if (gisError) {
+                  setNotice(
+                    "Layanan Google tidak dapat dimuat. Periksa koneksi atau nonaktifkan pemblokir pelacak browser.",
+                  );
+                } else {
+                  setNotice("Menyiapkan tombol Google, tunggu sebentar...");
+                }
+              }}
+            >
+              <span
+                aria-hidden="true"
+                className="text-xl font-bold text-[#4285F4]"
+              >
+                G
+              </span>
+            </button>
+          ) : null}
+        </div>
         {notice ? (
           <p
             role="status"
@@ -1747,10 +1901,32 @@ export function LoginPage() {
 }
 
 export function VerifyPage() {
+  const router = useRouter();
+  const { signIn } = useAuth();
   const [digits, setDigits] = useState(["", "", "", "", "", ""]);
+  const [targetEmail, setTargetEmail] = useState("");
   const [notice, setNotice] = useState("");
+  const [noticeTone, setNoticeTone] = useState<"error" | "info">("error");
   const [cooldown, setCooldown] = useState(60);
+  const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
   const inputs = useRef<Array<HTMLInputElement | null>>([]);
+
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(VERIFIKASI_META_KEY);
+      if (raw) {
+        const meta = JSON.parse(raw) as Partial<VerifikasiMeta>;
+        if (typeof meta.email === "string") setTargetEmail(meta.email);
+        if (typeof meta.cooldownDetik === "number" && meta.cooldownDetik >= 0) {
+          setCooldown(meta.cooldownDetik);
+        }
+      }
+    } catch {
+      // Abaikan bila sessionStorage tidak tersedia.
+    }
+  }, []);
+
   useEffect(() => {
     if (cooldown <= 0) return;
     const timer = window.setTimeout(
@@ -1759,19 +1935,88 @@ export function VerifyPage() {
     );
     return () => window.clearTimeout(timer);
   }, [cooldown]);
+
   function setDigit(index: number, value: string) {
     const next = [...digits];
     next[index] = value.slice(-1);
     setDigits(next);
     if (value && index < 5) inputs.current[index + 1]?.focus();
   }
-  function resend() {
-    setCooldown(60);
-    setDigits(["", "", "", "", "", ""]);
-    setNotice(
-      "Kode verifikasi akan dikirim saat integrasi email tersedia pada Fase 3.",
-    );
+
+  async function submitVerify(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const kode = digits.join("");
+    if (kode.length !== 6) {
+      setNoticeTone("error");
+      setNotice("Masukkan 6 digit kode verifikasi.");
+      return;
+    }
+
+    setSubmitting(true);
+    setNotice("");
+    try {
+      const data = await apiFetch<{
+        user: { id: string; email: string; nama: string; role: DemoRole };
+      }>("/api/auth/verifikasi", {
+        method: "POST",
+        body: JSON.stringify({ kode }),
+      });
+
+      try {
+        window.sessionStorage.removeItem(VERIFIKASI_META_KEY);
+      } catch {
+        // Abaikan error sessionStorage.
+      }
+
+      signIn(
+        {
+          name: data.user.nama,
+          email: data.user.email,
+          role: data.user.role,
+        },
+        "api",
+      );
+      router.push(roleHomePath(data.user.role));
+    } catch (error) {
+      setNoticeTone("error");
+      setNotice(
+        error instanceof Error ? error.message : "Kode verifikasi tidak valid.",
+      );
+      setSubmitting(false);
+    }
   }
+
+  async function resend() {
+    setResending(true);
+    setNotice("");
+    try {
+      const data = await apiFetch<VerifikasiMeta>("/api/auth/kirim-ulang", {
+        method: "POST",
+      });
+      try {
+        window.sessionStorage.setItem(
+          VERIFIKASI_META_KEY,
+          JSON.stringify(data),
+        );
+      } catch {
+        // Abaikan error sessionStorage.
+      }
+      if (data.email) setTargetEmail(data.email);
+      setCooldown(data.cooldownDetik || 60);
+      setDigits(["", "", "", "", "", ""]);
+      setNoticeTone("info");
+      setNotice("Kode verifikasi baru telah dikirim ke email Anda.");
+      inputs.current[0]?.focus();
+    } catch (error) {
+      setNoticeTone("error");
+      setNotice(
+        error instanceof Error ? error.message : "Gagal mengirim ulang kode.",
+      );
+    } finally {
+      setResending(false);
+    }
+  }
+
   return (
     <div className="mx-auto grid min-h-[65vh] max-w-7xl place-items-center px-4 py-12 sm:px-6 lg:px-8">
       <Card className="w-full max-w-md">
@@ -1782,19 +2027,11 @@ export function VerifyPage() {
           Masukkan kode
         </h1>
         <p className="mt-2 text-sm text-brand-400">
-          Kode enam digit berlaku selama 10 menit.
+          {targetEmail
+            ? `Kode enam digit dikirim ke ${targetEmail} dan berlaku selama 10 menit.`
+            : "Kode enam digit berlaku selama 10 menit."}
         </p>
-        <form
-          className="mt-6 grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setNotice(
-              digits.join("").length !== 6
-                ? "Masukkan 6 digit kode verifikasi."
-                : "Kode salah. Sisa percobaan: 3.",
-            );
-          }}
-        >
+        <form className="mt-6 grid gap-4" onSubmit={submitVerify}>
           <fieldset>
             <legend className="mb-2 text-sm font-medium text-brand-600">
               Kode verifikasi
@@ -1842,12 +2079,18 @@ export function VerifyPage() {
               ))}
             </div>
           </fieldset>
-          <Button type="submit">Verifikasi</Button>
+          <Button type="submit" disabled={submitting}>
+            {submitting ? "Memverifikasi..." : "Verifikasi"}
+          </Button>
         </form>
         {notice ? (
           <p
             role="alert"
-            className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800"
+            className={`mt-4 rounded-lg p-3 text-sm ${
+              noticeTone === "info"
+                ? "bg-accent-50 text-accent-800"
+                : "bg-amber-50 text-amber-800"
+            }`}
           >
             {notice}
           </p>
@@ -1855,13 +2098,19 @@ export function VerifyPage() {
         <Button
           className="mt-4 w-full"
           variant="secondary"
-          disabled={cooldown > 0}
+          disabled={cooldown > 0 || resending}
           onClick={resend}
         >
-          Kirim Ulang Kode{cooldown > 0 ? ` (${cooldown} detik)` : ""}
+          {resending
+            ? "Mengirim..."
+            : `Kirim Ulang Kode${cooldown > 0 ? ` (${cooldown} detik)` : ""}`}
         </Button>
         <p className="mt-3 text-xs text-brand-400">
-          Kode sudah kedaluwarsa? Kirim ulang kode untuk melanjutkan.
+          Kode sudah kedaluwarsa? Kirim ulang kode atau{" "}
+          <Link href="/masuk" className="font-semibold text-accent-600">
+            masuk ulang
+          </Link>
+          .
         </p>
       </Card>
     </div>

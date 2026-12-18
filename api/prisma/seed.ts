@@ -9,6 +9,7 @@
  * Script bersifat idempotent (upsert), jadi aman dijalankan berulang.
  */
 import { cars, brands, sellerProfile, type Car } from "../../src/lib/data.ts";
+import { defaultBanners } from "../../src/lib/banners.ts";
 import { demoAccounts } from "../../src/lib/demo-accounts.ts";
 import pkg from "@prisma/client";
 
@@ -278,19 +279,47 @@ async function seedMobil(byEmail: Map<string, { id: string }>) {
   return mobilIds;
 }
 
+async function seedBanners() {
+  for (let index = 0; index < defaultBanners.length; index += 1) {
+    const item = defaultBanners[index];
+    await prisma.banner.upsert({
+      where: { id: item.id },
+      update: {
+        gambar: item.image,
+        alt: item.alt,
+        tautan: item.href ?? null,
+        urutan: index + 1,
+        aktif: true,
+      },
+      create: {
+        id: item.id,
+        gambar: item.image,
+        alt: item.alt,
+        tautan: item.href ?? null,
+        urutan: index + 1,
+        aktif: true,
+      },
+    });
+  }
+}
+
 async function main() {
   await seedMerk();
   const users = await seedUsers();
   const mobilIds = await seedMobil(users);
+  await seedBanners();
 
-  const [merk, user, profil, mobil, foto, inspeksi] = await Promise.all([
-    prisma.merk.count(),
-    prisma.user.count(),
-    prisma.profilPenjual.count(),
-    prisma.mobil.count(),
-    prisma.fotoMobil.count(),
-    prisma.inspeksiMobil.count(),
-  ]);
+  const [merk, user, profil, mobil, foto, inspeksi, banner] = await Promise.all(
+    [
+      prisma.merk.count(),
+      prisma.user.count(),
+      prisma.profilPenjual.count(),
+      prisma.mobil.count(),
+      prisma.fotoMobil.count(),
+      prisma.inspeksiMobil.count(),
+      prisma.banner.count(),
+    ],
+  );
 
   console.log("Seed selesai:", {
     merk,
@@ -299,6 +328,7 @@ async function main() {
     mobil,
     fotoMobil: foto,
     inspeksiMobil: inspeksi,
+    banner,
     mobilIds: mobilIds.length,
   });
 }

@@ -119,4 +119,16 @@ export class AuthController {
 
     return { user: await this.auth.akunSaya(pengguna.id) };
   }
+
+  /** POST /api/auth/keluar */
+  @Post("keluar")
+  @HttpCode(HttpStatus.OK)
+  @Publik()
+  @TanpaCsrf()
+  keluar(@Res({ passthrough: true }) res: Response) {
+    const { maxAge: _, ...hapusOpsi } = opsiCookie(0);
+    res.clearCookie(COOKIE_SESI, hapusOpsi);
+    res.clearCookie(COOKIE_VERIFIKASI, hapusOpsi);
+    return { keluar: true };
+  }
 }
