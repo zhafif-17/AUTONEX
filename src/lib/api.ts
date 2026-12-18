@@ -24,6 +24,19 @@ export function apiUrl(path: string): string {
   return `${API_BASE}${normalized}`;
 }
 
+/**
+ * Origin untuk koneksi Socket.io. Rewrite Next.js hanya berlaku untuk HTTP,
+ * jadi WebSocket harus menuju server API secara langsung.
+ */
+export function apiSocketOrigin(): string {
+  const configured = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
+  if (configured) return configured;
+  if (typeof window !== "undefined") {
+    return `${window.location.protocol}//${window.location.hostname}:4000`;
+  }
+  return "http://127.0.0.1:4000";
+}
+
 export function getCsrfToken(): string | undefined {
   if (typeof document === "undefined") return undefined;
   const match = document.cookie

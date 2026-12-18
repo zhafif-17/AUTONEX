@@ -1,10 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
-import { apiFetch, ApiError } from "@/lib/api";
-import { cars, carHref, formatRupiah } from "@/lib/data";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { io, type Socket } from "socket.io-client";
+import { apiFetch, ApiError, apiSocketOrigin } from "@/lib/api";
+import { carHref, formatRupiah } from "@/lib/data";
 import type { DemoRole } from "@/lib/demo-accounts";
+import {
+  formatTanggal,
+  formatWaktu,
+  mapWishlistToCar,
+  type ApiPercakapan,
+  type ApiPercakapanDetail,
+  type ApiPesan,
+  type ApiPenawaranRiwayat,
+  type ApiWishlistItem,
+} from "@/lib/api-types";
 import {
   Badge,
   Button,
@@ -17,59 +29,137 @@ import {
 import { useAuth } from "@/components/auth-provider";
 
 export function WishlistPage() {
-  const [saved, setSaved] = useState([cars[0], cars[1]]);
+  const [items, setItems] = useState<ApiWishlistItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+
+  async function loadWishlist() {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await apiFetch<{ wishlist: ApiWishlistItem[] }>(
+        "/api/wishlist",
+      );
+      setItems(data.wishlist ?? []);
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught.message : "Gagal memuat wishlist.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadWishlist();
+  }, []);
+
+  async function remove(item: ApiWishlistItem) {
+    setBusyId(item.mobilId);
+    setNotice("");
+    try {
+      await apiFetch(`/api/wishlist/${encodeURIComponent(item.mobilId)}`, {
+        method: "DELETE",
+      });
+      setItems((current) => current.filter((row) => row.mobilId !== item.mobilId));
+      setNotice("Mobil dihapus dari wishlist.");
+    } catch (caught) {
+      setNotice(
+        caught instanceof Error
+          ? caught.message
+          : "Gagal menghapus wishlist.",
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <>
       <PageTitle
         title="Wishlist"
         description="Daftar mobil yang Anda simpan."
       />
-      {saved.length ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {saved.map((car) => (
-            <Card key={car.slug} className="!p-0">
-              <CarArtwork
-                name={`${car.brand} ${car.model} ${car.year}`}
-                src={car.image}
-                objectPosition={car.imagePosition}
-                alt={`${car.brand} ${car.model} ${car.year} tampak depan`}
-                className="rounded-t-2xl"
-              />
-              <div className="p-5">
-                <Link
-                  className="text-lg font-bold text-brand-600 hover:text-accent-600"
-                  href={carHref(car.slug)}
-                >
-                  {car.brand} {car.model} {car.year}
-                </Link>
-                <p className="mt-1 text-sm text-brand-400">
-                  {car.city} · {car.transmission}
-                </p>
-                <p className="mt-3 font-bold text-brand-900">
-                  {formatRupiah(car.price)}
-                </p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Link
-                    className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-accent-600 hover:bg-accent-50"
-                    href={carHref(car.slug)}
-                  >
-                    Lihat mobil
-                  </Link>
-                  <Button
-                    variant="secondary"
-                    onClick={() =>
-                      setSaved((list) =>
-                        list.filter((item) => item.slug !== car.slug),
-                      )
-                    }
-                  >
-                    Hapus dari wishlist
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
+      {loading ? (
+        <Card>
+          <div className="h-5 w-1/2 animate-pulse rounded bg-brand-100" />
+          <div className="mt-3 h-5 w-1/3 animate-pulse rounded bg-brand-100" />
+        </Card>
+      ) : error ? (
+        <Card>
+          <p className="text-sm text-amber-800">{error}</p>
+          <Button
+            variant="secondary"
+            className="mt-3"
+            onClick={() => void loadWishlist()}
+          >
+            Muat ulang
+          </Button>
+        </Card>
+      ) : items.length ? (
+        <>
+          {notice ? (
+            <p
+              role="status"
+              className="mb-4 rounded-lg bg-accent-50 p-3 text-sm text-accent-800"
+            >
+              {notice}
+            </p>
+          ) : null}
+          <div className="grid gap-4 lg:grid-cols-2">
+            {items.map((item) => {
+              const car = mapWishlistToCar(item);
+              return (
+                <Card key={item.id} className="!p-0">
+                  <CarArtwork
+                    name={`${car.brand} ${car.model} ${car.year}`}
+                    src={car.image}
+                    objectPosition={car.imagePosition}
+                    alt={`${car.brand} ${car.model} ${car.year} tampak depan`}
+                    className="rounded-t-2xl"
+                  />
+                  <div className="p-5">
+                    <Link
+                      className="text-lg font-bold text-brand-600 hover:text-accent-600"
+                      href={carHref(car.slug)}
+                    >
+                      {car.brand} {car.model} {car.year}
+                    </Link>
+                    <p className="mt-1 text-sm text-brand-400">
+                      {car.city} · {car.transmission}
+                    </p>
+                    <p className="mt-3 font-bold text-brand-900">
+                      {formatRupiah(car.price)}
+                    </p>
+                    {!item.tersedia ? (
+                      <p className="mt-2 text-sm text-amber-800">
+                        {item.keterangan ?? "Iklan sudah tidak tersedia."}
+                      </p>
+                    ) : null}
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <Link
+                        className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-accent-600 hover:bg-accent-50"
+                        href={carHref(car.slug)}
+                      >
+                        Lihat mobil
+                      </Link>
+                      <Button
+                        variant="secondary"
+                        loading={busyId === item.mobilId}
+                        disabled={busyId === item.mobilId}
+                        onClick={() => void remove(item)}
+                      >
+                        Hapus dari wishlist
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </>
       ) : (
         <EmptyState
           title="Belum ada mobil di wishlist Anda."
@@ -82,32 +172,43 @@ export function WishlistPage() {
   );
 }
 
-const sampleOffers = [
-  {
-    id: "ANX-01",
-    title: "Toyota Avanza 1.3 G MT 2019",
-    amount: 158000000,
-    status: "Pending",
-    eligible: false,
-  },
-  {
-    id: "ANX-02",
-    title: "Honda HR-V 1.5 E CVT 2021",
-    amount: 275000000,
-    status: "Diterima",
-    eligible: false,
-  },
-  {
-    id: "ANX-13",
-    title: "Toyota Avanza 1.3 G MT 2018",
-    amount: 153000000,
-    status: "Diterima",
-    eligible: true,
-  },
-];
+const statusLabel: Record<
+  ApiPenawaranRiwayat["status"],
+  { label: string; tone: "green" | "amber" | "red" }
+> = {
+  PENDING: { label: "Pending", tone: "amber" },
+  DITERIMA: { label: "Diterima", tone: "green" },
+  DITOLAK: { label: "Ditolak", tone: "red" },
+};
 
 export function ActivityPage() {
-  const offers = sampleOffers;
+  const [offers, setOffers] = useState<ApiPenawaranRiwayat[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function loadOffers() {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await apiFetch<{ penawaran: ApiPenawaranRiwayat[] }>(
+        "/api/penawaran",
+      );
+      setOffers(data.penawaran ?? []);
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Gagal memuat riwayat penawaran.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadOffers();
+  }, []);
+
   return (
     <>
       <PageTitle
@@ -115,48 +216,67 @@ export function ActivityPage() {
         description="Penawaran dan percakapan pada akun Anda."
       />
       <Card className="mb-6">
-        <h2 className="text-xl font-bold text-brand-600">Penawaran</h2>
-        {offers.length ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-bold text-brand-600">Penawaran</h2>
+          <button
+            type="button"
+            className="min-h-11 text-sm font-semibold text-accent-600 hover:text-accent-700"
+            onClick={() => void loadOffers()}
+          >
+            Muat ulang
+          </button>
+        </div>
+        {loading ? (
+          <div className="mt-4 space-y-3">
+            <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
+            <div className="h-5 w-1/2 animate-pulse rounded bg-brand-100" />
+          </div>
+        ) : error ? (
+          <p className="mt-4 text-sm text-amber-800">{error}</p>
+        ) : offers.length ? (
           <div className="mt-4 divide-y divide-silver">
-            {offers.map((offer) => (
-              <div
-                key={offer.id}
-                className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
-              >
-                <div>
-                  <Link
-                    className="font-semibold text-brand-600 hover:text-accent-600"
-                    href="/mobil"
-                  >
-                    {offer.title}
-                  </Link>
-                  <p className="mt-1 text-sm text-brand-400">
-                    Nominal {formatRupiah(offer.amount)} · Data contoh
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <Badge
-                    tone={
-                      offer.status === "Diterima"
-                        ? "green"
-                        : offer.status === "Pending"
-                          ? "amber"
-                          : "red"
-                    }
-                  >
-                    {offer.status}
-                  </Badge>
-                  {offer.eligible ? (
+            {offers.map((offer) => {
+              const status = statusLabel[offer.status];
+              const eligible =
+                offer.status === "DITERIMA" &&
+                !offer.sudahDiulas &&
+                offer.mobil.status === "TERJUAL";
+              return (
+                <div
+                  key={offer.id}
+                  className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
+                >
+                  <div>
                     <Link
-                      className="inline-flex min-h-11 items-center rounded-lg border border-brand-600 px-4 text-sm font-semibold text-brand-600 hover:bg-brand-50"
-                      href={`/akun/ulasan/${offer.id}`}
+                      className="font-semibold text-brand-600 hover:text-accent-600"
+                      href={carHref(offer.mobil.slug)}
                     >
-                      Beri Ulasan
+                      {offer.mobil.merk.nama} {offer.mobil.model}{" "}
+                      {offer.mobil.tahun}
                     </Link>
-                  ) : null}
+                    <p className="mt-1 text-sm text-brand-400">
+                      Nominal {formatRupiah(offer.nominal)} ·{" "}
+                      {formatTanggal(offer.createdAt)}
+                    </p>
+                    <p className="mt-1 text-xs text-brand-400">
+                      Harga iklan {formatRupiah(offer.mobil.harga)} · Status
+                      mobil {offer.mobil.status.toLowerCase()}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Badge tone={status.tone}>{status.label}</Badge>
+                    {eligible ? (
+                      <Link
+                        className="inline-flex min-h-11 items-center rounded-lg border border-brand-600 px-4 text-sm font-semibold text-brand-600 hover:bg-brand-50"
+                        href={`/akun/ulasan/${offer.id}`}
+                      >
+                        Beri Ulasan
+                      </Link>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <EmptyState
@@ -181,21 +301,51 @@ export function ActivityPage() {
 }
 
 export function ReviewPage({ offerId }: { offerId: string }) {
+  const router = useRouter();
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [notice, setNotice] = useState("");
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const [noticeTone, setNoticeTone] = useState<"info" | "error">("info");
+  const [submitting, setSubmitting] = useState(false);
+  const [done, setDone] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!rating) {
+      setNoticeTone("error");
       setNotice("Pilih rating 1 sampai 5.");
       return;
     }
     if (/[<>]/.test(comment)) {
+      setNoticeTone("error");
       setNotice("Teks mengandung karakter yang tidak diizinkan.");
       return;
     }
-    setNotice("Pratinjau Fase 1. Ulasan belum disimpan ke server.");
+
+    setSubmitting(true);
+    setNotice("");
+    try {
+      await apiFetch<{ pesan: string }>("/api/ulasan", {
+        method: "POST",
+        body: JSON.stringify({
+          penawaranId: offerId,
+          rating,
+          komentar: comment.trim() || undefined,
+        }),
+      });
+      setDone(true);
+      setNoticeTone("info");
+      setNotice("Ulasan berhasil disimpan. Terima kasih.");
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error ? caught.message : "Gagal menyimpan ulasan.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
+
   return (
     <>
       <PageTitle
@@ -203,7 +353,7 @@ export function ReviewPage({ offerId }: { offerId: string }) {
         description={`Penawaran ${offerId}. Ulasan tersedia setelah transaksi memenuhi syarat.`}
       />
       <Card className="max-w-2xl">
-        <form className="grid gap-5" onSubmit={submit}>
+        <form className="grid gap-5" onSubmit={(e) => void submit(e)}>
           <fieldset>
             <legend className="text-sm font-semibold text-brand-600">
               Rating
@@ -215,6 +365,7 @@ export function ReviewPage({ offerId }: { offerId: string }) {
                   key={value}
                   aria-label={`Beri rating ${value}`}
                   aria-pressed={rating === value}
+                  disabled={done}
                   className={`min-h-11 min-w-11 rounded-lg border text-sm font-semibold ${rating >= value ? "border-accent-500 bg-accent-50 text-accent-700" : "border-silver bg-white text-brand-400"}`}
                   onClick={() => setRating(value)}
                 >
@@ -233,6 +384,7 @@ export function ReviewPage({ offerId }: { offerId: string }) {
               rows={5}
               maxLength={500}
               value={comment}
+              disabled={done}
               onChange={(event) => setComment(event.target.value)}
               className="w-full rounded-lg border border-silver bg-white p-3 text-brand-900 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
               placeholder="Tulis pengalaman transaksi Anda"
@@ -241,15 +393,34 @@ export function ReviewPage({ offerId }: { offerId: string }) {
           <p className="-mt-4 text-right text-xs text-brand-400">
             {comment.length}/500 karakter
           </p>
-          <Button type="submit">Kirim Ulasan</Button>
+          <Button
+            type="submit"
+            disabled={done || submitting}
+            loading={submitting}
+          >
+            Kirim Ulasan
+          </Button>
         </form>
         {notice ? (
           <p
             role="status"
-            className="mt-4 rounded-lg bg-accent-50 p-3 text-sm text-accent-800"
+            className={`mt-4 rounded-lg p-3 text-sm ${
+              noticeTone === "error"
+                ? "bg-amber-50 text-amber-800"
+                : "bg-accent-50 text-accent-800"
+            }`}
           >
             {notice}
           </p>
+        ) : null}
+        {done ? (
+          <Button
+            variant="secondary"
+            className="mt-4"
+            onClick={() => router.push("/akun/aktivitas")}
+          >
+            Kembali ke Aktivitas
+          </Button>
         ) : null}
       </Card>
     </>
@@ -293,7 +464,7 @@ export function BuyerProfilePage() {
           setEmail(account.email);
           setNoticeTone("info");
           setNotice(
-            "Anda sedang memakai sesi pratinjau lokal. Masuk dengan Google untuk menyimpan profil ke server.",
+            "Sesi pratinjau lokal tidak memiliki akses server. Masuk dengan Google untuk menyimpan profil.",
           );
         } else {
           setNoticeTone("error");
@@ -353,6 +524,7 @@ export function BuyerProfilePage() {
       setEmail(data.user.email);
       signIn(
         {
+          id: data.user.id,
           name: data.user.nama,
           email: data.user.email,
           role: data.user.role,
@@ -378,7 +550,7 @@ export function BuyerProfilePage() {
         description="Perbarui nama dan nomor telepon pada akun Anda."
       />
       <Card className="max-w-2xl">
-        <form className="grid gap-4" onSubmit={submitProfile}>
+        <form className="grid gap-4" onSubmit={(e) => void submitProfile(e)}>
           <Input
             label="Nama"
             minLength={3}
@@ -426,43 +598,34 @@ export function BuyerProfilePage() {
   );
 }
 
-const buyerConversations = [
-  {
-    id: "percakapan-01",
-    title: "Toyota Avanza G 2019",
-    other: "Dimas Motor Bekasi",
-    last: "Ya, iklan masih aktif. Silakan ajukan jadwal untuk melihat mobil.",
-    time: "10.30",
-  },
-  {
-    id: "percakapan-02",
-    title: "Honda HR-V SE 2021",
-    other: "Ratna Auto Serpong",
-    last: "Silakan ajukan jadwal test drive yang sesuai.",
-    time: "Kemarin",
-  },
-];
-const sellerConversations = [
-  {
-    id: "percakapan-01",
-    title: "Toyota Avanza G 2019",
-    other: "Bayu Saputra",
-    last: "Apakah mobil masih tersedia?",
-    time: "10.30",
-  },
-  {
-    id: "percakapan-02",
-    title: "Honda HR-V SE 2021",
-    other: "Sari Wulandari",
-    last: "Bisa test drive akhir pekan ini?",
-    time: "Kemarin",
-  },
-];
-
 export function ChatListPage() {
   const { account } = useAuth();
   const isSeller = account?.role === "SELLER";
-  const conversations = isSeller ? sellerConversations : buyerConversations;
+  const [conversations, setConversations] = useState<ApiPercakapan[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function loadConversations() {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await apiFetch<{ percakapan: ApiPercakapan[] }>(
+        "/api/percakapan",
+      );
+      setConversations(data.percakapan ?? []);
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught.message : "Gagal memuat percakapan.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadConversations();
+  }, []);
+
   return (
     <>
       <PageTitle
@@ -472,7 +635,23 @@ export function ChatListPage() {
         }
       />
       <Card>
-        {conversations.length ? (
+        {loading ? (
+          <div className="space-y-3">
+            <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
+            <div className="h-5 w-1/2 animate-pulse rounded bg-brand-100" />
+          </div>
+        ) : error ? (
+          <div>
+            <p className="text-sm text-amber-800">{error}</p>
+            <Button
+              variant="secondary"
+              className="mt-3"
+              onClick={() => void loadConversations()}
+            >
+              Muat ulang
+            </Button>
+          </div>
+        ) : conversations.length ? (
           <div className="divide-y divide-silver">
             {conversations.map((chat) => (
               <Link
@@ -481,13 +660,18 @@ export function ChatListPage() {
                 className="flex min-h-20 flex-col justify-center gap-1 py-3 hover:bg-brand-50 sm:flex-row sm:items-center sm:justify-between sm:px-3"
               >
                 <div>
-                  <p className="font-semibold text-brand-600">{chat.title}</p>
+                  <p className="font-semibold text-brand-600">
+                    {chat.mobil.merk.nama} {chat.mobil.model} {chat.mobil.tahun}
+                  </p>
                   <p className="text-sm text-brand-400">
-                    {chat.other} · {chat.last}
+                    {chat.lawanBicara.namaToko ?? chat.lawanBicara.nama} ·{" "}
+                    {chat.pesanTerakhir?.isi ?? "Belum ada pesan"}
                   </p>
                 </div>
                 <span className="text-xs text-brand-400">
-                  {chat.time} · data contoh
+                  {chat.pesanTerakhir
+                    ? formatWaktu(chat.pesanTerakhir.createdAt)
+                    : formatWaktu(chat.createdAt)}
                 </span>
               </Link>
             ))}
@@ -511,42 +695,145 @@ export function ChatListPage() {
 
 export function ChatRoomPage({ conversationId }: { conversationId: string }) {
   const { account } = useAuth();
-  const isSeller = account?.role === "SELLER";
-  const conversations = isSeller ? sellerConversations : buyerConversations;
-  const selected = conversations.find((item) => item.id === conversationId);
-  const initialMessages = getMessagesFor(conversationId, isSeller);
-  const [messages, setMessages] = useState(initialMessages);
+  const [conversation, setConversation] = useState<ApiPercakapanDetail | null>(
+    null,
+  );
+  const [messages, setMessages] = useState<ApiPesan[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [connected, setConnected] = useState(false);
   const [text, setText] = useState("");
   const [notice, setNotice] = useState("");
+  const [sending, setSending] = useState(false);
+  const socketRef = useRef<Socket | null>(null);
+
   useEffect(() => {
-    setMessages(getMessagesFor(conversationId, isSeller));
-  }, [conversationId, isSeller]);
+    let active = true;
+    setLoading(true);
+    setError("");
+    apiFetch<{ percakapan: ApiPercakapanDetail }>(
+      `/api/percakapan/${encodeURIComponent(conversationId)}`,
+    )
+      .then((data) => {
+        if (!active) return;
+        setConversation(data.percakapan);
+        setMessages(data.percakapan.pesan ?? []);
+      })
+      .catch((caught) => {
+        if (!active) return;
+        setError(
+          caught instanceof Error ? caught.message : "Gagal memuat percakapan.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [conversationId]);
+
+  useEffect(() => {
+    if (!conversation || !account) return;
+    const socket = io(`${apiSocketOrigin()}/chat`, {
+      withCredentials: true,
+      transports: ["websocket", "polling"],
+    });
+    socketRef.current = socket;
+
+    socket.on("connect", () => {
+      setConnected(true);
+      setNotice("");
+      socket.emit("gabung", { percakapanId: conversation.id });
+    });
+    socket.on("disconnect", () => {
+      setConnected(false);
+    });
+    socket.on("connect_error", (caught: Error) => {
+      setConnected(false);
+      setNotice(caught.message || "Koneksi chat gagal.");
+    });
+    socket.on("pesan:baru", (pesan: ApiPesan) => {
+      setMessages((current) =>
+        current.some((item) => item.id === pesan.id)
+          ? current
+          : [...current, pesan],
+      );
+    });
+
+    return () => {
+      socket.emit("tinggalkan", { percakapanId: conversation.id });
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [conversation, account]);
+
   function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = text.trim();
     if (!value || value.length > 1000) return;
-    setMessages((list) => [
-      ...list,
-      { id: Date.now(), mine: true, text: value },
-    ]);
-    setText("");
-    setNotice("Pesan tampil pada pratinjau lokal dan belum dikirim ke server.");
+    const socket = socketRef.current;
+    if (!socket || !connected) {
+      setNotice("Koneksi chat belum siap. Tunggu sebentar lalu coba lagi.");
+      return;
+    }
+
+    setSending(true);
+    socket.emit(
+      "pesan:kirim",
+      { percakapanId: conversationId, isi: value },
+      (hasil: { ok: boolean; pesan?: string | ApiPesan }) => {
+        setSending(false);
+        if (!hasil?.ok) {
+          setNotice(
+            typeof hasil?.pesan === "string"
+              ? hasil.pesan
+              : "Pesan gagal dikirim.",
+          );
+          return;
+        }
+        setText("");
+        setNotice("");
+      },
+    );
   }
-  if (!selected)
+
+  if (loading) {
+    return (
+      <>
+        <PageTitle title="Ruang Chat" description="Memuat percakapan..." />
+        <Card>
+          <div className="h-5 w-1/2 animate-pulse rounded bg-brand-100" />
+          <div className="mt-3 h-5 w-1/3 animate-pulse rounded bg-brand-100" />
+        </Card>
+      </>
+    );
+  }
+
+  if (error || !conversation) {
     return (
       <>
         <PageTitle
           title="Ruang Chat"
           description="Percakapan tidak ditemukan."
         />
-        <EmptyState
-          title="Belum ada riwayat pesan."
-          description="Pilih percakapan dari daftar chat."
-          href="/chat"
-          action="Kembali ke Daftar Chat"
-        />
+        <Card>
+          <p className="text-sm text-amber-800">
+            {error || "Percakapan tidak ditemukan."}
+          </p>
+          <Link
+            href="/chat"
+            className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-accent-600"
+          >
+            Kembali ke Daftar Chat
+          </Link>
+        </Card>
       </>
     );
+  }
+
+  const other = conversation.lawanBicara;
+
   return (
     <>
       <div className="mb-5">
@@ -557,24 +844,39 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
           Kembali ke daftar chat
         </Link>
         <PageTitle
-          title={selected.title}
-          description={`Dengan ${selected.other}. Data percakapan contoh.`}
+          title={`${conversation.mobil.merk.nama} ${conversation.mobil.model} ${conversation.mobil.tahun}`}
+          description={`Dengan ${other.namaToko ?? other.nama}. ${connected ? "Terhubung langsung." : "Menghubungkan..."}`}
         />
+        <Link
+          href={carHref(conversation.mobil.slug)}
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-600"
+        >
+          Lihat iklan mobil
+        </Link>
       </div>
       <Card className="flex min-h-[520px] flex-col !p-0">
         <div className="flex-1 space-y-4 p-4 sm:p-6" aria-live="polite">
-          {messages.map((message) => (
-            <div
-              key={message.id}
-              className={`flex ${message.mine ? "justify-end" : "justify-start"}`}
-            >
-              <p
-                className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm ${message.mine ? "bg-accent-500 text-white" : "bg-brand-100 text-brand-600"}`}
-              >
-                {message.text}
-              </p>
-            </div>
-          ))}
+          {messages.length ? (
+            messages.map((message) => {
+              const mine = message.pengirimId === account?.id;
+              return (
+                <div
+                  key={message.id}
+                  className={`flex ${mine ? "justify-end" : "justify-start"}`}
+                >
+                  <p
+                    className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm ${mine ? "bg-accent-500 text-white" : "bg-brand-100 text-brand-600"}`}
+                  >
+                    {message.isi}
+                  </p>
+                </div>
+              );
+            })
+          ) : (
+            <p className="text-sm text-brand-400">
+              Belum ada pesan. Mulai percakapan dengan menulis pesan di bawah.
+            </p>
+          )}
         </div>
         <form className="border-t border-silver p-4" onSubmit={send}>
           <label className="sr-only" htmlFor="chat-message">
@@ -588,7 +890,7 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
             onChange={(event) => setText(event.target.value)}
             className="w-full resize-y rounded-lg border border-silver p-3 text-sm focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
             placeholder={
-              isSeller
+              conversation.peran === "PENJUAL"
                 ? "Tulis pesan untuk pembeli"
                 : "Tulis pesan untuk penjual"
             }
@@ -597,7 +899,11 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
             <span className="text-xs text-brand-400">
               {text.length}/1000 karakter
             </span>
-            <Button type="submit" disabled={!text.trim() || text.length > 1000}>
+            <Button
+              type="submit"
+              disabled={!text.trim() || text.length > 1000 || sending}
+              loading={sending}
+            >
               Kirim Pesan
             </Button>
           </div>
@@ -610,15 +916,4 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
       </Card>
     </>
   );
-}
-
-function getMessagesFor(conversationId: string, isSeller: boolean) {
-  const sellerReply =
-    conversationId === "percakapan-02"
-      ? "Iklan masih aktif. Silakan ajukan jadwal test drive yang sesuai."
-      : "Ya, iklan masih aktif. Silakan ajukan jadwal untuk melihat mobil.";
-  return [
-    { id: 1, mine: !isSeller, text: "Apakah mobil masih tersedia?" },
-    { id: 2, mine: isSeller, text: sellerReply },
-  ];
 }

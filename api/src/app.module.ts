@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
-import { ConfigModule } from "@nestjs/config";
+import { ConfigModule, ConfigService } from "@nestjs/config";
+import { ThrottlerModule } from "@nestjs/throttler";
 import { AdminModule } from "./admin/admin.module";
 import { AuthModule } from "./auth/auth.module";
 import { ChatModule } from "./chat/chat.module";
@@ -23,6 +24,25 @@ import { WishlistModule } from "./wishlist/wishlist.module";
       isGlobal: true,
       envFilePath: [".env"],
       validate: validasiEnv,
+    }),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        const ttl = Number(config.get<string>("RATE_LIMIT_TTL") ?? 60_000);
+        const limit = Number(config.get<string>("RATE_LIMIT_LIMIT") ?? 100);
+
+        return {
+          throttlers: [
+            {
+              name: "default",
+              ttl: Number.isFinite(ttl) && ttl > 0 ? ttl : 60_000,
+              limit: Number.isFinite(limit) && limit > 0 ? limit : 100,
+            },
+          ],
+          errorMessage:
+            "Terlalu banyak permintaan. Coba lagi beberapa menit lagi.",
+        };
+      },
     }),
     PrismaModule,
     MailModule,

@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { APP_GUARD } from "@nestjs/core";
 import { JwtModule } from "@nestjs/jwt";
+import { ThrottlerGuard } from "@nestjs/throttler";
 import { MailModule } from "../mail/mail.module";
 import { PrismaModule } from "../prisma/prisma.module";
 import { AuthController } from "./auth.controller";
@@ -25,7 +26,8 @@ import { RolesGuard } from "./guards/roles.guard";
   controllers: [AuthController],
   providers: [
     AuthService,
-    // Urutan penting: CSRF diperiksa sebelum sesi dan peran.
+    // Urutan penting: rate limit, lalu CSRF, sesi, dan peran.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: CsrfGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },

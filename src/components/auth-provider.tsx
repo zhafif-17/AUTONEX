@@ -9,12 +9,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { apiUrl } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import { demoAccounts, type DemoRole } from "@/lib/demo-accounts";
 
 export const AUTH_STORAGE_KEY = "autonex-demo-account";
 
 export type AuthAccount = {
+  id?: string;
   name: string;
   email: string;
   role: DemoRole;
@@ -62,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ) {
           storedSource = parsed.source;
           setAccount({
+            id: typeof parsed.id === "string" ? parsed.id : undefined,
             name: parsed.name,
             email: parsed.email,
             role: parsed.role,
@@ -74,44 +76,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     async function hydrateSession() {
       try {
-        const response = await fetch(apiUrl("/api/auth/saya"), {
-          method: "GET",
-          credentials: "include",
-        });
+        const data = await apiFetch<{
+          user?: {
+            id?: unknown;
+            nama?: unknown;
+            email?: unknown;
+            role?: unknown;
+          };
+        }>("/api/auth/saya", { method: "GET" });
         if (!active) return;
 
-        if (response.ok) {
-          const data = (await response.json().catch(() => null)) as {
-            user?: { nama?: unknown; email?: unknown; role?: unknown };
-          } | null;
-          const user = data?.user;
-          if (
-            user &&
-            typeof user.nama === "string" &&
-            typeof user.email === "string" &&
-            isValidRole(user.role)
-          ) {
-            const next: StoredAccount = {
-              name: user.nama,
-              email: user.email,
-              role: user.role,
-              source: "api",
-            };
-            setAccount({
-              name: next.name,
-              email: next.email,
-              role: next.role,
-            });
-            try {
-              window.sessionStorage.setItem(
-                AUTH_STORAGE_KEY,
-                JSON.stringify(next),
-              );
-            } catch {
-              // Storage can be unavailable in private mode.
-            }
+        const user = data?.user;
+        if (
+          user &&
+          typeof user.nama === "string" &&
+          typeof user.email === "string" &&
+          isValidRole(user.role)
+        ) {
+          const next: StoredAccount = {
+            id: typeof user.id === "string" ? user.id : undefined,
+            name: user.nama,
+            email: user.email,
+            role: user.role,
+            source: "api",
+          };
+          setAccount({
+            id: next.id,
+            name: next.name,
+            email: next.email,
+            role: next.role,
+          });
+          try {
+            window.sessionStorage.setItem(
+              AUTH_STORAGE_KEY,
+              JSON.stringify(next),
+            );
+          } catch {
+            // Storage can be unavailable in private mode.
           }
-        } else if (response.status === 401 && storedSource === "api") {
+        }
+      } catch (error) {
+        if (!active) return;
+        const status =
+          error && typeof error === "object" && "status" in error
+            ? (error as { status: unknown }).status
+            : undefined;
+        if (status === 401 && storedSource === "api") {
           setAccount(null);
           try {
             window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
@@ -119,8 +129,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             // Ignore storage errors.
           }
         }
-      } catch {
-        // API server mungkin belum menyala; pertahankan sesi lokal bila ada.
       } finally {
         if (active) setReady(true);
       }
@@ -155,9 +163,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore storage errors.
     }
-    void fetch(apiUrl("/api/auth/keluar"), {
+    void apiFetch("/api/auth/keluar", {
       method: "POST",
-      credentials: "include",
     }).catch(() => null);
   }, []);
 

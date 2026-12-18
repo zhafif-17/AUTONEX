@@ -15,8 +15,16 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+const siteUrl = (
+  process.env.SITE_URL ??
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  "http://localhost:3000"
+)
+  .trim()
+  .replace(/\/+$/, "");
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://autonex.example"),
+  metadataBase: new URL(siteUrl),
   title: {
     default:
       "AUTONEX, Jual Beli Mobil Seken dengan Inspeksi dan Simulasi Cicilan",
@@ -31,7 +39,7 @@ export const metadata: Metadata = {
       "AUTONEX, Jual Beli Mobil Seken dengan Inspeksi dan Simulasi Cicilan",
     description:
       "Cari mobil seken, baca laporan inspeksi, dan hitung perkiraan cicilan di AUTONEX.",
-    url: "https://autonex.example",
+    url: siteUrl,
   },
 };
 

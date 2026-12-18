@@ -4,12 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useId, useState, type ChangeEvent, type FormEvent } from "react";
 import { ImagePlus, Images, Plus, Trash2, Upload } from "lucide-react";
-import { bannerImageOptions, type Banner } from "@/lib/banners";
+import { bannerImageOptions } from "@/lib/banners";
+import type { ApiBanner } from "@/lib/api-types";
 import {
   fileNameToBannerAlt,
   imageFileToBannerDataUrl,
 } from "@/lib/image-upload";
-import type { DemoRole } from "@/lib/demo-accounts";
 import { useAuth } from "@/components/auth-provider";
 import { useBanners } from "@/components/use-banners";
 import {
@@ -114,15 +114,25 @@ export function BannersAdminPage() {
     );
   }
 
-  return <AdminBannersContent role={account.role} />;
+  return <AdminBannersContent />;
 }
 
-function AdminBannersContent({ role }: { role: DemoRole }) {
-  const { banners, createBanner, deleteBanner, restoreDefaultBanners } =
-    useBanners();
+function AdminBannersContent() {
+  const {
+    banners,
+    loading,
+    error,
+    reload,
+    createBanner,
+    updateBanner,
+    deleteBanner,
+  } = useBanners();
   const [form, setForm] = useState<BannerForm>(emptyForm);
   const [notice, setNotice] = useState("");
+  const [noticeTone, setNoticeTone] = useState<"info" | "error">("info");
   const [uploading, setUploading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [uploadName, setUploadName] = useState("");
   const fileInputId = useId();
   const uploadedImage = form.image.startsWith("data:");
@@ -146,12 +156,14 @@ function AdminBannersContent({ role }: { role: DemoRole }) {
         image: dataUrl,
         alt: current.alt.trim() ? current.alt : fileNameToBannerAlt(file.name),
       }));
+      setNoticeTone("info");
       setNotice(
         'Gambar dari perangkat siap dipakai. Klik "Tambah banner" untuk menayangkannya.',
       );
-    } catch (error) {
+    } catch (caught) {
+      setNoticeTone("error");
       setNotice(
-        error instanceof Error ? error.message : "Gambar gagal diproses.",
+        caught instanceof Error ? caught.message : "Gambar gagal diproses.",
       );
     } finally {
       setUploading(false);
@@ -162,69 +174,79 @@ function AdminBannersContent({ role }: { role: DemoRole }) {
   function resetUploadedImage() {
     setForm((current) => ({ ...current, image: bannerImageOptions[0].value }));
     setUploadName("");
+    setNoticeTone("info");
     setNotice("Gambar unggahan dibatalkan, memakai gambar galeri.");
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const alt = form.alt.trim();
     if (!alt) {
+      setNoticeTone("error");
       setNotice("Isi teks alternatif agar banner mudah dipahami.");
       return;
     }
 
-    const banner: Banner = {
-      id: `banner-${Date.now().toString(36)}`,
-      image: form.image,
-      alt,
-      href: form.href.trim() || undefined,
-    };
-
-    if (JSON.stringify([...banners, banner]).length > 4_500_000) {
+    setSubmitting(true);
+    setNotice("");
+    try {
+      await createBanner({
+        gambar: form.image,
+        alt,
+        tautan: form.href.trim() || undefined,
+      });
+      setForm(emptyForm());
+      setUploadName("");
+      setNoticeTone("info");
+      setNotice("Banner baru ditambahkan dan langsung tayang di beranda.");
+    } catch (caught) {
+      setNoticeTone("error");
       setNotice(
-        "Penyimpanan browser hampir penuh. Hapus banner lain lebih dulu agar banner baru bisa disimpan.",
+        caught instanceof Error ? caught.message : "Gagal menyimpan banner.",
       );
-      return;
+    } finally {
+      setSubmitting(false);
     }
-
-    const result = createBanner(banner, role);
-    if (result === "forbidden") {
-      setNotice("Banner hanya dapat ditambahkan oleh akun Admin.");
-      return;
-    }
-    if (result === "storage") {
-      setNotice(
-        "Banner gagal disimpan karena penyimpanan browser penuh. Hapus banner lain lebih dulu.",
-      );
-      return;
-    }
-    setForm(emptyForm());
-    setUploadName("");
-    setNotice("Banner baru ditambahkan dan langsung tayang di beranda.");
   }
 
-  function remove(banner: Banner) {
+  async function toggleActive(banner: ApiBanner) {
+    const nextAktif = banner.aktif === false;
+    setBusyId(banner.id);
+    setNotice("");
+    try {
+      await updateBanner(banner.id, { aktif: nextAktif });
+      setNoticeTone("info");
+      setNotice(
+        nextAktif ? "Banner diaktifkan kembali." : "Banner dinonaktifkan.",
+      );
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error
+          ? caught.message
+          : "Gagal memperbarui status banner.",
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function remove(banner: ApiBanner) {
     if (!window.confirm("Hapus banner ini dari beranda?")) return;
-    const result = deleteBanner(banner.id, role);
-    if (result === "forbidden") {
-      setNotice("Banner hanya dapat dihapus oleh akun Admin.");
-      return;
-    }
-    if (result === "storage") {
-      setNotice("Banner gagal dihapus karena penyimpanan browser bermasalah.");
-      return;
-    }
-    setNotice("Banner dihapus dari beranda.");
-  }
-
-  function restore() {
-    if (!restoreDefaultBanners(role)) {
+    setBusyId(banner.id);
+    setNotice("");
+    try {
+      await deleteBanner(banner.id);
+      setNoticeTone("info");
+      setNotice("Banner dihapus dari beranda.");
+    } catch (caught) {
+      setNoticeTone("error");
       setNotice(
-        "Banner bawaan gagal dipulihkan. Coba lagi atau kosongkan penyimpanan browser.",
+        caught instanceof Error ? caught.message : "Gagal menghapus banner.",
       );
-      return;
+    } finally {
+      setBusyId(null);
     }
-    setNotice("Banner bawaan AUTONEX dipulihkan.");
   }
 
   return (
@@ -267,7 +289,7 @@ function AdminBannersContent({ role }: { role: DemoRole }) {
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   onChange={handleFileChange}
-                  disabled={uploading}
+                  disabled={uploading || submitting}
                   aria-label="Unggah gambar banner dari folder lokal"
                   className="peer sr-only"
                 />
@@ -286,7 +308,7 @@ function AdminBannersContent({ role }: { role: DemoRole }) {
               </div>
               <span className="text-xs font-normal text-brand-400">
                 JPG, PNG, atau WEBP maksimal 12 MB. Gambar otomatis dikompres
-                agar ringan dan tetap tersimpan setelah halaman dimuat ulang.
+                sebelum disimpan ke server.
               </span>
             </div>
             <Input
@@ -326,14 +348,15 @@ function AdminBannersContent({ role }: { role: DemoRole }) {
               alt={form.alt || "Pratinjau banner"}
               width={480}
               height={240}
+              unoptimized={uploadedImage}
               className="aspect-[2/1] w-full object-cover"
             />
           </div>
           <Button
             type="submit"
             className="justify-self-start"
-            disabled={uploading}
-            loading={uploading}
+            disabled={uploading || submitting}
+            loading={uploading || submitting}
           >
             <Plus size={16} aria-hidden="true" />
             Tambah banner
@@ -344,7 +367,11 @@ function AdminBannersContent({ role }: { role: DemoRole }) {
       {notice ? (
         <p
           role="status"
-          className="mb-4 rounded-lg bg-accent-50 p-3 text-sm text-accent-800"
+          className={`mb-4 rounded-lg p-3 text-sm ${
+            noticeTone === "error"
+              ? "bg-amber-50 text-amber-800"
+              : "bg-accent-50 text-accent-800"
+          }`}
         >
           {notice}
         </p>
@@ -352,66 +379,97 @@ function AdminBannersContent({ role }: { role: DemoRole }) {
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-bold text-brand-600">
-          Banner tayang ({banners.length})
+          Daftar banner ({banners.length})
         </h2>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={restore}>
-            Pulihkan banner bawaan
-          </Button>
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-600 hover:text-accent-700"
-          >
-            Lihat beranda
-          </Link>
-        </div>
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-600 hover:text-accent-700"
+        >
+          Lihat beranda
+        </Link>
       </div>
 
-      {banners.length ? (
+      {loading ? (
+        <Card>
+          <div className="h-5 w-1/2 animate-pulse rounded bg-brand-100" />
+          <div className="mt-3 h-5 w-1/3 animate-pulse rounded bg-brand-100" />
+        </Card>
+      ) : error ? (
+        <Card>
+          <p className="text-sm text-amber-800">{error}</p>
+          <Button
+            variant="secondary"
+            className="mt-3"
+            onClick={() => void reload()}
+          >
+            Muat ulang
+          </Button>
+        </Card>
+      ) : banners.length ? (
         <div className="grid gap-3">
-          {banners.map((banner) => (
-            <Card key={banner.id} className="!p-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <div className="w-full shrink-0 overflow-hidden rounded-lg border border-silver sm:w-48">
-                  <Image
-                    src={banner.image}
-                    alt=""
-                    width={240}
-                    height={120}
-                    className="aspect-[2/1] w-full object-cover"
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone="blue">
-                      <Images size={12} aria-hidden="true" className="mr-1" />
-                      Banner
-                    </Badge>
-                    <span className="text-xs text-brand-400">
-                      {banner.href
-                        ? `Tautan: ${banner.href}`
-                        : "Tanpa tautan klik"}
-                    </span>
+          {banners.map((banner) => {
+            const isActive = banner.aktif !== false;
+            const busy = busyId === banner.id;
+            return (
+              <Card key={banner.id} className="!p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <div className="w-full shrink-0 overflow-hidden rounded-lg border border-silver sm:w-48">
+                    <Image
+                      src={banner.gambar}
+                      alt=""
+                      width={240}
+                      height={120}
+                      unoptimized={banner.gambar.startsWith("data:")}
+                      className="aspect-[2/1] w-full object-cover"
+                    />
                   </div>
-                  <p className="mt-2 text-sm text-brand-600">{banner.alt}</p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone="blue">
+                        <Images size={12} aria-hidden="true" className="mr-1" />
+                        Banner
+                      </Badge>
+                      <Badge tone={isActive ? "green" : "neutral"}>
+                        {isActive ? "Aktif" : "Nonaktif"}
+                      </Badge>
+                      <span className="text-xs text-brand-400">
+                        {banner.tautan
+                          ? `Tautan: ${banner.tautan}`
+                          : "Tanpa tautan klik"}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-sm text-brand-600">{banner.alt}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="secondary"
+                      loading={busy}
+                      disabled={busy}
+                      onClick={() => void toggleActive(banner)}
+                    >
+                      {isActive ? "Nonaktifkan" : "Aktifkan"}
+                    </Button>
+                    <Button
+                      variant="danger"
+                      className="shrink-0"
+                      loading={busy}
+                      disabled={busy}
+                      onClick={() => void remove(banner)}
+                      aria-label={`Hapus banner ${banner.alt}`}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                      Hapus
+                    </Button>
+                  </div>
                 </div>
-                <Button
-                  variant="danger"
-                  className="shrink-0"
-                  onClick={() => remove(banner)}
-                  aria-label={`Hapus banner ${banner.alt}`}
-                >
-                  <Trash2 size={16} aria-hidden="true" />
-                  Hapus
-                </Button>
-              </div>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </div>
       ) : (
         <EmptyState
           title="Belum ada banner."
-          description="Tambahkan banner lewat formulir di atas atau pulihkan banner bawaan."
+          description="Tambahkan banner lewat formulir di atas untuk menampilkannya di beranda."
         />
       )}
     </>

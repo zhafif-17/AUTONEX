@@ -8,7 +8,7 @@ AUTONEX adalah prototipe marketplace mobil bekas. Proyek ini menggunakan Next.js
 - npm
 - Laragon dengan MySQL 8 dan Redis, atau Docker, hanya bila ingin menjalankan backend API
 
-Versi dependensi tercatat di `package-lock.json`. Pratinjau frontend tidak memerlukan database atau berkas `.env`.
+Versi dependensi tercatat di `package-lock.json`. Frontend membaca data dari backend API, jadi jalankan API dan isi `.env.local` sebelum membuka halaman.
 
 ## Menjalankan di komputer lokal
 
@@ -28,6 +28,15 @@ Versi dependensi tercatat di `package-lock.json`. Pratinjau frontend tidak memer
 4. Buka [http://localhost:3000](http://localhost:3000).
 
 Tekan `Ctrl+C` di terminal untuk menghentikan server.
+
+### Variabel frontend (`.env.local`)
+
+| Variabel                      | Fungsi                                                                                              |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| `API_INTERNAL_URL`            | Alamat backend untuk rewrite `/api/*` dan `/uploads/*` (default `http://127.0.0.1:4000`).           |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Client ID Google Identity Services; harus sama dengan `GOOGLE_CLIENT_ID` di `api/.env`.             |
+| `NEXT_PUBLIC_API_URL`         | Opsional. Origin WebSocket `/chat` bila API tidak berada di host yang sama dengan halaman.          |
+| `NEXT_PUBLIC_SITE_URL`, `SITE_URL` | Opsional. Basis URL metadata, sitemap, dan robots (fallback `http://localhost:3000`).          |
 
 ## Backend API
 
@@ -99,7 +108,7 @@ Perlindungan CSRF memakai pola double-submit: server menyiapkan cookie `csrf` ya
 
 Variabel `JWT_SECRET` dan `GOOGLE_CLIENT_ID` wajib diisi di `api/.env`. Bila `SMTP_HOST` dibiarkan kosong (mis. di komputer lokal), email tidak dikirim dan kode verifikasi ditulis ke log server dengan awalan `[mode lokal]`.
 
-Frontend memanggil API lewat rewrite Next.js `/api/*` (lihat `next.config.ts` dan `API_INTERNAL_URL` di `.env.local`) agar cookie sesi tetap satu origin. Halaman `/masuk`, `/verifikasi`, `/akun/profil`, dan `/penjual/profil` sudah memakai endpoint ini; halaman lain menyusul pada Task 2.17.
+Frontend memanggil API lewat rewrite Next.js `/api/*` (lihat `next.config.ts` dan `API_INTERNAL_URL` di `.env.local`) agar cookie sesi tetap satu origin. Halaman publik memakai server component, sedangkan halaman akun, penjual, dan admin memakai `apiFetch` di browser dengan header `X-CSRF-Token`. Data dummy Tahap 1 tidak lagi ditampilkan oleh halaman-halaman tersebut.
 
 ### Admin (`/api/admin`)
 
@@ -248,13 +257,21 @@ Statistik hanya untuk iklan milik penjual (`404` untuk iklan penjual lain). `jum
 
 `GET /api/sitemap` hanya memuat iklan berstatus `AKTIF` dan di-cache satu jam (`Cache-Control: public, max-age=3600`). Basis URL diambil dari `SITE_URL`, lalu `NEXT_PUBLIC_SITE_URL`, dengan fallback `http://localhost:3000`. `GET /api/mobil/:slug/metadata` mengembalikan `404` untuk iklan `NONAKTIF`/`TERJUAL` atau slug tak dikenal, dan tidak menambah `jumlahDilihat`. Judul memakai format `[Merk] [Model] [Tahun] [Transmisi] | AUTONEX`.
 
+### Keamanan Backend
+
+- **Helmet + CSP**: header keamanan global dan `Content-Security-Policy` dengan `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, serta `connect-src` yang memuat `CORS_ORIGIN`. `Cross-Origin-Resource-Policy: cross-origin` agar foto `/uploads` dapat dimuat frontend.
+- **Rate limit**: `@nestjs/throttler` berbasis memori. Default 100 permintaan per 60 detik per IP (`RATE_LIMIT_LIMIT`, `RATE_LIMIT_TTL` dalam milidetik). `POST /api/auth/google` dan `POST /api/auth/kirim-ulang` dibatasi 5 permintaan per 15 menit. Kelebihan batas menghasilkan `429` dengan pesan `Terlalu banyak permintaan. Coba lagi beberapa menit lagi.`
+- **Validasi input**: `ValidationPipe` global dengan `whitelist`, `forbidNonWhitelisted`, dan `transform`; field asing ditolak `400`.
+- **CORS**: hanya origin dari `CORS_ORIGIN` (dipisah koma) yang diizinkan, dengan `credentials`, metode `GET/POST/PATCH/PUT/DELETE`, dan header `Content-Type`/`X-CSRF-Token`.
+- **Rahasia**: seluruh kredensial (`DATABASE_URL`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, SMTP, `CORS_ORIGIN`, dll.) dibaca dari `api/.env`; `.env` tidak di-commit, salin dari `api/.env.example`.
+
 ### Data contoh
 
 ```bash
 npm --prefix api run db:seed
 ```
 
-Seed membaca `src/lib/data.ts`, `src/lib/banners.ts`, dan `src/lib/demo-accounts.ts`, lalu mengisi tabel `Merk`, `User`, `ProfilPenjual`, `Mobil`, `FotoMobil`, `InspeksiMobil`, dan `Banner`. Seed aman dijalankan berulang.
+Seed membaca `src/lib/data.ts`, `src/lib/banners.ts`, dan `src/lib/demo-accounts.ts`, lalu mengisi tabel `Merk`, `User`, `ProfilPenjual`, `Mobil`, `FotoMobil`, `InspeksiMobil`, dan `Banner`. Seed aman dijalankan berulang. Setelah seed, seluruh halaman membaca data dari API, bukan langsung dari berkas seed.
 
 ## Build produksi
 
@@ -275,33 +292,28 @@ npm start
 
 ## Halaman utama
 
-- `/` — beranda, pencarian, merek unggulan, dan mobil di katalog.
-- `/mobil` — katalog dan filter mobil.
-- `/mobil/[slug]` — detail mobil, inspeksi, dan simulasi cicilan.
-- `/jual-mobil` — formulir data kendaraan untuk penjualan.
-- `/tukar-tambah` — formulir tukar tambah.
-- `/faq` — pertanyaan yang sering diajukan tentang jual beli, cicilan, dan akun.
-- `/tentang-kami` — profil, visi, misi, nilai, dan layanan AUTONEX.
-- `/masuk` — tampilan masuk dan daftar pratinjau.
-- `/verifikasi` — tampilan verifikasi kode.
+- `/` — beranda, pencarian, banner, dan mobil unggulan dari API.
+- `/mobil` — katalog dan filter mobil dari API.
+- `/mobil/[slug]` — detail mobil, inspeksi, simulasi cicilan, chat, wishlist, penawaran, dan test drive.
+- `/bandingkan` — perbandingan dua mobil dari katalog.
+- `/penjual/[id]` — profil penjual publik beserta ulasan.
+- `/jual-mobil` — formulir pengantar penjualan; belum tersimpan ke backend.
+- `/tukar-tambah` — formulir tukar tambah dengan pilihan mobil dari katalog; belum tersimpan ke backend.
+- `/artikel` — artikel lokal; belum ada endpoint artikel di backend.
+- `/faq`, `/tentang-kami`, `/simulasi-cicilan` — halaman informasi.
+- `/masuk`, `/verifikasi` — login Google dan verifikasi kode 6 digit.
 
-## Akun demo
+## Login dan akun uji
 
-Gunakan email dan kata sandi berikut pada halaman `/masuk` untuk membuka area tiap role:
+Login hanya memakai akun Google. Setelah memilih akun Google, backend mengirim kode 6 digit ke email tersebut; masukkan kode di `/verifikasi` untuk membuat sesi.
 
-| Role   | Email                 | Kata sandi   | Halaman tujuan    |
-| ------ | --------------------- | ------------ | ----------------- |
-| Admin  | `admin@autonex.test`  | `Admin123!`  | `/admin/pengguna` |
-| Seller | `seller@autonex.test` | `Seller123!` | `/penjual/iklan`  |
-| Buyer  | `buyer@autonex.test`  | `Buyer123!`  | `/akun/aktivitas` |
-
-Data akun demo didefinisikan di `src/lib/demo-accounts.ts`. Login ini hanya simulasi sisi klien untuk pratinjau, bukan autentikasi aman untuk produksi.
+Seed membuat akun contoh `admin@autonex.test`, `seller@autonex.test`, dan `buyer@autonex.test` dengan peran ADMIN, SELLER, dan BUYER. Kata sandi seed tidak dipakai karena tidak ada endpoint login email/kata sandi. Untuk menguji area Admin atau Penjual di komputer lokal, masuk dengan akun Google Anda, lalu ubah peran akun tersebut lewat Admin atau langsung di database.
 
 ## Data dan gambar
 
-- `src/lib/data.ts` berisi 12 mobil contoh yang ditampilkan di katalog.
-- `public/data/carsome-vehicle-catalog.json` berisi data pilihan merek, model, tahun, varian, mesin, dan transmisi untuk formulir kendaraan.
-- `public/images/` menyimpan gambar mobil, banner, dan logo merek. Path gambar untuk mobil contoh diatur pada properti `image` di `src/lib/data.ts`.
+- `src/lib/data.ts` dan `src/lib/banners.ts` menjadi sumber data seed; halaman tidak mengimpor mobil contoh secara langsung.
+- `public/data/carsome-vehicle-catalog.json` berisi pilihan merek, model, tahun, varian, mesin, dan transmisi untuk formulir kendaraan.
+- `public/images/` menyimpan banner dan logo; foto mobil berasal dari unggahan penjual di `api/uploads`.
 
 Untuk memperbarui katalog pilihan kendaraan dari sumber Carsome, jalankan:
 
@@ -311,9 +323,11 @@ node scripts/scrape-carsome-catalog.mjs
 
 Perintah tersebut memerlukan akses internet dan akan menulis ulang `public/data/carsome-vehicle-catalog.json`. Tidak diperlukan untuk menjalankan aplikasi biasa.
 
-## Status prototipe
+## Status integrasi
 
-Aplikasi saat ini adalah pratinjau Fase 1. Data kendaraan, akun, penawaran, dan interaksi lain masih berupa data contoh; perubahan belum disimpan ke backend atau database. Integrasi autentikasi produksi, email, chat real-time, dan penyimpanan transaksi belum tersedia.
+Tahap 2 sudah menyambungkan halaman publik, akun, penjual, dan admin ke backend NestJS/Prisma. Katalog, detail, wishlist, chat realtime, penawaran, test drive, ulasan, iklan, statistik, calon pembeli, serta master pengguna dan merk membaca dan menulis ke database.
+
+Yang masih lokal dan belum memiliki endpoint backend: artikel, newsletter footer, formulir `/jual-mobil`, dan formulir `/tukar-tambah`. Halaman `/rental` dan master tempat rental belum dibuat di frontend meskipun endpoint admin rental tersedia di backend.
 
 Untuk cakupan fitur dan kriteria produk, lihat [PRD-JB-MOBIL.md](./PRD-JB-MOBIL.md).
 

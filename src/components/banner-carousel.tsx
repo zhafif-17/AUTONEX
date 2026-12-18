@@ -4,13 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useBanners } from "@/components/use-banners";
+import type { Banner } from "@/lib/banners";
 
 const SWIPE_THRESHOLD = 40;
 const AUTOPLAY_MS = 5000;
 
-export function BannerCarousel() {
-  const { banners } = useBanners();
+export function BannerCarousel({ banners }: { banners: Banner[] }) {
   const [index, setIndex] = useState(0);
   const [drag, setDrag] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -88,6 +87,8 @@ export function BannerCarousel() {
     else if (drag >= SWIPE_THRESHOLD) goTo(active - 1);
     setDrag(0);
   }
+
+  if (total === 0) return null;
 
   return (
     <section

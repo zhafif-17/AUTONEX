@@ -1,3 +1,13 @@
+export type CarInspection = {
+  engine: string;
+  body: string;
+  interior: string;
+  suspension: string;
+  accident: boolean;
+  date: string;
+  certificate: string;
+};
+
 export type Car = {
   slug: string;
   id: string;
@@ -6,25 +16,23 @@ export type Car = {
   year: number;
   image?: string;
   imagePosition?: string;
+  photos?: Array<{ id: string; url: string }>;
   transmission: "Manual" | "Matic";
   price: number;
   mileage: number;
   city: string;
   sellerId: string;
   seller: string;
+  sellerPhone?: string | null;
+  sellerCity?: string | null;
   description: string;
-  inspection: {
-    engine: string;
-    body: string;
-    interior: string;
-    suspension: string;
-    accident: boolean;
-    date: string;
-    certificate: string;
-  };
-  views: number;
-  wishlists: number;
-  offers: number;
+  inspection?: CarInspection;
+  status?: "AKTIF" | "NONAKTIF" | "TERJUAL";
+  owner?: boolean;
+  views?: number;
+  wishlists?: number;
+  offers?: number;
+  createdAt?: string;
 };
 
 const inspection = (

@@ -1,5 +1,13 @@
 import type { MetadataRoute } from "next";
 
+const siteUrl = (
+  process.env.SITE_URL ??
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  "http://localhost:3000"
+)
+  .trim()
+  .replace(/\/+$/, "");
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
@@ -17,6 +25,6 @@ export default function robots(): MetadataRoute.Robots {
         "/verifikasi",
       ],
     },
-    sitemap: "https://autonex.example/sitemap.xml",
+    sitemap: `${siteUrl}/sitemap.xml`,
   };
 }

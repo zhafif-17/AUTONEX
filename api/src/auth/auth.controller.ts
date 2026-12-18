@@ -10,6 +10,7 @@
   UnauthorizedException,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
+import { Throttle } from "@nestjs/throttler";
 import { AuthService } from "./auth.service";
 import {
   COOKIE_SESI,
@@ -23,6 +24,11 @@ import { TanpaCsrf } from "./decorators/tanpa-csrf.decorator";
 import { GoogleLoginDto } from "./dto/google-login.dto";
 import { VerifikasiDto } from "./dto/verifikasi.dto";
 
+/** PRD Bab 6 bagian T: maksimal 5 permintaan per 15 menit untuk kirim kode. */
+const BATAS_KIRIM_KODE = {
+  default: { limit: 5, ttl: 15 * 60 * 1000 },
+};
+
 @Controller("auth")
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
@@ -32,6 +38,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Publik()
   @TanpaCsrf()
+  @Throttle(BATAS_KIRIM_KODE)
   async google(
     @Body() dto: GoogleLoginDto,
     @Res({ passthrough: true }) res: Response,
@@ -79,6 +86,7 @@ export class AuthController {
   @Post("kirim-ulang")
   @HttpCode(HttpStatus.OK)
   @Publik()
+  @Throttle(BATAS_KIRIM_KODE)
   async kirimUlang(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,

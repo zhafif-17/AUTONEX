@@ -9,12 +9,18 @@ import {
   type ReactNode,
 } from "react";
 import { ChevronDown, ChevronUp, Search } from "lucide-react";
-import { cars, carHref, brands, formatNumber, formatRupiah } from "@/lib/data";
+import { apiFetch } from "@/lib/api";
+import { type ApiKatalog } from "@/lib/api-types";
+import {
+  carHref,
+  formatNumber,
+  formatRupiah,
+  type Car,
+} from "@/lib/data";
 import {
   Badge,
   Button,
   Card,
-  EmptyState,
   Input,
   PageTitle,
   Select,
@@ -40,7 +46,6 @@ type VehicleCatalog = {
   scrapedAt: string;
   brands: CatalogBrand[];
 };
-const allowedBrands = new Set(brands);
 const mileageRanges = Array.from({ length: 30 }, (_, index) => {
   const start = index * 10000;
   const end = start + 10000;
@@ -108,13 +113,17 @@ function VehicleDetailsFields({ prefix }: { prefix: string }) {
 
   useEffect(() => {
     let active = true;
-    fetch("/data/carsome-vehicle-catalog.json")
-      .then((response) => {
+    Promise.all([
+      fetch("/data/carsome-vehicle-catalog.json").then((response) => {
         if (!response.ok)
           throw new Error(`Katalog AUTONEX gagal dimuat (${response.status}).`);
         return response.json() as Promise<VehicleCatalog>;
-      })
-      .then((data) => {
+      }),
+      apiFetch<ApiKatalog>("/api/mobil").then((data) =>
+        new Set((data.merk ?? []).map((item) => item.nama)),
+      ),
+    ])
+      .then(([data, allowedBrands]) => {
         if (!active) return;
         setCatalog({
           ...data,
@@ -521,7 +530,7 @@ export function SellCarPage() {
   );
 }
 
-export function TradeInPage() {
+export function TradeInPage({ cars }: { cars: Car[] }) {
   const [selectedSlug, setSelectedSlug] = useState(cars[0]?.slug ?? "");
   const [submitted, setSubmitted] = useState(false);
   const target = cars.find((car) => car.slug === selectedSlug);
@@ -565,13 +574,21 @@ export function TradeInPage() {
                 }}
                 required
               >
-                <option value="">Pilih mobil</option>
+                <option value="">
+                  {cars.length ? "Pilih mobil" : "Belum ada mobil aktif"}
+                </option>
                 {cars.map((car) => (
                   <option key={car.slug} value={car.slug}>
                     {car.brand} {car.model} {car.year}
                   </option>
                 ))}
               </Select>
+              {!cars.length ? (
+                <p className="mt-2 text-sm text-brand-400">
+                  Belum ada mobil aktif di katalog. Coba lagi setelah penjual
+                  menayangkan iklan.
+                </p>
+              ) : null}
             </div>
             {target ? (
               <div className="mt-4 rounded-xl bg-brand-50 p-4">

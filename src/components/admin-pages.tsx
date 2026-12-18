@@ -1,6 +1,14 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { apiFetch } from "@/lib/api";
+import type {
+  ApiAdminMerk,
+  ApiAdminPengguna,
+  ApiPengguna,
+  ApiPeran,
+} from "@/lib/api-types";
+import { useAuth } from "@/components/auth-provider";
 import {
   Badge,
   Button,
@@ -8,57 +16,167 @@ import {
   EmptyState,
   Input,
   PageTitle,
+  Select,
 } from "@/components/ui";
 
-type UserRow = {
-  id: string;
-  name: string;
-  email: string;
-  role: "BUYER" | "SELLER" | "ADMIN";
-  active: boolean;
+const roleLabel: Record<ApiPeran, string> = {
+  BUYER: "Pembeli",
+  SELLER: "Penjual",
+  ADMIN: "Admin",
 };
-const userSeed: UserRow[] = [
-  {
-    id: "buyer-01",
-    name: "Bayu Saputra",
-    email: "bayu@contoh.com",
-    role: "BUYER",
-    active: true,
-  },
-  {
-    id: "buyer-02",
-    name: "Sinta Wulandari",
-    email: "sinta@contoh.com",
-    role: "BUYER",
-    active: true,
-  },
-  {
-    id: "seller-01",
-    name: "Dimas Motor Bekasi",
-    email: "dimas@contoh.com",
-    role: "SELLER",
-    active: true,
-  },
-  {
-    id: "admin-current",
-    name: "Administrator",
-    email: "admin@contoh.com",
-    role: "ADMIN",
-    active: true,
-  },
-];
 
 export function UsersAdminPage() {
-  const [users, setUsers] = useState(userSeed);
+  const { account } = useAuth();
+  const [users, setUsers] = useState<ApiPengguna[]>([]);
+  const [total, setTotal] = useState(0);
+  const [halaman, setHalaman] = useState(1);
+  const [totalHalaman, setTotalHalaman] = useState(1);
+  const [perHalaman, setPerHalaman] = useState(20);
+  const [cari, setCari] = useState("");
+  const [peran, setPeran] = useState("");
+  const [refresh, setRefresh] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  function update(id: string, changes: Partial<UserRow>) {
-    setUsers((rows) =>
-      rows.map((row) => (row.id === id ? { ...row, ...changes } : row)),
-    );
-    setNotice(
-      "Pratinjau Fase 1. Perubahan akun hanya berlaku pada tampilan ini.",
+  const [noticeTone, setNoticeTone] = useState<"info" | "error">("info");
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => {
+      async function loadUsers() {
+        setLoading(true);
+        setError("");
+        try {
+          const params = new URLSearchParams({
+            halaman: String(halaman),
+            perHalaman: "20",
+          });
+          if (cari.trim()) params.set("cari", cari.trim());
+          if (peran) params.set("peran", peran);
+          const data = await apiFetch<ApiAdminPengguna>(
+            `/api/admin/pengguna?${params.toString()}`,
+          );
+          if (!active) return;
+          setUsers(data.pengguna ?? []);
+          setTotal(data.total);
+          setHalaman(data.halaman);
+          setTotalHalaman(data.totalHalaman);
+          setPerHalaman(data.perHalaman);
+        } catch (caught) {
+          if (!active) return;
+          setError(
+            caught instanceof Error
+              ? caught.message
+              : "Gagal memuat daftar pengguna.",
+          );
+        } finally {
+          if (active) setLoading(false);
+        }
+      }
+      void loadUsers();
+    }, 250);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [cari, peran, halaman, refresh]);
+
+  async function changeRole(user: ApiPengguna, nextRole: "BUYER" | "SELLER") {
+    setBusyId(user.id);
+    setNotice("");
+    try {
+      const data = await apiFetch<{ pengguna: ApiPengguna }>(
+        `/api/admin/pengguna/${encodeURIComponent(user.id)}/peran`,
+        { method: "PATCH", body: JSON.stringify({ peran: nextRole }) },
+      );
+      setUsers((rows) =>
+        rows.map((row) => (row.id === user.id ? data.pengguna : row)),
+      );
+      setNoticeTone("info");
+      setNotice(`Peran ${user.nama} diubah menjadi ${roleLabel[nextRole]}.`);
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error ? caught.message : "Gagal mengubah peran.",
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function toggleActive(user: ApiPengguna) {
+    setBusyId(user.id);
+    setNotice("");
+    try {
+      const data = await apiFetch<{ pengguna: ApiPengguna }>(
+        `/api/admin/pengguna/${encodeURIComponent(user.id)}/status`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ isActive: !user.isActive }),
+        },
+      );
+      setUsers((rows) =>
+        rows.map((row) => (row.id === user.id ? data.pengguna : row)),
+      );
+      setNoticeTone("info");
+      setNotice(
+        `Akun ${user.nama} ${data.pengguna.isActive ? "diaktifkan" : "dinonaktifkan"}.`,
+      );
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error ? caught.message : "Gagal mengubah status.",
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function actionButtons(user: ApiPengguna) {
+    const self = account?.id === user.id;
+    const busy = busyId === user.id;
+    return (
+      <div className="flex flex-wrap gap-2">
+        {user.role === "BUYER" ? (
+          <Button
+            variant="secondary"
+            loading={busy}
+            disabled={busy}
+            onClick={() => void changeRole(user, "SELLER")}
+          >
+            Jadikan Penjual
+          </Button>
+        ) : null}
+        {user.role === "SELLER" ? (
+          <Button
+            variant="secondary"
+            loading={busy}
+            disabled={busy}
+            onClick={() => void changeRole(user, "BUYER")}
+          >
+            Jadikan Pembeli
+          </Button>
+        ) : null}
+        {user.role !== "ADMIN" && !self ? (
+          <Button
+            variant={user.isActive ? "danger" : "secondary"}
+            loading={busy}
+            disabled={busy}
+            onClick={() => void toggleActive(user)}
+          >
+            {user.isActive ? "Nonaktifkan" : "Aktifkan"}
+          </Button>
+        ) : (
+          <span className="text-xs text-brand-400">
+            {self ? "Akun Admin saat ini" : "Peran Admin tidak diubah"}
+          </span>
+        )}
+      </div>
     );
   }
+
   return (
     <>
       <PageTitle
@@ -67,9 +185,51 @@ export function UsersAdminPage() {
       />
       <p className="mb-4 rounded-lg bg-brand-50 px-4 py-2 text-xs text-brand-400">
         Akun Admin yang sedang digunakan tidak dapat mengubah perannya sendiri.
-        Daftar ini memakai data contoh.
+        Total {total} akun.
       </p>
-      {users.length ? (
+      <Card className="mb-4">
+        <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
+          <Input
+            label="Cari nama atau email"
+            value={cari}
+            onChange={(event) => {
+              setCari(event.target.value);
+              setHalaman(1);
+            }}
+            placeholder="Kata kunci"
+          />
+          <Select
+            label="Filter peran"
+            value={peran}
+            onChange={(event) => {
+              setPeran(event.target.value);
+              setHalaman(1);
+            }}
+          >
+            <option value="">Semua peran</option>
+            <option value="BUYER">Pembeli</option>
+            <option value="SELLER">Penjual</option>
+            <option value="ADMIN">Admin</option>
+          </Select>
+        </div>
+      </Card>
+      {loading ? (
+        <Card>
+          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
+          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
+        </Card>
+      ) : error ? (
+        <Card>
+          <p className="text-sm text-amber-800">{error}</p>
+          <Button
+            variant="secondary"
+            className="mt-3"
+            onClick={() => setRefresh((value) => value + 1)}
+          >
+            Muat ulang
+          </Button>
+        </Card>
+      ) : users.length ? (
         <>
           <div className="hidden overflow-x-auto rounded-2xl border border-silver bg-white md:block">
             <table className="w-full min-w-[680px] text-left text-sm">
@@ -86,43 +246,18 @@ export function UsersAdminPage() {
                 {users.map((user) => (
                   <tr key={user.id} className="border-t border-silver">
                     <td className="p-4 font-semibold text-brand-600">
-                      {user.name}
+                      {user.nama}
                     </td>
                     <td className="p-4 text-brand-400">{user.email}</td>
                     <td className="p-4">
-                      <Badge>{user.role}</Badge>
+                      <Badge>{roleLabel[user.role]}</Badge>
                     </td>
                     <td className="p-4">
-                      <Badge tone={user.active ? "green" : "red"}>
-                        {user.active ? "Aktif" : "Nonaktif"}
+                      <Badge tone={user.isActive ? "green" : "red"}>
+                        {user.isActive ? "Aktif" : "Nonaktif"}
                       </Badge>
                     </td>
-                    <td className="p-4">
-                      <div className="flex flex-wrap gap-2">
-                        {user.role === "BUYER" ? (
-                          <Button
-                            variant="secondary"
-                            onClick={() => update(user.id, { role: "SELLER" })}
-                          >
-                            Jadikan Penjual
-                          </Button>
-                        ) : null}
-                        {user.role !== "ADMIN" ? (
-                          <Button
-                            variant={user.active ? "danger" : "secondary"}
-                            onClick={() =>
-                              update(user.id, { active: !user.active })
-                            }
-                          >
-                            {user.active ? "Nonaktifkan" : "Aktifkan"}
-                          </Button>
-                        ) : (
-                          <span className="text-xs text-brand-400">
-                            Akun Admin saat ini
-                          </span>
-                        )}
-                      </div>
-                    </td>
+                    <td className="p-4">{actionButtons(user)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -134,37 +269,45 @@ export function UsersAdminPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="font-semibold text-brand-600">
-                      {user.name}
+                      {user.nama}
                     </h2>
                     <p className="break-all text-sm text-brand-400">
                       {user.email}
                     </p>
                   </div>
-                  <Badge>{user.role}</Badge>
+                  <Badge>{roleLabel[user.role]}</Badge>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <Badge tone={user.active ? "green" : "red"}>
-                    {user.active ? "Aktif" : "Nonaktif"}
+                  <Badge tone={user.isActive ? "green" : "red"}>
+                    {user.isActive ? "Aktif" : "Nonaktif"}
                   </Badge>
-                  {user.role === "BUYER" ? (
-                    <Button
-                      variant="secondary"
-                      onClick={() => update(user.id, { role: "SELLER" })}
-                    >
-                      Jadikan Penjual
-                    </Button>
-                  ) : null}
-                  {user.role !== "ADMIN" ? (
-                    <Button
-                      variant={user.active ? "danger" : "secondary"}
-                      onClick={() => update(user.id, { active: !user.active })}
-                    >
-                      {user.active ? "Nonaktifkan" : "Aktifkan"}
-                    </Button>
-                  ) : null}
+                  {actionButtons(user)}
                 </div>
               </Card>
             ))}
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-brand-400">
+              Halaman {halaman} dari {totalHalaman} · {perHalaman} per halaman
+            </p>
+            <div className="flex gap-2">
+              <Button
+                variant="secondary"
+                disabled={halaman <= 1 || loading}
+                onClick={() => setHalaman((value) => Math.max(1, value - 1))}
+              >
+                Sebelumnya
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={halaman >= totalHalaman || loading}
+                onClick={() =>
+                  setHalaman((value) => Math.min(totalHalaman, value + 1))
+                }
+              >
+                Berikutnya
+              </Button>
+            </div>
           </div>
         </>
       ) : (
@@ -176,7 +319,11 @@ export function UsersAdminPage() {
       {notice ? (
         <p
           role="status"
-          className="mt-4 rounded-lg bg-accent-50 p-3 text-sm text-accent-800"
+          className={`mt-4 rounded-lg p-3 text-sm ${
+            noticeTone === "error"
+              ? "bg-amber-50 text-amber-800"
+              : "bg-accent-50 text-accent-800"
+          }`}
         >
           {notice}
         </p>
@@ -186,110 +333,215 @@ export function UsersAdminPage() {
 }
 
 export function BrandsAdminPage() {
-  const [items, setItems] = useState([
-    "Toyota",
-    "Honda",
-    "Daihatsu",
-    "Mitsubishi",
-    "Suzuki",
-    "Hyundai",
-    "Wuling",
-  ]);
+  const [items, setItems] = useState<ApiAdminMerk[]>([]);
   const [newName, setNewName] = useState("");
-  const [edit, setEdit] = useState<string | null>(null);
+  const [editId, setEditId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  function add(event: FormEvent<HTMLFormElement>) {
+  const [noticeTone, setNoticeTone] = useState<"info" | "error">("info");
+  const [busy, setBusy] = useState(false);
+
+  async function loadBrands() {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await apiFetch<{ merk: ApiAdminMerk[] }>("/api/admin/merk");
+      setItems(data.merk ?? []);
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught.message : "Gagal memuat master merk.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadBrands();
+  }, []);
+
+  async function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const normalized = newName.trim();
-    if (
-      !normalized ||
-      items.some((item) => item.toLowerCase() === normalized.toLowerCase())
-    ) {
-      setNotice("Merk sudah terdaftar.");
-      return;
+    if (!normalized) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      const data = await apiFetch<{ merk: ApiAdminMerk }>("/api/admin/merk", {
+        method: "POST",
+        body: JSON.stringify({ nama: normalized }),
+      });
+      setItems((list) =>
+        [...list, data.merk].sort((a, b) => a.nama.localeCompare(b.nama, "id")),
+      );
+      setNewName("");
+      setNoticeTone("info");
+      setNotice("Merk baru ditambahkan.");
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error ? caught.message : "Gagal menambah merk.",
+      );
+    } finally {
+      setBusy(false);
     }
-    setItems((list) => [...list, normalized]);
-    setNewName("");
-    setNotice("Pratinjau Fase 1. Merk ditambahkan pada tampilan ini.");
   }
-  function save(event: FormEvent<HTMLFormElement>, oldName: string) {
+
+  async function save(event: FormEvent<HTMLFormElement>, id: number) {
     event.preventDefault();
     const normalized = editName.trim();
+    if (!normalized) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      const data = await apiFetch<{ merk: ApiAdminMerk }>(
+        `/api/admin/merk/${id}`,
+        { method: "PATCH", body: JSON.stringify({ nama: normalized }) },
+      );
+      setItems((list) =>
+        list
+          .map((item) => (item.id === id ? data.merk : item))
+          .sort((a, b) => a.nama.localeCompare(b.nama, "id")),
+      );
+      setEditId(null);
+      setEditName("");
+      setNoticeTone("info");
+      setNotice("Nama merk diperbarui.");
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error ? caught.message : "Gagal mengubah merk.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(item: ApiAdminMerk) {
     if (
-      !normalized ||
-      (normalized.toLowerCase() !== oldName.toLowerCase() &&
-        items.some((item) => item.toLowerCase() === normalized.toLowerCase()))
+      !window.confirm(
+        `Hapus merk ${item.nama}? Merk yang sudah dipakai iklan tidak dapat dihapus.`,
+      )
     ) {
-      setNotice("Merk sudah terdaftar.");
       return;
     }
-    setItems((list) =>
-      list.map((item) => (item === oldName ? normalized : item)),
-    );
-    setEdit(null);
-    setNotice("Pratinjau Fase 1. Nama merk berubah pada tampilan ini.");
+    setBusy(true);
+    setNotice("");
+    try {
+      await apiFetch(`/api/admin/merk/${item.id}`, { method: "DELETE" });
+      setItems((list) => list.filter((row) => row.id !== item.id));
+      setNoticeTone("info");
+      setNotice(`Merk ${item.nama} dihapus.`);
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error ? caught.message : "Gagal menghapus merk.",
+      );
+    } finally {
+      setBusy(false);
+    }
   }
+
   return (
     <>
       <PageTitle
         title="Master Merk"
-        description="Tambah merk baru atau ubah nama merk yang ada."
+        description="Tambah merk baru, ubah nama, atau hapus merk yang belum dipakai."
       />
       <Card className="mb-5">
         <form
           className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"
-          onSubmit={add}
+          onSubmit={(e) => void add(e)}
         >
           <Input
             label="Nama merk baru"
             value={newName}
             onChange={(event) => setNewName(event.target.value)}
             minLength={2}
-            maxLength={100}
+            maxLength={60}
             required
             placeholder="Masukkan nama merk"
           />
-          <Button type="submit">Tambah Merk</Button>
+          <Button type="submit" loading={busy} disabled={busy}>
+            Tambah Merk
+          </Button>
         </form>
       </Card>
-      {items.length ? (
+      {loading ? (
+        <Card>
+          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
+          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
+        </Card>
+      ) : error ? (
+        <Card>
+          <p className="text-sm text-amber-800">{error}</p>
+          <Button
+            variant="secondary"
+            className="mt-3"
+            onClick={() => void loadBrands()}
+          >
+            Muat ulang
+          </Button>
+        </Card>
+      ) : items.length ? (
         <div className="grid gap-3">
           {items.map((item) => (
-            <Card key={item} className="!p-4">
-              {edit === item ? (
+            <Card key={item.id} className="!p-4">
+              {editId === item.id ? (
                 <form
                   className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end"
-                  onSubmit={(event) => save(event, item)}
+                  onSubmit={(event) => void save(event, item.id)}
                 >
                   <Input
                     label="Ubah nama merk"
                     value={editName}
                     onChange={(event) => setEditName(event.target.value)}
                     required
-                    maxLength={100}
+                    maxLength={60}
                   />
-                  <Button type="submit">Simpan</Button>
+                  <Button type="submit" loading={busy} disabled={busy}>
+                    Simpan
+                  </Button>
                   <Button
                     type="button"
                     variant="quiet"
-                    onClick={() => setEdit(null)}
+                    onClick={() => {
+                      setEditId(null);
+                      setEditName("");
+                    }}
                   >
                     Batal
                   </Button>
                 </form>
               ) : (
-                <div className="flex items-center justify-between gap-3">
-                  <p className="font-semibold text-brand-600">{item}</p>
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      setEdit(item);
-                      setEditName(item);
-                    }}
-                  >
-                    Ubah Nama
-                  </Button>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="font-semibold text-brand-600">{item.nama}</p>
+                    <p className="text-xs text-brand-400">
+                      {item.jumlahMobil} mobil · slug {item.slug}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => {
+                        setEditId(item.id);
+                        setEditName(item.nama);
+                      }}
+                    >
+                      Ubah Nama
+                    </Button>
+                    <Button
+                      variant="danger"
+                      disabled={busy || item.jumlahMobil > 0}
+                      onClick={() => void remove(item)}
+                    >
+                      Hapus
+                    </Button>
+                  </div>
                 </div>
               )}
             </Card>
@@ -304,7 +556,11 @@ export function BrandsAdminPage() {
       {notice ? (
         <p
           role="status"
-          className="mt-4 rounded-lg bg-accent-50 p-3 text-sm text-accent-800"
+          className={`mt-4 rounded-lg p-3 text-sm ${
+            noticeTone === "error"
+              ? "bg-amber-50 text-amber-800"
+              : "bg-accent-50 text-accent-800"
+          }`}
         >
           {notice}
         </p>

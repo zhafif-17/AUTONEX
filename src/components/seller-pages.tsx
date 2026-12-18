@@ -1,9 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { apiFetch, ApiError } from "@/lib/api";
-import { cars, brands, formatNumber, formatRupiah } from "@/lib/data";
+import { formatNumber, formatRupiah } from "@/lib/data";
+import {
+  formatTanggal,
+  formatWaktu,
+  type ApiCalonPembeli,
+  type ApiKatalog,
+  type ApiPenawaranMasuk,
+  type ApiSellerMobil,
+} from "@/lib/api-types";
 import {
   Badge,
   Button,
@@ -15,16 +30,60 @@ import {
 } from "@/components/ui";
 
 function statusTone(status: string) {
-  return status === "Aktif" || status === "Diterima"
+  return status === "AKTIF" || status === "DITERIMA"
     ? ("green" as const)
-    : status === "Pending"
+    : status === "PENDING"
       ? ("amber" as const)
-      : status === "Ditolak"
+      : status === "DITOLAK"
         ? ("red" as const)
         : ("neutral" as const);
 }
 
+function statusLabel(status: string) {
+  switch (status) {
+    case "AKTIF":
+      return "Aktif";
+    case "NONAKTIF":
+      return "Nonaktif";
+    case "TERJUAL":
+      return "Terjual";
+    case "PENDING":
+      return "Pending";
+    case "DITERIMA":
+      return "Diterima";
+    case "DITOLAK":
+      return "Ditolak";
+    default:
+      return status;
+  }
+}
+
 export function SellerListingsPage() {
+  const [items, setItems] = useState<ApiSellerMobil[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function loadListings() {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await apiFetch<{ mobil: ApiSellerMobil[] }>(
+        "/api/penjual/mobil",
+      );
+      setItems(data.mobil ?? []);
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught.message : "Gagal memuat daftar iklan.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadListings();
+  }, []);
+
   return (
     <>
       <PageTitle
@@ -39,10 +98,23 @@ export function SellerListingsPage() {
           </Link>
         }
       />
-      <div className="mb-4">
-        <Badge tone="blue">Data contoh</Badge>
-      </div>
-      {cars.length ? (
+      {loading ? (
+        <Card>
+          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
+          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
+        </Card>
+      ) : error ? (
+        <Card>
+          <p className="text-sm text-amber-800">{error}</p>
+          <Button
+            variant="secondary"
+            className="mt-3"
+            onClick={() => void loadListings()}
+          >
+            Muat ulang
+          </Button>
+        </Card>
+      ) : items.length ? (
         <>
           <div className="hidden overflow-x-auto rounded-2xl border border-silver bg-white md:block">
             <table className="w-full min-w-[680px] text-left text-sm">
@@ -64,18 +136,24 @@ export function SellerListingsPage() {
                 </tr>
               </thead>
               <tbody>
-                {cars.slice(0, 5).map((car) => (
+                {items.map((car) => (
                   <tr className="border-t border-silver" key={car.id}>
                     <td className="p-4 font-semibold text-brand-600">
-                      {car.brand} {car.model} {car.year}
+                      {car.merk.nama} {car.model} {car.tahun}
                     </td>
                     <td className="p-4">
-                      <Badge tone="green">Aktif</Badge>
+                      <Badge tone={statusTone(car.status)}>
+                        {statusLabel(car.status)}
+                      </Badge>
                     </td>
-                    <td className="p-4">{formatRupiah(car.price)}</td>
-                    <td className="p-4">{formatNumber(car.views)}</td>
-                    <td className="p-4">{formatNumber(car.wishlists)}</td>
-                    <td className="p-4">{formatNumber(car.offers)}</td>
+                    <td className="p-4">{formatRupiah(car.harga)}</td>
+                    <td className="p-4">{formatNumber(car.statistik.dilihat)}</td>
+                    <td className="p-4">
+                      {formatNumber(car.statistik.wishlist)}
+                    </td>
+                    <td className="p-4">
+                      {formatNumber(car.statistik.penawaran)}
+                    </td>
                     <td className="p-4">
                       <Link
                         className="inline-flex min-h-11 items-center font-semibold text-accent-600"
@@ -90,36 +168,38 @@ export function SellerListingsPage() {
             </table>
           </div>
           <div className="grid gap-3 md:hidden">
-            {cars.slice(0, 5).map((car) => (
+            {items.map((car) => (
               <Card key={car.id}>
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="font-semibold text-brand-600">
-                      {car.brand} {car.model} {car.year}
+                      {car.merk.nama} {car.model} {car.tahun}
                     </h2>
                     <p className="mt-1 text-sm text-brand-400">
-                      {formatRupiah(car.price)}
+                      {formatRupiah(car.harga)}
                     </p>
                   </div>
-                  <Badge tone="green">Aktif</Badge>
+                  <Badge tone={statusTone(car.status)}>
+                    {statusLabel(car.status)}
+                  </Badge>
                 </div>
                 <dl className="mt-4 grid grid-cols-3 gap-2 text-xs">
                   <div>
                     <dt className="text-brand-400">Dilihat</dt>
                     <dd className="font-semibold text-brand-600">
-                      {car.views}
+                      {car.statistik.dilihat}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-brand-400">Wishlist</dt>
                     <dd className="font-semibold text-brand-600">
-                      {car.wishlists}
+                      {car.statistik.wishlist}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-brand-400">Penawaran</dt>
                     <dd className="font-semibold text-brand-600">
-                      {car.offers}
+                      {car.statistik.penawaran}
                     </dd>
                   </div>
                 </dl>
@@ -145,63 +225,233 @@ export function SellerListingsPage() {
   );
 }
 
+type ListingForm = {
+  merkId: string;
+  model: string;
+  tahun: string;
+  transmisi: string;
+  harga: string;
+  kilometer: string;
+  kota: string;
+  deskripsi: string;
+};
+
+type InspectionForm = {
+  kondisiMesin: string;
+  kondisiBodi: string;
+  kondisiInterior: string;
+  kondisiKakiKaki: string;
+  pernahKecelakaan: string;
+  tanggalInspeksi: string;
+  nomorSertifikat: string;
+  catatan: string;
+};
+
+const emptyListing: ListingForm = {
+  merkId: "",
+  model: "",
+  tahun: "",
+  transmisi: "",
+  harga: "",
+  kilometer: "",
+  kota: "",
+  deskripsi: "",
+};
+
+const emptyInspection: InspectionForm = {
+  kondisiMesin: "",
+  kondisiBodi: "",
+  kondisiInterior: "",
+  kondisiKakiKaki: "",
+  pernahKecelakaan: "",
+  tanggalInspeksi: "",
+  nomorSertifikat: "",
+  catatan: "",
+};
+
 export function NewListingPage() {
-  const [photoCount, setPhotoCount] = useState(0);
+  const router = useRouter();
+  const [merkOptions, setMerkOptions] = useState<ApiKatalog["merk"]>([]);
+  const [form, setForm] = useState<ListingForm>(emptyListing);
+  const [inspection, setInspection] = useState<InspectionForm>(emptyInspection);
+  const [files, setFiles] = useState<File[]>([]);
   const [notice, setNotice] = useState("");
-  const [brand, setBrand] = useState("");
-  function selectPhotos(files: FileList | null) {
-    if (!files) return;
-    if (files.length > 8) {
+  const [noticeTone, setNoticeTone] = useState<"info" | "error">("info");
+  const [needsProfile, setNeedsProfile] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [createdId, setCreatedId] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    apiFetch<ApiKatalog>("/api/mobil")
+      .then((data) => setMerkOptions(data.merk ?? []))
+      .catch(() => null);
+  }, []);
+
+  function setValue<K extends keyof ListingForm>(key: K, value: string) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function setInspect<K extends keyof InspectionForm>(key: K, value: string) {
+    setInspection((current) => ({ ...current, [key]: value }));
+  }
+
+  function selectPhotos(event: ChangeEvent<HTMLInputElement>) {
+    const selected = Array.from(event.target.files ?? []);
+    if (!selected.length) return;
+    if (selected.length > 8) {
+      setNoticeTone("error");
       setNotice("Maksimal 8 foto per iklan.");
       return;
     }
-    const tooLarge = Array.from(files).some(
-      (file) => file.size > 5 * 1024 * 1024,
-    );
+    const tooLarge = selected.some((file) => file.size > 5 * 1024 * 1024);
     if (tooLarge) {
+      setNoticeTone("error");
       setNotice("Foto melebihi 5 MB. Kompres foto lalu unggah lagi.");
       return;
     }
-    setPhotoCount(files.length);
-    setNotice("");
+    setFiles(selected);
+    setNoticeTone("info");
+    setNotice(`${selected.length} foto siap diunggah.`);
   }
-  function submit(event: FormEvent<HTMLFormElement>) {
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (photoCount < 1) {
+    if (submitting) return;
+    if (!form.merkId) {
+      setNoticeTone("error");
+      setNotice("Pilih merk mobil.");
+      return;
+    }
+    if (files.length < 1) {
+      setNoticeTone("error");
       setNotice("Unggah minimal 1 foto kendaraan.");
       return;
     }
-    setNotice(
-      "Pratinjau Fase 1. Iklan berhasil diperiksa, tetapi belum disimpan ke server.",
-    );
+    if (!inspection.pernahKecelakaan) {
+      setNoticeTone("error");
+      setNotice("Isi riwayat kecelakaan.");
+      return;
+    }
+
+    setSubmitting(true);
+    setNotice("");
+    setNeedsProfile(false);
+    let listingId = createdId;
+
+    try {
+      if (!listingId) {
+        const created = await apiFetch<{ mobil: ApiSellerMobil }>(
+          "/api/penjual/mobil",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              merkId: Number(form.merkId),
+              model: form.model.trim(),
+              tahun: Number(form.tahun),
+              transmisi: form.transmisi,
+              harga: Number(form.harga),
+              kilometer: Number(form.kilometer),
+              kota: form.kota.trim(),
+              deskripsi: form.deskripsi.trim(),
+            }),
+          },
+        );
+        listingId = created.mobil.id;
+        setCreatedId(listingId);
+      }
+
+      const photoData = new FormData();
+      for (const file of files) {
+        photoData.append("foto", file);
+      }
+      await apiFetch(`/api/penjual/mobil/${listingId}/foto`, {
+        method: "POST",
+        body: photoData,
+      });
+
+      await apiFetch(`/api/penjual/mobil/${listingId}/inspeksi`, {
+        method: "PUT",
+        body: JSON.stringify({
+          kondisiMesin: inspection.kondisiMesin.trim(),
+          kondisiBodi: inspection.kondisiBodi.trim(),
+          kondisiInterior: inspection.kondisiInterior.trim(),
+          kondisiKakiKaki: inspection.kondisiKakiKaki.trim(),
+          pernahKecelakaan: inspection.pernahKecelakaan === "true",
+          tanggalInspeksi: inspection.tanggalInspeksi,
+          nomorSertifikat: inspection.nomorSertifikat.trim() || undefined,
+          catatan: inspection.catatan.trim() || undefined,
+        }),
+      });
+
+      router.push(`/penjual/iklan/${listingId}`);
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 403) {
+        setNeedsProfile(true);
+      }
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error ? caught.message : "Gagal menyimpan iklan.",
+      );
+      if (listingId) {
+        setNotice(
+          `${caught instanceof Error ? caught.message : "Gagal menyimpan iklan."} Iklan sudah dibuat; lengkapi foto/inspeksi lewat halaman edit.`,
+        );
+      }
+    } finally {
+      setSubmitting(false);
+    }
   }
+
   return (
     <>
       <PageTitle
         title="Buat Iklan"
         description="Isi data mobil, laporan inspeksi, dan foto kendaraan."
       />
-      <form className="grid gap-6" onSubmit={submit}>
+      <form className="grid gap-6" onSubmit={(e) => void submit(e)}>
         <Card>
           <h2 className="text-xl font-bold text-brand-600">Data Mobil</h2>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <Select
               label="Merk"
-              value={brand}
-              onChange={(event) => setBrand(event.target.value)}
+              value={form.merkId}
+              onChange={(event) => setValue("merkId", event.target.value)}
               required
             >
               <option value="">Pilih merk</option>
-              {brands.map((item) => (
-                <option key={item}>{item}</option>
+              {merkOptions.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.nama}
+                </option>
               ))}
             </Select>
-            <Input label="Model" required minLength={1} maxLength={100} />
-            <Input label="Tahun" type="number" min={1990} max={2026} required />
-            <Select label="Transmisi" required>
+            <Input
+              label="Model"
+              required
+              minLength={1}
+              maxLength={100}
+              value={form.model}
+              onChange={(event) => setValue("model", event.target.value)}
+            />
+            <Input
+              label="Tahun"
+              type="number"
+              min={1990}
+              max={new Date().getFullYear()}
+              required
+              value={form.tahun}
+              onChange={(event) => setValue("tahun", event.target.value)}
+            />
+            <Select
+              label="Transmisi"
+              required
+              value={form.transmisi}
+              onChange={(event) => setValue("transmisi", event.target.value)}
+            >
               <option value="">Pilih transmisi</option>
-              <option>Manual</option>
-              <option>Matic</option>
+              <option value="MANUAL">Manual</option>
+              <option value="MATIC">Matic</option>
             </Select>
             <Input
               label="Harga (Rupiah)"
@@ -209,6 +459,8 @@ export function NewListingPage() {
               min={1}
               step={1}
               required
+              value={form.harga}
+              onChange={(event) => setValue("harga", event.target.value)}
             />
             <Input
               label="Kilometer"
@@ -216,8 +468,17 @@ export function NewListingPage() {
               min={0}
               max={1000000}
               required
+              value={form.kilometer}
+              onChange={(event) => setValue("kilometer", event.target.value)}
             />
-            <Input label="Kota" minLength={3} maxLength={100} required />
+            <Input
+              label="Kota"
+              minLength={3}
+              maxLength={100}
+              required
+              value={form.kota}
+              onChange={(event) => setValue("kota", event.target.value)}
+            />
             <label
               className="grid gap-1.5 text-sm font-medium text-brand-600 sm:col-span-2"
               htmlFor="listing-description"
@@ -229,6 +490,8 @@ export function NewListingPage() {
                 minLength={50}
                 maxLength={3000}
                 required
+                value={form.deskripsi}
+                onChange={(event) => setValue("deskripsi", event.target.value)}
                 className="w-full rounded-lg border border-silver bg-white p-3 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
                 placeholder="Jelaskan kondisi dan informasi mobil."
               />
@@ -242,34 +505,60 @@ export function NewListingPage() {
           </p>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             {[
-              ["Kondisi mesin", "inspection-engine"],
-              ["Kondisi bodi dan cat", "inspection-body"],
-              ["Kondisi interior", "inspection-interior"],
-              ["Kondisi kaki-kaki", "inspection-suspension"],
-            ].map(([label, id]) => (
+              ["Kondisi mesin", "kondisiMesin"],
+              ["Kondisi bodi dan cat", "kondisiBodi"],
+              ["Kondisi interior", "kondisiInterior"],
+              ["Kondisi kaki-kaki", "kondisiKakiKaki"],
+            ].map(([label, key]) => (
               <label
-                key={id}
-                htmlFor={id}
+                key={key}
+                htmlFor={`inspection-${key}`}
                 className="grid gap-1.5 text-sm font-medium text-brand-600"
               >
                 {label}
                 <textarea
-                  id={id}
+                  id={`inspection-${key}`}
                   rows={3}
                   maxLength={500}
                   required
+                  value={inspection[key as keyof InspectionForm]}
+                  onChange={(event) =>
+                    setInspect(key as keyof InspectionForm, event.target.value)
+                  }
                   className="w-full rounded-lg border border-silver bg-white p-3 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
                   placeholder={`Isi ${label.toLowerCase()}`}
                 />
               </label>
             ))}
-            <Select label="Riwayat kecelakaan" required>
+            <Select
+              label="Riwayat kecelakaan"
+              required
+              value={inspection.pernahKecelakaan}
+              onChange={(event) =>
+                setInspect("pernahKecelakaan", event.target.value)
+              }
+            >
               <option value="">Pilih jawaban</option>
               <option value="false">Tidak</option>
               <option value="true">Ya</option>
             </Select>
-            <Input label="Tanggal inspeksi" type="date" required />
-            <Input label="Nomor sertifikat (opsional)" maxLength={100} />
+            <Input
+              label="Tanggal inspeksi"
+              type="date"
+              required
+              value={inspection.tanggalInspeksi}
+              onChange={(event) =>
+                setInspect("tanggalInspeksi", event.target.value)
+              }
+            />
+            <Input
+              label="Nomor sertifikat (opsional)"
+              maxLength={100}
+              value={inspection.nomorSertifikat}
+              onChange={(event) =>
+                setInspect("nomorSertifikat", event.target.value)
+              }
+            />
             <label
               htmlFor="inspection-notes"
               className="grid gap-1.5 text-sm font-medium text-brand-600"
@@ -279,6 +568,8 @@ export function NewListingPage() {
                 id="inspection-notes"
                 rows={3}
                 maxLength={500}
+                value={inspection.catatan}
+                onChange={(event) => setInspect("catatan", event.target.value)}
                 className="w-full rounded-lg border border-silver bg-white p-3 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
               />
             </label>
@@ -295,23 +586,26 @@ export function NewListingPage() {
           >
             <span className="font-semibold">Pilih Foto Kendaraan</span>
             <span className="mt-1 text-xs text-brand-400">
-              Belum ada unggahan ke server
+              Foto diunggah saat iklan disimpan
             </span>
             <input
+              ref={fileInputRef}
               id="car-photos"
               className="sr-only"
               type="file"
               accept="image/jpeg,image/png,image/webp"
               multiple
-              onChange={(event) => selectPhotos(event.target.files)}
+              onChange={selectPhotos}
             />
           </label>
           <p aria-live="polite" className="mt-2 text-sm text-brand-400">
-            {photoCount} foto dipilih
+            {files.length} foto dipilih
           </p>
         </Card>
         <div className="flex flex-wrap gap-3">
-          <Button type="submit">Simpan Iklan</Button>
+          <Button type="submit" loading={submitting} disabled={submitting}>
+            Simpan Iklan
+          </Button>
           <Link
             className="inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold text-brand-600 hover:bg-brand-100"
             href="/penjual/iklan"
@@ -319,10 +613,26 @@ export function NewListingPage() {
             Batal
           </Link>
         </div>
+        {needsProfile ? (
+          <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+            Profil penjual belum lengkap.{" "}
+            <Link
+              href="/penjual/profil"
+              className="font-semibold text-accent-600 underline"
+            >
+              Lengkapi profil penjual
+            </Link>{" "}
+            lalu ulangi.
+          </div>
+        ) : null}
         {notice ? (
           <p
             role="status"
-            className="rounded-lg bg-accent-50 p-3 text-sm text-accent-800"
+            className={`rounded-lg p-3 text-sm ${
+              noticeTone === "error"
+                ? "bg-amber-50 text-amber-800"
+                : "bg-accent-50 text-accent-800"
+            }`}
           >
             {notice}
           </p>
@@ -333,256 +643,818 @@ export function NewListingPage() {
 }
 
 export function EditListingPage({ id }: { id: string }) {
-  const car = cars.find((item) => item.id.toLowerCase() === id.toLowerCase());
-  const [status, setStatus] = useState("Aktif");
+  const router = useRouter();
+  const [mobil, setMobil] = useState<ApiSellerMobil | null>(null);
+  const [merkOptions, setMerkOptions] = useState<ApiKatalog["merk"]>([]);
+  const [form, setForm] = useState<ListingForm>(emptyListing);
+  const [inspection, setInspection] = useState<InspectionForm>(emptyInspection);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [inspectBusy, setInspectBusy] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const [photoCount, setPhotoCount] = useState(3);
-  if (!car)
+  const [noticeTone, setNoticeTone] = useState<"info" | "error">("info");
+  const [error, setError] = useState("");
+  const uploadRef = useRef<HTMLInputElement | null>(null);
+
+  function applyMobil(data: ApiSellerMobil) {
+    setMobil(data);
+    setForm({
+      merkId: String(data.merk.id),
+      model: data.model,
+      tahun: String(data.tahun),
+      transmisi: data.transmisi,
+      harga: String(data.harga),
+      kilometer: String(data.kilometer),
+      kota: data.kota,
+      deskripsi: data.deskripsi,
+    });
+    setInspection({
+      kondisiMesin: data.inspeksi?.kondisiMesin ?? "",
+      kondisiBodi: data.inspeksi?.kondisiBodi ?? "",
+      kondisiInterior: data.inspeksi?.kondisiInterior ?? "",
+      kondisiKakiKaki: data.inspeksi?.kondisiKakiKaki ?? "",
+      pernahKecelakaan: data.inspeksi
+        ? data.inspeksi.pernahKecelakaan
+          ? "true"
+          : "false"
+        : "",
+      tanggalInspeksi: data.inspeksi?.tanggalInspeksi?.slice(0, 10) ?? "",
+      nomorSertifikat: data.inspeksi?.nomorSertifikat ?? "",
+      catatan: data.inspeksi?.catatan ?? "",
+    });
+  }
+
+  async function loadListing() {
+    setLoading(true);
+    setError("");
+    try {
+      const [detail, katalog] = await Promise.all([
+        apiFetch<{ mobil: ApiSellerMobil }>(
+          `/api/penjual/mobil/${encodeURIComponent(id)}`,
+        ),
+        apiFetch<ApiKatalog>("/api/mobil").catch(() => null),
+      ]);
+      applyMobil(detail.mobil);
+      setMerkOptions(katalog?.merk ?? []);
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught.message : "Gagal memuat iklan.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadListing();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  function setValue<K extends keyof ListingForm>(key: K, value: string) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function setInspect<K extends keyof InspectionForm>(key: K, value: string) {
+    setInspection((current) => ({ ...current, [key]: value }));
+  }
+
+  async function saveInfo(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!mobil) return;
+    setSaving(true);
+    setNotice("");
+    try {
+      const data = await apiFetch<{ mobil: ApiSellerMobil }>(
+        `/api/penjual/mobil/${encodeURIComponent(mobil.id)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            merkId: Number(form.merkId),
+            model: form.model.trim(),
+            tahun: Number(form.tahun),
+            transmisi: form.transmisi,
+            harga: Number(form.harga),
+            kilometer: Number(form.kilometer),
+            kota: form.kota.trim(),
+            deskripsi: form.deskripsi.trim(),
+          }),
+        },
+      );
+      applyMobil(data.mobil);
+      setNoticeTone("info");
+      setNotice("Perubahan iklan berhasil disimpan.");
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error ? caught.message : "Gagal menyimpan iklan.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function changeStatus(status: "AKTIF" | "NONAKTIF" | "TERJUAL") {
+    if (!mobil) return;
+    setNotice("");
+    try {
+      const data = await apiFetch<{ mobil: ApiSellerMobil }>(
+        `/api/penjual/mobil/${encodeURIComponent(mobil.id)}/status`,
+        { method: "PATCH", body: JSON.stringify({ status }) },
+      );
+      applyMobil(data.mobil);
+      setNoticeTone("info");
+      setNotice(`Status iklan diubah menjadi ${statusLabel(status)}.`);
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error ? caught.message : "Gagal mengubah status.",
+      );
+    }
+  }
+
+  async function uploadPhotos(event: ChangeEvent<HTMLInputElement>) {
+    if (!mobil) return;
+    const selected = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (!selected.length) return;
+    if ((mobil.foto?.length ?? 0) + selected.length > 8) {
+      setNoticeTone("error");
+      setNotice("Maksimal 8 foto per iklan.");
+      return;
+    }
+    if (selected.some((file) => file.size > 5 * 1024 * 1024)) {
+      setNoticeTone("error");
+      setNotice("Foto melebihi 5 MB. Kompres foto lalu unggah lagi.");
+      return;
+    }
+
+    setPhotoBusy(true);
+    setNotice("");
+    try {
+      const body = new FormData();
+      for (const file of selected) body.append("foto", file);
+      await apiFetch(`/api/penjual/mobil/${encodeURIComponent(mobil.id)}/foto`, {
+        method: "POST",
+        body,
+      });
+      await loadListing();
+      setNoticeTone("info");
+      setNotice("Foto berhasil diunggah.");
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error ? caught.message : "Gagal mengunggah foto.",
+      );
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
+  async function removePhoto(fotoId: string) {
+    if (!mobil) return;
+    setPhotoBusy(true);
+    setNotice("");
+    try {
+      await apiFetch(
+        `/api/penjual/mobil/${encodeURIComponent(mobil.id)}/foto/${encodeURIComponent(fotoId)}`,
+        { method: "DELETE" },
+      );
+      await loadListing();
+      setNoticeTone("info");
+      setNotice("Foto dihapus.");
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error ? caught.message : "Gagal menghapus foto.",
+      );
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
+  async function reorderPhoto(fotoId: string, urutan: number) {
+    if (!mobil) return;
+    setPhotoBusy(true);
+    setNotice("");
+    try {
+      await apiFetch(
+        `/api/penjual/mobil/${encodeURIComponent(mobil.id)}/foto/${encodeURIComponent(fotoId)}`,
+        { method: "PATCH", body: JSON.stringify({ urutan }) },
+      );
+      await loadListing();
+      setNoticeTone("info");
+      setNotice("Urutan foto diperbarui.");
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error ? caught.message : "Gagal mengubah urutan foto.",
+      );
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
+  async function saveInspection(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!mobil) return;
+    setInspectBusy(true);
+    setNotice("");
+    try {
+      const data = await apiFetch<{ mobil: ApiSellerMobil }>(
+        `/api/penjual/mobil/${encodeURIComponent(mobil.id)}/inspeksi`,
+        {
+          method: "PUT",
+          body: JSON.stringify({
+            kondisiMesin: inspection.kondisiMesin.trim(),
+            kondisiBodi: inspection.kondisiBodi.trim(),
+            kondisiInterior: inspection.kondisiInterior.trim(),
+            kondisiKakiKaki: inspection.kondisiKakiKaki.trim(),
+            pernahKecelakaan: inspection.pernahKecelakaan === "true",
+            tanggalInspeksi: inspection.tanggalInspeksi,
+            nomorSertifikat: inspection.nomorSertifikat.trim() || undefined,
+            catatan: inspection.catatan.trim() || undefined,
+          }),
+        },
+      );
+      applyMobil(data.mobil);
+      setNoticeTone("info");
+      setNotice("Laporan inspeksi berhasil disimpan.");
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error
+          ? caught.message
+          : "Gagal menyimpan inspeksi.",
+      );
+    } finally {
+      setInspectBusy(false);
+    }
+  }
+
+  async function removeListing() {
+    if (!mobil) return;
+    const punyaAktivitas =
+      mobil.statistik.penawaran > 0 || mobil.statistik.percakapan > 0;
+    const message = punyaAktivitas
+      ? "Iklan memiliki aktivitas sehingga akan dinonaktifkan, bukan dihapus. Lanjutkan?"
+      : "Hapus iklan ini? Tindakan ini tidak dapat dibatalkan.";
+    if (!window.confirm(message)) return;
+
+    setDeleteBusy(true);
+    setNotice("");
+    try {
+      const data = await apiFetch<{
+        dihapus: boolean;
+        status: string | null;
+        pesan: string;
+      }>(`/api/penjual/mobil/${encodeURIComponent(mobil.id)}`, {
+        method: "DELETE",
+      });
+      if (data.dihapus) {
+        router.push("/penjual/iklan");
+        return;
+      }
+      setNoticeTone("info");
+      setNotice(data.pesan);
+      await loadListing();
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error ? caught.message : "Gagal menghapus iklan.",
+      );
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <>
+        <PageTitle title="Edit Iklan" description="Memuat iklan..." />
+        <Card>
+          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
+          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
+        </Card>
+      </>
+    );
+  }
+
+  if (error || !mobil) {
     return (
       <>
         <PageTitle title="Edit Iklan" description="Iklan tidak tersedia." />
-        <EmptyState
-          title="Iklan tidak ditemukan."
-          description="Kembali ke daftar iklan untuk memilih iklan yang tersedia."
-          href="/penjual/iklan"
-          action="Kembali ke Iklan Saya"
-        />
+        <Card>
+          <p className="text-sm text-amber-800">
+            {error || "Iklan tidak ditemukan."}
+          </p>
+          <Link
+            href="/penjual/iklan"
+            className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-accent-600"
+          >
+            Kembali ke Iklan Saya
+          </Link>
+        </Card>
       </>
     );
+  }
+
+  const photos = [...(mobil.foto ?? [])].sort((a, b) => a.urutan - b.urutan);
+  const punyaAktivitas =
+    mobil.statistik.penawaran > 0 || mobil.statistik.percakapan > 0;
+
   return (
     <>
       <PageTitle
         title="Edit Iklan"
-        description={`${car.brand} ${car.model} ${car.year}, data contoh.`}
+        description={`${mobil.merk.nama} ${mobil.model} ${mobil.tahun}`}
       />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
-        <form
-          className="grid gap-6"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setNotice("Pratinjau Fase 1. Perubahan belum disimpan ke server.");
-          }}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Badge tone={statusTone(mobil.status)}>
+          {statusLabel(mobil.status)}
+        </Badge>
+        <Link
+          href={`/mobil/${mobil.slug}`}
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-600"
         >
-          <Card>
-            <h2 className="text-xl font-bold text-brand-600">
-              Informasi Mobil
-            </h2>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <Input label="Merk" value={car.brand} readOnly />
-              <Input label="Model" defaultValue={car.model} />
-              <Input label="Tahun" type="number" defaultValue={car.year} />
-              <Select label="Transmisi" defaultValue={car.transmission}>
-                <option>Manual</option>
-                <option>Matic</option>
-              </Select>
-              <Input
-                label="Harga (Rupiah)"
-                type="number"
-                defaultValue={car.price}
-              />
-              <Input
-                label="Kilometer"
-                type="number"
-                defaultValue={car.mileage}
-              />
-              <Input label="Kota" defaultValue={car.city} />
-              <Select
-                label="Status Iklan"
-                value={status}
-                onChange={(event) => setStatus(event.target.value)}
-              >
-                <option>Aktif</option>
-                <option>Nonaktif</option>
-                <option>Terjual</option>
-              </Select>
-              <label
-                className="grid gap-1.5 text-sm font-medium text-brand-600 sm:col-span-2"
-                htmlFor="edit-description"
-              >
-                Deskripsi
-                <textarea
-                  id="edit-description"
-                  rows={5}
-                  defaultValue={car.description}
-                  maxLength={3000}
-                  className="w-full rounded-lg border border-silver p-3 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+          Lihat iklan publik
+        </Link>
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="grid gap-6">
+          <form className="grid gap-6" onSubmit={(e) => void saveInfo(e)}>
+            <Card>
+              <h2 className="text-xl font-bold text-brand-600">
+                Informasi Mobil
+              </h2>
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                <Select
+                  label="Merk"
+                  value={form.merkId}
+                  onChange={(event) => setValue("merkId", event.target.value)}
+                  required
+                >
+                  <option value="">Pilih merk</option>
+                  {merkOptions.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.nama}
+                    </option>
+                  ))}
+                </Select>
+                <Input
+                  label="Model"
+                  value={form.model}
+                  onChange={(event) => setValue("model", event.target.value)}
                 />
-              </label>
-            </div>
-          </Card>
+                <Input
+                  label="Tahun"
+                  type="number"
+                  value={form.tahun}
+                  onChange={(event) => setValue("tahun", event.target.value)}
+                />
+                <Select
+                  label="Transmisi"
+                  value={form.transmisi}
+                  onChange={(event) =>
+                    setValue("transmisi", event.target.value)
+                  }
+                >
+                  <option value="MANUAL">Manual</option>
+                  <option value="MATIC">Matic</option>
+                </Select>
+                <Input
+                  label="Harga (Rupiah)"
+                  type="number"
+                  value={form.harga}
+                  onChange={(event) => setValue("harga", event.target.value)}
+                />
+                <Input
+                  label="Kilometer"
+                  type="number"
+                  value={form.kilometer}
+                  onChange={(event) =>
+                    setValue("kilometer", event.target.value)
+                  }
+                />
+                <Input
+                  label="Kota"
+                  value={form.kota}
+                  onChange={(event) => setValue("kota", event.target.value)}
+                />
+                <label
+                  className="grid gap-1.5 text-sm font-medium text-brand-600 sm:col-span-2"
+                  htmlFor="edit-description"
+                >
+                  Deskripsi
+                  <textarea
+                    id="edit-description"
+                    rows={5}
+                    value={form.deskripsi}
+                    onChange={(event) =>
+                      setValue("deskripsi", event.target.value)
+                    }
+                    maxLength={3000}
+                    className="w-full rounded-lg border border-silver p-3 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+                  />
+                </label>
+              </div>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Button type="submit" loading={saving} disabled={saving}>
+                  Simpan Perubahan
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() =>
+                    void changeStatus(
+                      mobil.status === "AKTIF" ? "NONAKTIF" : "AKTIF",
+                    )
+                  }
+                >
+                  {mobil.status === "AKTIF" ? "Nonaktifkan" : "Aktifkan"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => void changeStatus("TERJUAL")}
+                >
+                  Tandai Terjual
+                </Button>
+              </div>
+            </Card>
+          </form>
+
           <Card>
             <h2 className="text-xl font-bold text-brand-600">Foto Kendaraan</h2>
             <p className="mt-1 text-sm text-brand-400">
-              {photoCount} foto contoh. Maksimal 8 foto, JPG, PNG, atau WEBP.
-              Maksimal 5 MB per foto.
+              {photos.length} dari maksimal 8 foto. JPG, PNG, atau WEBP,
+              maksimal 5 MB per foto.
             </p>
+            {photos.length ? (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {photos.map((foto, index) => (
+                  <div
+                    key={foto.id}
+                    className="overflow-hidden rounded-xl border border-silver"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={foto.url}
+                      alt={`Foto ${index + 1}`}
+                      className="aspect-[4/3] w-full object-cover"
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2 p-2">
+                      <span className="text-xs text-brand-400">
+                        Urutan {foto.urutan}
+                      </span>
+                      <div className="flex flex-wrap gap-1">
+                        <Button
+                          type="button"
+                          variant="quiet"
+                          disabled={photoBusy || index === 0}
+                          onClick={() =>
+                            void reorderPhoto(
+                              foto.id,
+                              Math.max(1, photos[index - 1].urutan),
+                            )
+                          }
+                        >
+                          Naik
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="quiet"
+                          disabled={photoBusy || index === photos.length - 1}
+                          onClick={() =>
+                            void reorderPhoto(
+                              foto.id,
+                              Math.min(8, photos[index + 1].urutan),
+                            )
+                          }
+                        >
+                          Turun
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="danger"
+                          disabled={photoBusy}
+                          onClick={() => void removePhoto(foto.id)}
+                        >
+                          Hapus
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-4 text-sm text-brand-400">Belum ada foto.</p>
+            )}
             <label
               htmlFor="edit-photos"
               className="mt-4 flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-silver bg-brand-50 p-5 text-center text-sm text-brand-600 hover:border-accent-500"
             >
-              <span className="font-semibold">Pilih Foto Pengganti</span>
+              <span className="font-semibold">Tambah Foto</span>
               <input
+                ref={uploadRef}
                 id="edit-photos"
                 className="sr-only"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 multiple
-                onChange={(event) => {
-                  const files = event.target.files;
-                  if (!files) return;
-                  if (files.length + photoCount > 8) {
-                    setNotice("Maksimal 8 foto per iklan.");
-                    return;
-                  }
-                  if (
-                    Array.from(files).some(
-                      (file) => file.size > 5 * 1024 * 1024,
-                    )
-                  ) {
-                    setNotice(
-                      "Foto melebihi 5 MB. Kompres foto lalu unggah lagi.",
-                    );
-                    return;
-                  }
-                  setPhotoCount(photoCount + files.length);
-                  setNotice(
-                    "Foto dipilih pada pratinjau ini, belum diunggah ke server.",
-                  );
-                }}
+                disabled={photoBusy || photos.length >= 8}
+                onChange={(event) => void uploadPhotos(event)}
               />
             </label>
+            {photoBusy ? (
+              <p className="mt-2 text-sm text-brand-400">Memproses foto...</p>
+            ) : null}
           </Card>
-          <Card>
-            <h2 className="text-xl font-bold text-brand-600">
-              Laporan Inspeksi
-            </h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {[
-                ["Kondisi mesin", car.inspection.engine],
-                ["Kondisi bodi dan cat", car.inspection.body],
-                ["Kondisi interior", car.inspection.interior],
-                ["Kondisi kaki-kaki", car.inspection.suspension],
-              ].map(([label, value]) => (
-                <label
-                  key={label}
-                  className="grid gap-1 text-sm font-medium text-brand-600"
+
+          <form onSubmit={(e) => void saveInspection(e)}>
+            <Card>
+              <h2 className="text-xl font-bold text-brand-600">
+                Laporan Inspeksi
+              </h2>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                {[
+                  ["Kondisi mesin", "kondisiMesin"],
+                  ["Kondisi bodi dan cat", "kondisiBodi"],
+                  ["Kondisi interior", "kondisiInterior"],
+                  ["Kondisi kaki-kaki", "kondisiKakiKaki"],
+                ].map(([label, key]) => (
+                  <label
+                    key={key}
+                    className="grid gap-1 text-sm font-medium text-brand-600"
+                  >
+                    {label}
+                    <textarea
+                      value={inspection[key as keyof InspectionForm]}
+                      onChange={(event) =>
+                        setInspect(
+                          key as keyof InspectionForm,
+                          event.target.value,
+                        )
+                      }
+                      maxLength={500}
+                      rows={3}
+                      required
+                      className="rounded-lg border border-silver p-3 font-normal"
+                    />
+                  </label>
+                ))}
+                <Select
+                  label="Riwayat kecelakaan"
+                  value={inspection.pernahKecelakaan}
+                  onChange={(event) =>
+                    setInspect("pernahKecelakaan", event.target.value)
+                  }
+                  required
                 >
-                  {label}
+                  <option value="">Pilih jawaban</option>
+                  <option value="false">Tidak</option>
+                  <option value="true">Ya</option>
+                </Select>
+                <Input
+                  label="Tanggal inspeksi"
+                  type="date"
+                  value={inspection.tanggalInspeksi}
+                  onChange={(event) =>
+                    setInspect("tanggalInspeksi", event.target.value)
+                  }
+                  required
+                />
+                <Input
+                  label="Nomor sertifikat (opsional)"
+                  value={inspection.nomorSertifikat}
+                  onChange={(event) =>
+                    setInspect("nomorSertifikat", event.target.value)
+                  }
+                  maxLength={100}
+                />
+                <label className="grid gap-1 text-sm font-medium text-brand-600">
+                  Catatan (opsional)
                   <textarea
-                    defaultValue={value}
+                    value={inspection.catatan}
+                    onChange={(event) =>
+                      setInspect("catatan", event.target.value)
+                    }
                     maxLength={500}
                     rows={3}
                     className="rounded-lg border border-silver p-3 font-normal"
                   />
                 </label>
-              ))}
-            </div>
-            <p className="mt-3 text-sm text-brand-400">
-              Riwayat kecelakaan: {car.inspection.accident ? "Ya" : "Tidak"}.
-              Tanggal: {car.inspection.date}.
-            </p>
-          </Card>
+              </div>
+              <Button
+                type="submit"
+                className="mt-5"
+                loading={inspectBusy}
+                disabled={inspectBusy}
+              >
+                Simpan Inspeksi
+              </Button>
+            </Card>
+          </form>
+
           <div className="flex flex-wrap gap-3">
-            <Button type="submit">Simpan Perubahan</Button>
             <Button
               type="button"
               variant="danger"
-              onClick={() => {
-                setStatus("Nonaktif");
-                setNotice(
-                  car.offers > 0
-                    ? "Iklan dinonaktifkan pada pratinjau karena sudah memiliki aktivitas."
-                    : "Perubahan penghapusan hanya tersimpan pada pratinjau ini.",
-                );
-              }}
+              loading={deleteBusy}
+              disabled={deleteBusy}
+              onClick={() => void removeListing()}
             >
-              {car.offers > 0 ? "Nonaktifkan Iklan" : "Hapus Iklan"}
+              {punyaAktivitas ? "Nonaktifkan Iklan" : "Hapus Iklan"}
             </Button>
           </div>
           {notice ? (
             <p
               role="status"
-              className="rounded-lg bg-accent-50 p-3 text-sm text-accent-800"
+              className={`rounded-lg p-3 text-sm ${
+                noticeTone === "error"
+                  ? "bg-amber-50 text-amber-800"
+                  : "bg-accent-50 text-accent-800"
+              }`}
             >
               {notice}
             </p>
           ) : null}
-        </form>
+        </div>
+
         <Card className="h-fit">
           <h2 className="text-lg font-bold text-brand-600">Statistik Iklan</h2>
-          <p className="mt-1 text-xs text-brand-400">Angka contoh</p>
           <dl className="mt-4 grid gap-4">
             {[
-              ["Jumlah dilihat", car.views],
-              ["Jumlah wishlist", car.wishlists],
-              ["Jumlah penawaran", car.offers],
+              ["Jumlah dilihat", mobil.statistik.dilihat],
+              ["Jumlah wishlist", mobil.statistik.wishlist],
+              ["Jumlah penawaran", mobil.statistik.penawaran],
+              ["Jumlah percakapan", mobil.statistik.percakapan],
+              ["Permintaan test drive", mobil.statistik.testDrive],
             ].map(([label, value]) => (
               <div key={label}>
                 <dt className="text-sm text-brand-400">{label}</dt>
-                <dd className="text-2xl font-bold text-brand-600">{value}</dd>
+                <dd className="text-2xl font-bold text-brand-600">
+                  {formatNumber(Number(value))}
+                </dd>
               </div>
             ))}
           </dl>
+          <p className="mt-4 text-xs text-brand-400">
+            Terakhir diperbarui {formatWaktu(mobil.updatedAt)}
+          </p>
         </Card>
       </div>
     </>
   );
 }
 
-const sampleLeads = [
-  {
-    name: "Bayu Saputra",
-    action: "Mengajukan penawaran",
-    car: "Toyota Avanza G 2019",
-    status: "Pending",
-  },
-  {
-    name: "Sinta Wulandari",
-    action: "Meminta test drive",
-    car: "Honda HR-V SE 2021",
-    status: "Jadwal diajukan",
-  },
-  {
-    name: "Bayu Saputra",
-    action: "Mengirim chat",
-    car: "Mitsubishi Xpander Ultimate 2020",
-    status: "Percakapan baru",
-  },
-];
+const sumberLabel: Record<string, string> = {
+  CHAT: "Chat",
+  PENAWARAN: "Penawaran",
+  TEST_DRIVE: "Test drive",
+};
+
 export function LeadsPage() {
+  const [items, setItems] = useState<ApiCalonPembeli[]>([]);
+  const [ringkasan, setRingkasan] = useState<{
+    totalCalonPembeli: number;
+    totalMobil: number;
+    totalPercakapan: number;
+    totalPenawaran: number;
+    totalTestDrive: number;
+  } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function loadLeads() {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await apiFetch<{
+        calonPembeli: ApiCalonPembeli[];
+        ringkasan: {
+          totalCalonPembeli: number;
+          totalMobil: number;
+          totalPercakapan: number;
+          totalPenawaran: number;
+          totalTestDrive: number;
+        };
+      }>("/api/penjual/calon-pembeli");
+      setItems(data.calonPembeli ?? []);
+      setRingkasan(data.ringkasan ?? null);
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Gagal memuat calon pembeli.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadLeads();
+  }, []);
+
   return (
     <>
       <PageTitle
         title="Calon Pembeli"
         description="Pembeli yang menghubungi, mengajukan penawaran, atau meminta test drive."
       />
-      <div className="mb-4">
-        <Badge tone="blue">Data contoh</Badge>
-      </div>
-      {sampleLeads.length ? (
-        <div className="grid gap-3">
-          {sampleLeads.map((lead, index) => (
-            <Card key={`${lead.name}-${index}`}>
-              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                <div>
-                  <h2 className="font-semibold text-brand-600">{lead.name}</h2>
-                  <p className="mt-1 text-sm text-brand-400">
-                    {lead.action} · {lead.car}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Badge>{lead.status}</Badge>
-                  <Link
-                    className="inline-flex min-h-11 items-center font-semibold text-accent-600"
-                    href="/chat/percakapan-01"
-                  >
-                    Buka Chat
-                  </Link>
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
+      {loading ? (
+        <Card>
+          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
+          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
+        </Card>
+      ) : error ? (
+        <Card>
+          <p className="text-sm text-amber-800">{error}</p>
+          <Button
+            variant="secondary"
+            className="mt-3"
+            onClick={() => void loadLeads()}
+          >
+            Muat ulang
+          </Button>
+        </Card>
+      ) : items.length ? (
+        <>
+          {ringkasan ? (
+            <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+              {[
+                ["Calon pembeli", ringkasan.totalCalonPembeli],
+                ["Mobil", ringkasan.totalMobil],
+                ["Chat", ringkasan.totalPercakapan],
+                ["Penawaran", ringkasan.totalPenawaran],
+                ["Test drive", ringkasan.totalTestDrive],
+              ].map(([label, value]) => (
+                <Card key={label} className="!p-3">
+                  <p className="text-xs text-brand-400">{label}</p>
+                  <p className="text-xl font-bold text-brand-600">{value}</p>
+                </Card>
+              ))}
+            </div>
+          ) : null}
+          <div className="grid gap-3">
+            {items.map((lead) => {
+              const chat = lead.percakapan[0];
+              return (
+                <Card key={lead.pembeli.id}>
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                    <div>
+                      <h2 className="font-semibold text-brand-600">
+                        {lead.pembeli.nama}
+                      </h2>
+                      <p className="mt-1 text-sm text-brand-400">
+                        {lead.pembeli.nomorTelepon ?? "Nomor telepon belum ada"}{" "}
+                        · Aktivitas {formatWaktu(lead.aktivitasTerakhir)}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {lead.sumber.map((sumber) => (
+                          <Badge key={sumber} tone="blue">
+                            {sumberLabel[sumber] ?? sumber}
+                          </Badge>
+                        ))}
+                      </div>
+                      <ul className="mt-3 grid gap-1 text-sm text-brand-400">
+                        {lead.mobil.map((mobil) => (
+                          <li key={mobil.id}>
+                            {mobil.merk.nama} {mobil.model} {mobil.tahun} ·{" "}
+                            {formatRupiah(mobil.harga)}
+                          </li>
+                        ))}
+                      </ul>
+                      {lead.penawaran.length ? (
+                        <p className="mt-2 text-sm text-brand-400">
+                          Penawaran terakhir{" "}
+                          {formatRupiah(lead.penawaran[0].nominal)} ·{" "}
+                          {statusLabel(lead.penawaran[0].status)}
+                        </p>
+                      ) : null}
+                      {lead.testDrive.length ? (
+                        <p className="mt-1 text-sm text-brand-400">
+                          Test drive {lead.testDrive[0].tanggal} pukul{" "}
+                          {lead.testDrive[0].jam}
+                        </p>
+                      ) : null}
+                    </div>
+                    {chat ? (
+                      <Link
+                        className="inline-flex min-h-11 items-center font-semibold text-accent-600"
+                        href={`/chat/${chat.id}`}
+                      >
+                        Buka Chat
+                      </Link>
+                    ) : null}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </>
       ) : (
         <EmptyState
           title="Belum ada calon pembeli."
@@ -593,80 +1465,140 @@ export function LeadsPage() {
   );
 }
 
-const offersSeed = [
-  {
-    id: "T-001",
-    buyer: "Bayu Saputra",
-    car: "Toyota Avanza G 2019",
-    amount: 158000000,
-    status: "Pending",
-  },
-  {
-    id: "T-002",
-    buyer: "Sinta Wulandari",
-    car: "Honda HR-V SE 2021",
-    amount: 275000000,
-    status: "Pending",
-  },
-  {
-    id: "T-003",
-    buyer: "Bayu Saputra",
-    car: "Mitsubishi Xpander 2020",
-    amount: 220000000,
-    status: "Diterima",
-  },
-];
 export function IncomingOffersPage() {
-  const [offers, setOffers] = useState(offersSeed);
-  function respond(id: string, status: "Diterima" | "Ditolak") {
-    setOffers((list) =>
-      list.map((offer) => (offer.id === id ? { ...offer, status } : offer)),
-    );
+  const [offers, setOffers] = useState<ApiPenawaranMasuk[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [noticeTone, setNoticeTone] = useState<"info" | "error">("info");
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function loadOffers() {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await apiFetch<{ penawaran: ApiPenawaranMasuk[] }>(
+        "/api/penjual/penawaran",
+      );
+      setOffers(data.penawaran ?? []);
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Gagal memuat penawaran masuk.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }
+
+  useEffect(() => {
+    void loadOffers();
+  }, []);
+
+  async function respond(id: string, status: "DITERIMA" | "DITOLAK") {
+    setBusyId(id);
+    setNotice("");
+    try {
+      const data = await apiFetch<{ penawaran: ApiPenawaranMasuk }>(
+        `/api/penjual/penawaran/${encodeURIComponent(id)}`,
+        { method: "PATCH", body: JSON.stringify({ status }) },
+      );
+      setOffers((current) =>
+        current.map((offer) => (offer.id === id ? data.penawaran : offer)),
+      );
+      setNoticeTone("info");
+      setNotice(
+        status === "DITERIMA"
+          ? "Penawaran diterima. Mobil akan ditandai terjual otomatis."
+          : "Penawaran ditolak.",
+      );
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error ? caught.message : "Gagal menanggapi penawaran.",
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <>
       <PageTitle
         title="Penawaran Masuk"
         description="Tinjau penawaran untuk iklan Anda."
       />
-      <div className="mb-4">
-        <Badge tone="blue">Data contoh</Badge>
-      </div>
-      {offers.length ? (
+      {loading ? (
+        <Card>
+          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
+          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
+        </Card>
+      ) : error ? (
+        <Card>
+          <p className="text-sm text-amber-800">{error}</p>
+          <Button
+            variant="secondary"
+            className="mt-3"
+            onClick={() => void loadOffers()}
+          >
+            Muat ulang
+          </Button>
+        </Card>
+      ) : offers.length ? (
         <div className="grid gap-3">
-          {offers.map((offer) => (
-            <Card key={offer.id}>
-              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <div>
-                  <p className="text-xs text-brand-400">
-                    {offer.buyer} · {offer.car}
-                  </p>
-                  <p className="mt-1 text-lg font-bold text-brand-600">
-                    {formatRupiah(offer.amount)}
-                  </p>
+          {offers.map((offer) => {
+            const busy = busyId === offer.id;
+            return (
+              <Card key={offer.id}>
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                  <div>
+                    <p className="text-xs text-brand-400">
+                      {offer.pembeli.nama} · {offer.mobil.merk.nama}{" "}
+                      {offer.mobil.model} {offer.mobil.tahun}
+                    </p>
+                    <p className="mt-1 text-lg font-bold text-brand-600">
+                      {formatRupiah(offer.nominal)}
+                    </p>
+                    <p className="mt-1 text-xs text-brand-400">
+                      Harga iklan {formatRupiah(offer.mobil.harga)} ·{" "}
+                      {formatTanggal(offer.createdAt)}
+                    </p>
+                    {offer.pembeli.nomorTelepon ? (
+                      <p className="mt-1 text-xs text-brand-400">
+                        Telepon {offer.pembeli.nomorTelepon}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={statusTone(offer.status)}>
+                      {statusLabel(offer.status)}
+                    </Badge>
+                    {offer.status === "PENDING" ? (
+                      <>
+                        <Button
+                          variant="secondary"
+                          loading={busy}
+                          disabled={busy}
+                          onClick={() => void respond(offer.id, "DITERIMA")}
+                        >
+                          Terima
+                        </Button>
+                        <Button
+                          variant="danger"
+                          loading={busy}
+                          disabled={busy}
+                          onClick={() => void respond(offer.id, "DITOLAK")}
+                        >
+                          Tolak
+                        </Button>
+                      </>
+                    ) : null}
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={statusTone(offer.status)}>{offer.status}</Badge>
-                  {offer.status === "Pending" ? (
-                    <>
-                      <Button
-                        variant="secondary"
-                        onClick={() => respond(offer.id, "Diterima")}
-                      >
-                        Terima
-                      </Button>
-                      <Button
-                        variant="danger"
-                        onClick={() => respond(offer.id, "Ditolak")}
-                      >
-                        Tolak
-                      </Button>
-                    </>
-                  ) : null}
-                </div>
-              </div>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </div>
       ) : (
         <EmptyState
@@ -674,9 +1606,18 @@ export function IncomingOffersPage() {
           description="Penawaran pembeli akan tampil di sini."
         />
       )}
-      <p className="mt-4 text-xs text-brand-400">
-        Perubahan status hanya tersimpan pada pratinjau ini.
-      </p>
+      {notice ? (
+        <p
+          role="status"
+          className={`mt-4 rounded-lg p-3 text-sm ${
+            noticeTone === "error"
+              ? "bg-amber-50 text-amber-800"
+              : "bg-accent-50 text-accent-800"
+          }`}
+        >
+          {notice}
+        </p>
+      ) : null}
     </>
   );
 }
@@ -718,7 +1659,7 @@ export function SellerProfilePage() {
         if (error instanceof ApiError && error.status === 401) {
           setNoticeTone("info");
           setNotice(
-            "Anda sedang memakai sesi pratinjau lokal. Masuk dengan Google untuk menyimpan profil penjual ke server.",
+            "Masuk dengan Google untuk memuat dan menyimpan profil penjual.",
           );
         } else {
           setNoticeTone("error");
@@ -802,7 +1743,7 @@ export function SellerProfilePage() {
         description="Lengkapi informasi toko sebelum membuat iklan."
       />
       <Card className="max-w-2xl">
-        <form className="grid gap-4" onSubmit={submitSellerProfile}>
+        <form className="grid gap-4" onSubmit={(e) => void submitSellerProfile(e)}>
           <Input
             label="Nama toko"
             value={namaToko}

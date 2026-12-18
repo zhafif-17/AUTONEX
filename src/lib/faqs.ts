@@ -31,7 +31,7 @@ export const faqCategories: FaqCategory[] = [
           "Tunggu calon pembeli menghubungi lewat chat, penawaran, atau permintaan test drive.",
           "Tanggapi penawaran, lalu tandai iklan Terjual setelah transaksi selesai.",
         ],
-        note: "Pratinjau ini menyediakan akun Penjual Demo di halaman Masuk untuk mencoba seluruh alur.",
+        note: "Masuk dengan akun Google, lalu minta Admin mengaktifkan peran Penjual bila akun Anda masih Pembeli.",
       },
       {
         question: "Apakah AUTONEX membeli mobil saya?",
@@ -232,7 +232,7 @@ export const faqCategories: FaqCategory[] = [
       {
         question: "Bagaimana cara masuk ke AUTONEX?",
         answer: [
-          "Buka halaman Masuk, lalu gunakan akun yang tersedia. Pada pratinjau ini, akun demo Pembeli, Penjual, dan Admin dapat dipakai untuk mencoba setiap area.",
+          "Buka halaman Masuk, lalu tekan tombol Google. Setelah kode verifikasi 6 digit dikirim ke email dan dimasukkan, Anda masuk sesuai peran akun.",
           "Pada versi produksi, alur masuk memakai akun Google dan verifikasi kode 6 digit yang dikirim ke email.",
         ],
       },
@@ -253,15 +253,15 @@ export const faqCategories: FaqCategory[] = [
       {
         question: "Apakah data saya aman?",
         answer: [
-          "AUTONEX tidak menyimpan kata sandi pada versi produksi karena login memakai Google. Kode verifikasi disimpan dalam bentuk hash dan hanya berlaku sekali.",
+          "AUTONEX tidak menyimpan kata sandi karena login memakai Google. Kode verifikasi disimpan dalam bentuk hash dan hanya berlaku sekali.",
           "Sesi login memakai cookie httpOnly. Data akun hanya dapat dibuka oleh pemilik akun, penjual terkait, atau Admin sesuai kewenangan.",
         ],
       },
       {
         question: "Apakah situs ini sudah memakai data nyata?",
         answer: [
-          "Belum. Situs ini adalah pratinjau Fase 1. Mobil, penjual, dan akun yang tampil merupakan data contoh.",
-          "Jangan melakukan pembayaran atau menyerahkan dokumen asli berdasarkan data pada pratinjau ini.",
+          "Ya. Mobil, penjual, ulasan, dan akun pada situs ini dibaca dari basis data AUTONEX melalui API. Akun dibuat lewat login Google.",
+          "Tetap periksa kendaraan dan dokumen aslinya sebelum melakukan pembayaran atau penyerahan dokumen.",
         ],
       },
       {

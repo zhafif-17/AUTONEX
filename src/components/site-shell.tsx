@@ -18,7 +18,8 @@ import {
   MessageCircle,
   Search,
 } from "lucide-react";
-import { brands, cities } from "@/lib/data";
+import { apiFetch } from "@/lib/api";
+import type { ApiKatalog } from "@/lib/api-types";
 import { useAuth } from "@/components/auth-provider";
 import { MobileSidebar } from "@/components/mobile-sidebar";
 
@@ -52,15 +53,7 @@ const adminLinks = [
   { href: "/admin/artikel", label: "Kelola Artikel" },
   { href: "/admin/banner", label: "Kelola Banner" },
 ];
-const popularCities = [
-  "Jakarta Selatan",
-  "Surabaya",
-  "Bandung",
-  "Yogyakarta",
-].filter((city) => cities.includes(city));
-const footerBrands = ["Toyota", "Honda", "Suzuki", "Mitsubishi"].filter(
-  (brand) => brands.includes(brand),
-);
+const footerBrandFallback: Array<{ nama: string; slug: string }> = [];
 
 export function SiteShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -69,6 +62,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchCity, setSearchCity] = useState("");
+  const [cities, setCities] = useState<string[]>([]);
+  const [footerBrands, setFooterBrands] = useState(footerBrandFallback);
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterStatus, setNewsletterStatus] = useState("");
   const sellerWorkspace =
@@ -100,6 +95,35 @@ export function SiteShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<ApiKatalog>("/api/mobil")
+      .then((data) => {
+        if (!active) return;
+        const cityList = Array.from(
+          new Set((data.mobil ?? []).map((item) => item.kota).filter(Boolean)),
+        ).sort((left, right) => left.localeCompare(right, "id"));
+        setCities(cityList);
+        const seen = new Set<string>();
+        const brands = (data.merk ?? []).filter((item) => {
+          if (seen.has(item.slug)) return false;
+          seen.add(item.slug);
+          return true;
+        });
+        setFooterBrands(
+          brands.slice(0, 4).map((item) => ({
+            nama: item.nama,
+            slug: item.slug,
+          })),
+        );
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -359,7 +383,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       />
       <div className="bg-brand-50">
         <p className="mx-auto max-w-7xl px-4 py-1.5 text-xs text-brand-400 sm:px-6 lg:px-8">
-          Pratinjau Fase 1. Data yang tampil merupakan data contoh.
+          Harga, ketersediaan, dan laporan inspeksi mengikuti data penjual.
         </p>
       </div>
       {area === "public" ? (
@@ -548,12 +572,12 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   </h2>
                   <ul className="mt-3 flex flex-col text-sm text-brand-100">
                     {footerBrands.map((brand) => (
-                      <li key={brand}>
+                      <li key={brand.slug}>
                         <Link
                           className="inline-flex min-h-11 items-center transition-colors hover:text-accent-300"
-                          href={`/mobil?merk=${encodeURIComponent(brand)}`}
+                          href={`/mobil?merk=${encodeURIComponent(brand.slug)}`}
                         >
-                          {brand}
+                          {brand.nama}
                         </Link>
                       </li>
                     ))}
@@ -564,7 +588,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                     Kota populer
                   </h2>
                   <ul className="mt-3 flex flex-col text-sm text-brand-100">
-                    {popularCities.map((city) => (
+                    {cities.slice(0, 4).map((city) => (
                       <li key={city}>
                         <Link
                           className="inline-flex min-h-11 items-center transition-colors hover:text-accent-300"

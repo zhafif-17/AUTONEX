@@ -28,17 +28,22 @@ import {
   X,
 } from "lucide-react";
 import {
-  brands,
   carHref,
-  cars,
-  cities,
   formatNumber,
   formatRupiah,
   type Car,
 } from "@/lib/data";
 import { articleHref } from "@/lib/articles";
 import { apiFetch, VERIFIKASI_META_KEY, type VerifikasiMeta } from "@/lib/api";
-import { demoAccounts, type DemoRole } from "@/lib/demo-accounts";
+import {
+  formatTanggal,
+  type ApiProfilPenjualPublik,
+  type ApiRingkasanUlasan,
+  type ApiUlasan,
+  type ApiWishlistItem,
+} from "@/lib/api-types";
+import type { Banner } from "@/lib/banners";
+import { type DemoRole } from "@/lib/demo-accounts";
 import { useArticles } from "@/components/use-articles";
 import { roleHomePath, useAuth } from "@/components/auth-provider";
 import { BannerCarousel } from "@/components/banner-carousel";
@@ -166,14 +171,20 @@ const howItWorks = [
   },
 ];
 
-export function HomePage() {
+export function HomePage({
+  banners,
+  cars,
+}: {
+  banners: Banner[];
+  cars: Car[];
+}) {
   const [activeGuide, setActiveGuide] = useState(howItWorks[0].id);
   const { articles } = useArticles();
   const homeArticles = articles.slice(0, 3);
 
   return (
     <>
-      <BannerCarousel />
+      <BannerCarousel banners={banners} />
       <section
         aria-labelledby="featured-brands-title"
         className="mx-auto max-w-7xl px-4 pt-8 pb-4 sm:px-6 lg:px-8 lg:pt-10 lg:pb-5"
@@ -461,7 +472,15 @@ const sortOptions = [
   { value: "cicilan-tinggi", label: "Cicilan: Tinggi ke Rendah" },
 ] as const;
 type SortValue = (typeof sortOptions)[number]["value"];
-export function CatalogPage({ initial = {} }: { initial?: CatalogFilters }) {
+export function CatalogPage({
+  initial = {},
+  cars,
+  brands,
+}: {
+  initial?: CatalogFilters;
+  cars: Car[];
+  brands: string[];
+}) {
   const router = useRouter();
   const [query, setQuery] = useState(initial.query ?? "");
   const [city, setCity] = useState(initial.city ?? "");
@@ -491,7 +510,10 @@ export function CatalogPage({ initial = {} }: { initial?: CatalogFilters }) {
     ...new Set([...brands, ...(initial.brands ?? [])]),
   ].sort((left, right) => left.localeCompare(right, "id"));
   const filterCities = [
-    ...new Set([...cities, ...(initial.city ? [initial.city] : [])]),
+    ...new Set([
+      ...cars.map((car) => car.city),
+      ...(initial.city ? [initial.city] : []),
+    ]),
   ].sort((left, right) => left.localeCompare(right, "id"));
   const invalidYears =
     yearFrom !== "" && yearTo !== "" && Number(yearFrom) > Number(yearTo);
@@ -523,7 +545,7 @@ export function CatalogPage({ initial = {} }: { initial?: CatalogFilters }) {
       "cicilan-tinggi": (left, right) => right.price - left.price,
     };
     return [...result].sort(comparators[sortBy]);
-  }, [applied, sortBy]);
+  }, [applied, sortBy, cars]);
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (invalidYears) return false;
@@ -712,7 +734,7 @@ export function CatalogPage({ initial = {} }: { initial?: CatalogFilters }) {
           </div>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-brand-400">
-              {filtered.length} mobil dalam data contoh
+              {filtered.length} mobil ditemukan
             </p>
             <label className="hidden items-center gap-2 text-sm text-brand-400 lg:flex">
               <span>Urutkan</span>
@@ -821,23 +843,25 @@ export function ComparePage({
   a,
   b,
   unavailable = false,
+  options = [],
 }: {
   a?: Car;
   b?: Car;
   unavailable?: boolean;
+  options?: Car[];
 }) {
   const router = useRouter();
-  const left = a ?? cars[0];
-  const right = b ?? cars[1];
-  const [leftSlug, setLeftSlug] = useState(left.slug);
-  const [rightSlug, setRightSlug] = useState(right.slug);
+  const left = a ?? options[0];
+  const right = b ?? options[1] ?? options[0];
+  const [leftSlug, setLeftSlug] = useState(left?.slug ?? "");
+  const [rightSlug, setRightSlug] = useState(right?.slug ?? "");
   function updateCompare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     router.push(
       `/bandingkan?a=${encodeURIComponent(leftSlug)}&b=${encodeURIComponent(rightSlug)}`,
     );
   }
-  if (unavailable)
+  if (unavailable || !left || !right)
     return (
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <PageTitle
@@ -863,7 +887,10 @@ export function ComparePage({
     { label: "Kota", value: (car: Car) => car.city },
     {
       label: "Ringkasan inspeksi",
-      value: (car: Car) => `${car.inspection.engine} ${car.inspection.body}`,
+      value: (car: Car) =>
+        car.inspection
+          ? `${car.inspection.engine} ${car.inspection.body}`
+          : "Belum ada laporan inspeksi.",
     },
   ];
   return (
@@ -879,7 +906,7 @@ export function ComparePage({
             value={leftSlug}
             onChange={(event) => setLeftSlug(event.target.value)}
           >
-            {cars.map((car) => (
+            {options.map((car) => (
               <option value={car.slug} key={car.slug}>
                 {car.brand} {car.model} {car.year}
               </option>
@@ -890,7 +917,7 @@ export function ComparePage({
             value={rightSlug}
             onChange={(event) => setRightSlug(event.target.value)}
           >
-            {cars.map((car) => (
+            {options.map((car) => (
               <option value={car.slug} key={car.slug}>
                 {car.brand} {car.model} {car.year}
               </option>
@@ -957,38 +984,38 @@ export function ComparePage({
   );
 }
 
-export function SellerPublicPage({ id }: { id: string }) {
-  const listed = cars.filter((car) => car.sellerId === id);
-  const profile =
-    id === "toko-nusantara"
-      ? { name: "Dimas Motor Bekasi", city: "Bekasi", phone: "0812XXXXXXXX" }
-      : id === "garasi-jakarta"
-        ? {
-            name: "Ratna Auto Serpong",
-            city: "Tangerang Selatan",
-            phone: "0856XXXXXXXX",
-          }
-        : null;
-  if (!profile)
-    return (
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <PageTitle
-          title="Profil Penjual"
-          description="Profil penjual tidak tersedia."
-        />
-        <EmptyState
-          title="Profil penjual tidak ditemukan."
-          description="Penjual ini tidak memiliki profil publik yang dapat ditampilkan."
-          href="/mobil"
-          action="Kembali ke Katalog"
-        />
-      </div>
-    );
+export function SellerPublicPage({
+  penjual,
+  mobil,
+  ulasan,
+  ringkasan,
+}: {
+  penjual: ApiProfilPenjualPublik["penjual"];
+  mobil: ApiProfilPenjualPublik["mobil"];
+  ulasan: ApiUlasan[];
+  ringkasan: ApiRingkasanUlasan["ringkasan"] | null;
+}) {
+  const listed: Car[] = mobil.map((item) => ({
+    id: item.id,
+    slug: item.slug,
+    brand: item.merk.nama,
+    model: item.model,
+    year: item.tahun,
+    image: item.foto[0]?.url,
+    transmission: item.transmisi === "MATIC" ? "Matic" : "Manual",
+    price: item.harga,
+    mileage: item.kilometer,
+    city: item.kota,
+    sellerId: penjual.id,
+    seller: penjual.namaToko,
+    description: "",
+  }));
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <PageTitle
-        title={profile.name}
-        description={`Profil penjual contoh di ${profile.city}.`}
+        title={penjual.namaToko}
+        description={`Penjual terverifikasi di ${penjual.kota}.`}
       />
       <div className="grid gap-5 lg:grid-cols-[0.75fr_1.25fr]">
         <Card className="h-fit">
@@ -997,12 +1024,18 @@ export function SellerPublicPage({ id }: { id: string }) {
           </h2>
           <p className="mt-3 flex items-center gap-2 text-sm text-brand-400">
             <MapPin size={16} aria-hidden="true" />
-            {profile.city}
+            {penjual.kota}
           </p>
           <p className="mt-2 flex items-center gap-2 text-sm text-brand-400">
             <Phone size={16} aria-hidden="true" />
-            {profile.phone}
+            {penjual.nomorTelepon}
           </p>
+          {ringkasan && ringkasan.jumlah > 0 ? (
+            <p className="mt-3 text-sm font-semibold text-brand-600">
+              Rating {ringkasan.rataRata.toFixed(1)} dari {ringkasan.jumlah}{" "}
+              ulasan
+            </p>
+          ) : null}
         </Card>
         <section>
           <h2 className="mb-4 text-xl font-bold text-brand-600">Mobil aktif</h2>
@@ -1019,11 +1052,42 @@ export function SellerPublicPage({ id }: { id: string }) {
             />
           )}
           <div className="mt-7">
-            <h2 className="mb-4 text-xl font-bold text-brand-600">Ulasan</h2>
-            <EmptyState
-              title="Belum ada ulasan."
-              description="Ulasan tampil setelah pembeli menyelesaikan transaksi yang memenuhi syarat."
-            />
+            <h2 className="mb-4 text-xl font-bold text-brand-600">
+              Ulasan{ringkasan ? ` (${ringkasan.jumlah})` : ""}
+            </h2>
+            {ulasan.length ? (
+              <div className="grid gap-3">
+                {ulasan.map((item) => (
+                  <Card key={item.id} className="!p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-semibold text-brand-600">
+                        {item.namaPembeli}
+                      </p>
+                      <Badge tone="blue">Rating {item.rating}/5</Badge>
+                    </div>
+                    <p className="mt-1 text-xs text-brand-400">
+                      <Link
+                        href={carHref(item.mobil.slug)}
+                        className="hover:text-accent-600"
+                      >
+                        {item.mobil.merk} {item.mobil.model} {item.mobil.tahun}
+                      </Link>{" "}
+                      · {formatTanggal(item.createdAt)}
+                    </p>
+                    {item.komentar ? (
+                      <p className="mt-2 text-sm text-brand-600">
+                        {item.komentar}
+                      </p>
+                    ) : null}
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                title="Belum ada ulasan."
+                description="Ulasan tampil setelah pembeli menyelesaikan transaksi yang memenuhi syarat."
+              />
+            )}
           </div>
         </section>
       </div>
@@ -1261,14 +1325,64 @@ export function InstallmentSimulatorPage() {
   );
 }
 
-export function CarDetailPage({ car }: { car?: Car }) {
+export function CarDetailPage({
+  car,
+  compareSlug,
+}: {
+  car?: Car;
+  compareSlug?: string;
+}) {
   const router = useRouter();
   const { account } = useAuth();
   const [photo, setPhoto] = useState(0);
   const [notice, setNotice] = useState("");
+  const [noticeTone, setNoticeTone] = useState<"info" | "error">("info");
+  const [inWishlist, setInWishlist] = useState(false);
+  const [wishlistBusy, setWishlistBusy] = useState(false);
+  const [chatBusy, setChatBusy] = useState(false);
   const [offer, setOffer] = useState("");
+  const [offerBusy, setOfferBusy] = useState(false);
+  const [offerNotice, setOfferNotice] = useState<{
+    tone: "info" | "error";
+    text: string;
+  } | null>(null);
+  const [driveName, setDriveName] = useState("");
   const [testDate, setTestDate] = useState("");
+  const [testTime, setTestTime] = useState("10:00");
   const [phone, setPhone] = useState("");
+  const [driveNote, setDriveNote] = useState("");
+  const [driveBusy, setDriveBusy] = useState(false);
+  const [driveNotice, setDriveNotice] = useState<{
+    tone: "info" | "error";
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (account?.name && !driveName) {
+      setDriveName(account.name);
+    }
+  }, [account?.name, driveName]);
+
+  useEffect(() => {
+    if (!car?.id || account?.role !== "BUYER") {
+      setInWishlist(false);
+      return;
+    }
+    let active = true;
+    apiFetch<{ wishlist: ApiWishlistItem[] }>("/api/wishlist")
+      .then((data) => {
+        if (!active) return;
+        const found = (data.wishlist ?? []).some(
+          (item) => item.mobilId === car.id,
+        );
+        setInWishlist(found);
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, [car?.id, account?.role]);
+
   if (!car)
     return (
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -1284,23 +1398,206 @@ export function CarDetailPage({ car }: { car?: Car }) {
         </Link>
       </div>
     );
-  function requireLogin() {
-    if (account) {
-      setNotice(
-        `Halo ${account.name}, fitur pembeli masih berupa demo di Fase 1.`,
+
+  const photos = car.photos?.length
+    ? car.photos
+    : car.image
+      ? [{ id: "main", url: car.image }]
+      : [];
+  const activePhoto = photos[photo] ?? photos[0];
+
+  function ensureBuyerRole(actionLabel: string): boolean {
+    if (!account) {
+      setNoticeTone("info");
+      setNotice(`Masuk dengan Google untuk ${actionLabel}.`);
+      return false;
+    }
+    if (account.role !== "BUYER") {
+      setNoticeTone("error");
+      setNotice(`Fitur ${actionLabel} hanya tersedia untuk akun Pembeli.`);
+      return false;
+    }
+    return true;
+  }
+
+  async function startChat() {
+    if (!car || !ensureBuyerRole("menghubungi penjual")) return;
+    setChatBusy(true);
+    setNotice("");
+    try {
+      const data = await apiFetch<{ percakapan: { id: string } }>(
+        "/api/percakapan",
+        {
+          method: "POST",
+          body: JSON.stringify({ mobilId: car.id }),
+        },
       );
+      router.push(`/chat/${encodeURIComponent(data.percakapan.id)}`);
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error
+          ? caught.message
+          : "Gagal memulai percakapan.",
+      );
+      setChatBusy(false);
+    }
+  }
+
+  async function toggleWishlist() {
+    if (!car || !ensureBuyerRole("menyimpan ke wishlist")) return;
+    setWishlistBusy(true);
+    setNotice("");
+    try {
+      if (inWishlist) {
+        await apiFetch(`/api/wishlist/${encodeURIComponent(car.id)}`, {
+          method: "DELETE",
+        });
+        setInWishlist(false);
+        setNoticeTone("info");
+        setNotice("Mobil dihapus dari wishlist.");
+      } else {
+        await apiFetch("/api/wishlist", {
+          method: "POST",
+          body: JSON.stringify({ mobilId: car.id }),
+        });
+        setInWishlist(true);
+        setNoticeTone("info");
+        setNotice("Mobil ditambahkan ke wishlist.");
+      }
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error
+          ? caught.message
+          : "Gagal memperbarui wishlist.",
+      );
+    } finally {
+      setWishlistBusy(false);
+    }
+  }
+
+  async function submitOffer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!car) return;
+    if (!account) {
+      setOfferNotice({
+        tone: "info",
+        text: "Masuk dengan Google untuk mengajukan penawaran.",
+      });
       return;
     }
-    setNotice("Masuk dengan Google untuk menggunakan fitur pembeli.");
+    if (account.role !== "BUYER") {
+      setOfferNotice({
+        tone: "error",
+        text: "Hanya akun Pembeli yang dapat mengajukan penawaran.",
+      });
+      return;
+    }
+    const nominal = Number(offer);
+    if (!Number.isInteger(nominal) || nominal <= 0) {
+      setOfferNotice({
+        tone: "error",
+        text: "Masukkan nominal penawaran dalam angka bulat lebih dari 0.",
+      });
+      return;
+    }
+
+    setOfferBusy(true);
+    setOfferNotice(null);
+    try {
+      await apiFetch("/api/penawaran", {
+        method: "POST",
+        body: JSON.stringify({ mobilId: car.id, nominal }),
+      });
+      setOffer("");
+      setOfferNotice({
+        tone: "info",
+        text: "Penawaran berhasil dikirim ke penjual. Pantau statusnya di Aktivitas.",
+      });
+    } catch (caught) {
+      setOfferNotice({
+        tone: "error",
+        text:
+          caught instanceof Error
+            ? caught.message
+            : "Gagal mengirim penawaran.",
+      });
+    } finally {
+      setOfferBusy(false);
+    }
   }
-  function submitOffer(event: FormEvent<HTMLFormElement>) {
+
+  async function submitDrive(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    requireLogin();
+    if (!car) return;
+    if (!account) {
+      setDriveNotice({
+        tone: "info",
+        text: "Masuk dengan Google untuk memesan test drive.",
+      });
+      return;
+    }
+    if (account.role !== "BUYER") {
+      setDriveNotice({
+        tone: "error",
+        text: "Hanya akun Pembeli yang dapat memesan test drive.",
+      });
+      return;
+    }
+    const cleanedPhone = phone.replace(/\D/g, "");
+    if (!driveName.trim()) {
+      setDriveNotice({ tone: "error", text: "Nama wajib diisi." });
+      return;
+    }
+    if (!/^\d{10,15}$/.test(cleanedPhone)) {
+      setDriveNotice({
+        tone: "error",
+        text: "Nomor telepon harus 10 sampai 15 digit angka.",
+      });
+      return;
+    }
+    if (!testDate || !testTime) {
+      setDriveNotice({
+        tone: "error",
+        text: "Pilih tanggal dan jam test drive.",
+      });
+      return;
+    }
+
+    setDriveBusy(true);
+    setDriveNotice(null);
+    try {
+      await apiFetch("/api/test-drive", {
+        method: "POST",
+        body: JSON.stringify({
+          mobilId: car.id,
+          nama: driveName.trim(),
+          nomorTelepon: cleanedPhone,
+          tanggal: testDate,
+          jam: testTime,
+          catatan: driveNote.trim() || undefined,
+        }),
+      });
+      setTestDate("");
+      setDriveNote("");
+      setDriveNotice({
+        tone: "info",
+        text: "Permintaan test drive berhasil dikirim ke penjual.",
+      });
+    } catch (caught) {
+      setDriveNotice({
+        tone: "error",
+        text:
+          caught instanceof Error
+            ? caught.message
+            : "Gagal mengirim permintaan test drive.",
+      });
+    } finally {
+      setDriveBusy(false);
+    }
   }
-  function submitDrive(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    requireLogin();
-  }
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-5 flex flex-wrap items-center gap-2 text-sm text-brand-400">
@@ -1320,36 +1617,40 @@ export function CarDetailPage({ car }: { car?: Car }) {
           <div className="overflow-hidden rounded-2xl border border-silver bg-white">
             <CarArtwork
               name={`${car.brand} ${car.model} ${car.year}`}
-              src={car.image}
+              src={activePhoto?.url}
               objectPosition={car.imagePosition}
-              alt={`${car.brand} ${car.model} ${car.year}, foto 1 tampak depan`}
+              alt={`${car.brand} ${car.model} ${car.year}, foto ${photo + 1}`}
               className="aspect-[16/10]"
             />
           </div>
-          {car.image ? (
-            <p className="mt-3 text-sm text-brand-400">Foto 1 dari 1</p>
-          ) : (
+          {photos.length > 1 ? (
             <div className="mt-3 flex items-center justify-between gap-3">
               <Button
                 variant="secondary"
                 aria-label="Foto sebelumnya"
-                onClick={() => setPhoto((photo + 2) % 3)}
+                onClick={() =>
+                  setPhoto((photo - 1 + photos.length) % photos.length)
+                }
               >
                 <ChevronLeft size={18} />
                 <span className="sr-only">Foto sebelumnya</span>
               </Button>
               <p aria-live="polite" className="text-sm text-brand-400">
-                Foto {photo + 1} dari 3, pratinjau
+                Foto {photo + 1} dari {photos.length}
               </p>
               <Button
                 variant="secondary"
                 aria-label="Foto berikutnya"
-                onClick={() => setPhoto((photo + 1) % 3)}
+                onClick={() => setPhoto((photo + 1) % photos.length)}
               >
                 <ChevronRight size={18} />
                 <span className="sr-only">Foto berikutnya</span>
               </Button>
             </div>
+          ) : (
+            <p className="mt-3 text-sm text-brand-400">
+              {photos.length === 1 ? "Foto 1 dari 1" : "Belum ada foto"}
+            </p>
           )}
         </section>
         <section>
@@ -1367,15 +1668,22 @@ export function CarDetailPage({ car }: { car?: Car }) {
           <p className="mt-5 text-3xl font-bold text-brand-900">
             {formatRupiah(car.price)}
           </p>
-          <p className="mt-4 text-brand-400">{car.description}</p>
+          <p className="mt-4 whitespace-pre-line text-brand-400">
+            {car.description}
+          </p>
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
             <div>
-              <Button className="w-full" onClick={requireLogin}>
+              <Button
+                className="w-full"
+                loading={chatBusy}
+                disabled={chatBusy}
+                onClick={() => void startChat()}
+              >
                 Hubungi Penjual
               </Button>
               <p className="mt-1 text-xs text-brand-400">
                 {account
-                  ? "Chat demo tersedia setelah backend terhubung."
+                  ? "Mulai percakapan langsung dengan penjual."
                   : "Masuk untuk memulai chat."}
               </p>
             </div>
@@ -1383,13 +1691,17 @@ export function CarDetailPage({ car }: { car?: Car }) {
               <Button
                 className="w-full"
                 variant="secondary"
-                onClick={requireLogin}
+                loading={wishlistBusy}
+                disabled={wishlistBusy}
+                onClick={() => void toggleWishlist()}
               >
-                Tambah ke Wishlist
+                {inWishlist ? "Hapus dari Wishlist" : "Tambah ke Wishlist"}
               </Button>
               <p className="mt-1 text-xs text-brand-400">
                 {account
-                  ? "Wishlist demo tersedia setelah backend terhubung."
+                  ? inWishlist
+                    ? "Tersimpan di wishlist Anda."
+                    : "Simpan mobil ini ke wishlist Anda."
                   : "Masuk untuk menyimpan mobil."}
               </p>
             </div>
@@ -1405,7 +1717,11 @@ export function CarDetailPage({ car }: { car?: Car }) {
           {notice ? (
             <p
               role="status"
-              className="mt-4 rounded-lg bg-accent-50 p-3 text-sm text-accent-800"
+              className={`mt-4 rounded-lg p-3 text-sm ${
+                noticeTone === "error"
+                  ? "bg-amber-50 text-amber-800"
+                  : "bg-accent-50 text-accent-800"
+              }`}
             >
               {notice}
             </p>
@@ -1420,29 +1736,35 @@ export function CarDetailPage({ car }: { car?: Car }) {
           <p className="mt-1 text-sm text-brand-400">
             Diisi oleh penjual, bukan pemeriksaan AUTONEX.
           </p>
-          <dl className="mt-5 grid gap-4 sm:grid-cols-2">
-            {[
-              ["Kondisi mesin", car.inspection.engine],
-              ["Kondisi bodi dan cat", car.inspection.body],
-              ["Kondisi interior", car.inspection.interior],
-              ["Kondisi kaki-kaki", car.inspection.suspension],
-              [
-                "Riwayat kecelakaan",
-                car.inspection.accident
-                  ? "Pernah kecelakaan"
-                  : "Tidak pernah, sesuai isian penjual",
-              ],
-              ["Tanggal inspeksi", car.inspection.date],
-              ["Nomor sertifikat", car.inspection.certificate],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-xs font-semibold text-brand-400">
-                  {label}
-                </dt>
-                <dd className="mt-1 text-sm text-brand-600">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          {car.inspection ? (
+            <dl className="mt-5 grid gap-4 sm:grid-cols-2">
+              {[
+                ["Kondisi mesin", car.inspection.engine],
+                ["Kondisi bodi dan cat", car.inspection.body],
+                ["Kondisi interior", car.inspection.interior],
+                ["Kondisi kaki-kaki", car.inspection.suspension],
+                [
+                  "Riwayat kecelakaan",
+                  car.inspection.accident
+                    ? "Pernah kecelakaan"
+                    : "Tidak pernah, sesuai isian penjual",
+                ],
+                ["Tanggal inspeksi", formatTanggal(car.inspection.date)],
+                ["Nomor sertifikat", car.inspection.certificate],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-xs font-semibold text-brand-400">
+                    {label}
+                  </dt>
+                  <dd className="mt-1 text-sm text-brand-600">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="mt-5 text-sm text-brand-400">
+              Penjual belum menambahkan laporan inspeksi untuk mobil ini.
+            </p>
+          )}
         </Card>
         <Card>
           <h2 className="text-2xl font-bold text-brand-600">
@@ -1461,10 +1783,10 @@ export function CarDetailPage({ car }: { car?: Car }) {
           <h2 className="text-xl font-bold text-brand-600">Ajukan Penawaran</h2>
           <p className="mt-1 text-xs text-brand-400">
             {account
-              ? "Penawaran demo, belum dikirim ke penjual."
+              ? "Tawar harga mobil langsung ke penjual."
               : "Masuk untuk mengajukan penawaran."}
           </p>
-          <form className="mt-4 grid gap-4" onSubmit={submitOffer}>
+          <form className="mt-4 grid gap-4" onSubmit={(e) => void submitOffer(e)}>
             <Input
               label="Nominal penawaran"
               type="number"
@@ -1474,38 +1796,94 @@ export function CarDetailPage({ car }: { car?: Car }) {
               onChange={(event) => setOffer(event.target.value)}
               placeholder="Masukkan nominal rupiah"
             />
-            <Button type="submit">Ajukan Penawaran</Button>
+            <Button type="submit" loading={offerBusy} disabled={offerBusy}>
+              Ajukan Penawaran
+            </Button>
           </form>
+          {offerNotice ? (
+            <p
+              role="status"
+              className={`mt-3 rounded-lg p-3 text-sm ${
+                offerNotice.tone === "error"
+                  ? "bg-amber-50 text-amber-800"
+                  : "bg-accent-50 text-accent-800"
+              }`}
+            >
+              {offerNotice.text}
+            </p>
+          ) : null}
         </Card>
         <Card>
           <h2 className="text-xl font-bold text-brand-600">Pesan Test Drive</h2>
           <p className="mt-1 text-xs text-brand-400">
             {account
-              ? "Permintaan test drive demo, belum dikirim."
+              ? "Jadwalkan kunjungan dan test drive bersama penjual."
               : "Masuk untuk meminta test drive."}
           </p>
-          <form className="mt-4 grid gap-4" onSubmit={submitDrive}>
+          <form className="mt-4 grid gap-4" onSubmit={(e) => void submitDrive(e)}>
             <Input
-              label="Tanggal"
-              type="date"
-              value={testDate}
-              onChange={(event) => setTestDate(event.target.value)}
+              label="Nama lengkap"
+              value={driveName}
+              onChange={(event) => setDriveName(event.target.value)}
+              placeholder="Nama Anda"
+              maxLength={100}
             />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label="Tanggal"
+                type="date"
+                value={testDate}
+                onChange={(event) => setTestDate(event.target.value)}
+              />
+              <Input
+                label="Jam (08:00 - 17:00)"
+                type="time"
+                min="08:00"
+                max="17:00"
+                value={testTime}
+                onChange={(event) => setTestTime(event.target.value)}
+              />
+            </div>
             <Input
               label="Nomor telepon"
               type="tel"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
-              placeholder="08XX-XXXX-XXXX"
-              hint="10 sampai 15 digit"
+              placeholder="081234567890"
+              hint="10 sampai 15 digit angka"
             />
-            <Button type="submit">Pesan Test Drive</Button>
+            <Input
+              label="Catatan (opsional)"
+              value={driveNote}
+              onChange={(event) => setDriveNote(event.target.value)}
+              placeholder="Contoh: Ingin cek kondisi AC dan kaki-kaki"
+              maxLength={500}
+            />
+            <Button type="submit" loading={driveBusy} disabled={driveBusy}>
+              Pesan Test Drive
+            </Button>
           </form>
+          {driveNotice ? (
+            <p
+              role="status"
+              className={`mt-3 rounded-lg p-3 text-sm ${
+                driveNotice.tone === "error"
+                  ? "bg-amber-50 text-amber-800"
+                  : "bg-accent-50 text-accent-800"
+              }`}
+            >
+              {driveNotice.text}
+            </p>
+          ) : null}
         </Card>
       </div>
       <div className="mt-6 flex flex-wrap gap-3">
         <Link
-          href={`/bandingkan?a=${car.slug}&b=${cars.find((item) => item.slug !== car.slug)?.slug}`}
+          href={
+            compareSlug
+              ? `/bandingkan?a=${encodeURIComponent(car.slug)}&b=${encodeURIComponent(compareSlug)}`
+              : `/bandingkan?a=${encodeURIComponent(car.slug)}`
+          }
           className="inline-flex min-h-11 items-center rounded-lg border border-brand-600 px-4 text-sm font-semibold text-brand-600 hover:bg-brand-50"
         >
           Bandingkan dengan mobil lain
@@ -1552,7 +1930,6 @@ const googleClientId = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "").trim();
 
 export function LoginPage() {
   const router = useRouter();
-  const { signIn } = useAuth();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [identifier, setIdentifier] = useState("");
@@ -1676,29 +2053,11 @@ export function LoginPage() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isRegister) {
-      setNotice(
-        "Pendaftaran akan aktif setelah layanan akun AUTONEX terhubung.",
-      );
-      return;
-    }
-
-    const account = demoAccounts.find(
-      (item) =>
-        item.email.toLowerCase() === identifier.trim().toLowerCase() &&
-        item.password === password,
+    setNotice(
+      isRegister
+        ? "Pendaftaran memakai akun Google. Tekan tombol Google di bawah untuk membuat akun baru."
+        : "AUTONEX memakai login Google. Tekan tombol Google di bawah untuk masuk.",
     );
-    if (!account) {
-      setNotice("Email atau kata sandi tidak cocok dengan akun demo.");
-      return;
-    }
-
-    signIn({
-      name: account.name,
-      email: account.email,
-      role: account.role,
-    });
-    router.push(account.redirect);
   }
 
   return (
@@ -1970,6 +2329,7 @@ export function VerifyPage() {
 
       signIn(
         {
+          id: data.user.id,
           name: data.user.nama,
           email: data.user.email,
           role: data.user.role,

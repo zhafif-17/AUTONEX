@@ -1,101 +1,89 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { defaultBanners, type Banner } from "@/lib/banners";
-import type { DemoRole } from "@/lib/demo-accounts";
+import { apiFetch } from "@/lib/api";
+import type { ApiBanner } from "@/lib/api-types";
 
-export const BANNERS_STORAGE_KEY = "autonex-demo-banners";
+export type BannerInput = {
+  gambar: string;
+  alt: string;
+  tautan?: string | null;
+  urutan?: number;
+  aktif?: boolean;
+};
 
-function isBanner(value: unknown): value is Banner {
-  if (!value || typeof value !== "object") return false;
-  const item = value as Partial<Banner>;
-  return (
-    typeof item.id === "string" &&
-    item.id.length > 0 &&
-    typeof item.image === "string" &&
-    item.image.length > 0 &&
-    typeof item.alt === "string" &&
-    (item.href === undefined || typeof item.href === "string")
+function sortBanners(list: ApiBanner[]): ApiBanner[] {
+  return [...list].sort(
+    (left, right) =>
+      left.urutan - right.urutan || left.id.localeCompare(right.id),
   );
 }
-
-function readStoredBanners(): Banner[] | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(BANNERS_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed) || !parsed.every(isBanner)) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-function persistBanners(banners: Banner[]): boolean {
-  try {
-    window.localStorage.setItem(BANNERS_STORAGE_KEY, JSON.stringify(banners));
-    return true;
-  } catch {
-    // Storage can be full or unavailable in private mode.
-    return false;
-  }
-}
-
-export type BannerMutationResult = "ok" | "forbidden" | "storage";
 
 export function useBanners() {
-  const [banners, setBanners] = useState<Banner[]>(defaultBanners);
-  const [ready, setReady] = useState(false);
+  const [banners, setBanners] = useState<ApiBanner[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    const stored = readStoredBanners();
-    if (stored) {
-      setBanners(stored);
-    } else {
-      persistBanners(defaultBanners);
+  const reload = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await apiFetch<{ banner: ApiBanner[] }>("/api/admin/banner");
+      setBanners(sortBanners(data.banner ?? []));
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Gagal memuat daftar banner.",
+      );
+    } finally {
+      setLoading(false);
     }
-    setReady(true);
   }, []);
 
-  const createBanner = useCallback(
-    (banner: Banner, actorRole: DemoRole | undefined): BannerMutationResult => {
-      if (actorRole !== "ADMIN") return "forbidden";
-      if (banners.some((item) => item.id === banner.id)) return "ok";
-      const next = [...banners, banner];
-      if (!persistBanners(next)) return "storage";
-      setBanners(next);
-      return "ok";
-    },
-    [banners],
-  );
+  useEffect(() => {
+    void reload();
+  }, [reload]);
 
-  const deleteBanner = useCallback(
-    (id: string, actorRole: DemoRole | undefined): BannerMutationResult => {
-      if (actorRole !== "ADMIN") return "forbidden";
-      const next = banners.filter((item) => item.id !== id);
-      if (!persistBanners(next)) return "storage";
-      setBanners(next);
-      return "ok";
-    },
-    [banners],
-  );
+  const createBanner = useCallback(async (input: BannerInput) => {
+    const data = await apiFetch<{ banner: ApiBanner }>("/api/admin/banner", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+    setBanners((current) => sortBanners([...current, data.banner]));
+    return data.banner;
+  }, []);
 
-  const restoreDefaultBanners = useCallback(
-    (actorRole: DemoRole | undefined) => {
-      if (actorRole !== "ADMIN") return false;
-      if (!persistBanners(defaultBanners)) return false;
-      setBanners(defaultBanners);
-      return true;
+  const updateBanner = useCallback(
+    async (id: string, input: Partial<BannerInput>) => {
+      const data = await apiFetch<{ banner: ApiBanner }>(
+        `/api/admin/banner/${encodeURIComponent(id)}`,
+        { method: "PATCH", body: JSON.stringify(input) },
+      );
+      setBanners((current) =>
+        sortBanners(
+          current.map((item) => (item.id === id ? data.banner : item)),
+        ),
+      );
+      return data.banner;
     },
     [],
   );
 
+  const deleteBanner = useCallback(async (id: string) => {
+    await apiFetch(`/api/admin/banner/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    setBanners((current) => current.filter((item) => item.id !== id));
+  }, []);
+
   return {
     banners,
-    ready,
+    loading,
+    error,
+    reload,
     createBanner,
+    updateBanner,
     deleteBanner,
-    restoreDefaultBanners,
   };
 }
