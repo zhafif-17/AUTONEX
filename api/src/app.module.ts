@@ -2,15 +2,19 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { AdminModule } from "./admin/admin.module";
 import { AuthModule } from "./auth/auth.module";
+import { ChatModule } from "./chat/chat.module";
 import { validasiEnv } from "./config/env.validation";
 import { KatalogModule } from "./katalog/katalog.module";
 import { MailModule } from "./mail/mail.module";
 import { PenawaranModule } from "./penawaran/penawaran.module";
+import { CalonPembeliModule } from "./penjual/calon-pembeli/calon-pembeli.module";
 import { PenjualMobilModule } from "./penjual/mobil/penjual-mobil.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { PenjualPublikModule } from "./profil/penjual-publik.module";
 import { ProfilModule } from "./profil/profil.module";
+import { SeoModule } from "./seo/seo.module";
 import { TestDriveModule } from "./test-drive/test-drive.module";
+import { UlasanModule } from "./ulasan/ulasan.module";
 import { WishlistModule } from "./wishlist/wishlist.module";
 
 @Module({
@@ -30,6 +34,10 @@ import { WishlistModule } from "./wishlist/wishlist.module";
     WishlistModule,
     PenawaranModule,
     TestDriveModule,
+    ChatModule,
+    UlasanModule,
+    CalonPembeliModule,
+    SeoModule,
     // Rute publik `/penjual/:id` diimpor paling akhir agar tidak menangkap
     // rute statis `/penjual/mobil` dan `/penjual/penawaran`.
     PenjualPublikModule,

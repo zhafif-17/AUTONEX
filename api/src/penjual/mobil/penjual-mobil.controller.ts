@@ -61,6 +61,12 @@ export class PenjualMobilController {
     return { mobil: await this.mobil.detail(aktorDari(req), id) };
   }
 
+  /** GET /api/penjual/mobil/:id/statistik */
+  @Get(":id/statistik")
+  async statistik(@Param("id") id: string, @Req() req: Request) {
+    return { statistik: await this.mobil.statistik(aktorDari(req), id) };
+  }
+
   /** POST /api/penjual/mobil */
   @Post()
   async buat(@Body() dto: BuatMobilDto, @Req() req: Request) {

@@ -209,6 +209,45 @@ Penjual tidak dapat menawar iklannya sendiri. Menerima satu penawaran tidak otom
 
 Validasi mengikuti PRD Bab 6 bagian L: `nama` wajib maksimal 100 karakter, `nomorTelepon` 10-15 digit angka, `tanggal` format `YYYY-MM-DD` minimal hari esok, `jam` format `HH:MM` antara `08:00` sampai `17:00`, dan `catatan` opsional maksimal 500 karakter tanpa karakter `<` atau `>`. Satu pembeli dapat mengirim lebih dari satu permintaan untuk mobil yang sama. `POST` wajib membawa header `X-CSRF-Token`.
 
+### Chat Realtime (`/api/percakapan`, Socket.io `/chat`)
+
+| Endpoint / Event           | Peran             | Fungsi                                                             |
+| -------------------------- | ----------------- | ------------------------------------------------------------------ |
+| `POST /api/percakapan`     | `BUYER`           | Membuat atau mengambil percakapan unik `(mobilId, pembeliId)`.     |
+| `GET /api/percakapan`      | `BUYER`, `SELLER` | Daftar percakapan milik akun, urut dari pesan terbaru.             |
+| `GET /api/percakapan/:id`  | `BUYER`, `SELLER` | Detail percakapan beserta riwayat pesan (khusus anggota).          |
+| `WS /chat` (`gabung`)      | `BUYER`, `SELLER` | Bergabung ke room percakapan setelah memeriksa keanggotaan.        |
+| `WS /chat` (`pesan:kirim`) | `BUYER`, `SELLER` | Validasi 1-1000 karakter, simpan ke `Pesan`, siarkan `pesan:baru`. |
+
+Koneksi WebSocket `/chat` menggunakan cookie `autonex_session` dan hanya menerima origin dari `CORS_ORIGIN`. `POST /api/percakapan` wajib membawa header `X-CSRF-Token`.
+
+### Ulasan (`/api/ulasan`)
+
+| Endpoint                             | Peran   | Fungsi                                                          |
+| ------------------------------------ | ------- | --------------------------------------------------------------- |
+| `POST /api/ulasan`                   | `BUYER` | Menyimpan ulasan untuk penawaran yang memenuhi syarat.          |
+| `GET /api/ulasan/penjual/:penjualId` | Publik  | Daftar ulasan dan ringkasan rating penjual untuk profil publik. |
+
+Ulasan hanya dapat dibuat bila penawaran milik pembeli tersebut berstatus `DITERIMA` dan iklannya sudah `TERJUAL`. Satu penawaran hanya boleh diulas sekali (`409 Penawaran ini sudah diulas.`). `rating` bilangan bulat 1-5, `komentar` opsional maksimal 500 karakter tanpa tag HTML. `POST` wajib membawa header `X-CSRF-Token`.
+
+### Statistik Iklan & Calon Pembeli (`/api/penjual/mobil/:id/statistik`, `/api/penjual/calon-pembeli`)
+
+| Endpoint                               | Peran    | Fungsi                                                           |
+| -------------------------------------- | -------- | ---------------------------------------------------------------- |
+| `GET /api/penjual/mobil/:id/statistik` | `SELLER` | Jumlah dilihat, wishlist, penawaran, percakapan, dan test drive. |
+| `GET /api/penjual/calon-pembeli`       | `SELLER` | Daftar pembeli yang chat, menawar, atau meminta test drive.      |
+
+Statistik hanya untuk iklan milik penjual (`404` untuk iklan penjual lain). `jumlahDilihat` bertambah saat detail iklan dibuka pengguna selain pemilik. `GET /api/penjual/calon-pembeli` menggabungkan pembeli unik dari `Percakapan`, `Penawaran`, dan `PermintaanTestDrive` pada iklan milik penjual, lengkap dengan daftar iklan, sumber aktivitas, kontak, penawaran, jadwal test drive, serta `ringkasan`. Filter opsional `?mobilId=` membatasi ke satu iklan milik penjual.
+
+### SEO (`/api/sitemap`, `/api/mobil/:slug/metadata`)
+
+| Endpoint                        | Peran  | Fungsi                                                                |
+| ------------------------------- | ------ | --------------------------------------------------------------------- |
+| `GET /api/sitemap`              | Publik | Daftar URL iklan `AKTIF` beserta `lastmod` dari `updatedAt`.          |
+| `GET /api/mobil/:slug/metadata` | Publik | Judul, deskripsi 155 karakter, foto pertama, harga, tahun, transmisi. |
+
+`GET /api/sitemap` hanya memuat iklan berstatus `AKTIF` dan di-cache satu jam (`Cache-Control: public, max-age=3600`). Basis URL diambil dari `SITE_URL`, lalu `NEXT_PUBLIC_SITE_URL`, dengan fallback `http://localhost:3000`. `GET /api/mobil/:slug/metadata` mengembalikan `404` untuk iklan `NONAKTIF`/`TERJUAL` atau slug tak dikenal, dan tidak menambah `jumlahDilihat`. Judul memakai format `[Merk] [Model] [Tahun] [Transmisi] | AUTONEX`.
+
 ### Data contoh
 
 ```bash

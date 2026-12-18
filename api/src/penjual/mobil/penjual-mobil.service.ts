@@ -200,6 +200,21 @@ export class PenjualMobilService {
     return ringkasMobil(await this.mobilMilik(aktor, id));
   }
 
+  async statistik(aktor: PenggunaSesi, id: string) {
+    const mobil = await this.mobilMilik(aktor, id);
+    return {
+      mobilId: mobil.id,
+      slug: mobil.slug,
+      judul: `${mobil.merk.nama} ${mobil.model} ${mobil.tahun}`,
+      status: mobil.status,
+      jumlahDilihat: mobil.jumlahDilihat,
+      jumlahWishlist: mobil._count.wishlist,
+      jumlahPenawaran: mobil._count.penawaran,
+      jumlahPercakapan: mobil._count.percakapan,
+      jumlahTestDrive: mobil._count.testDrive,
+    };
+  }
+
   async buat(aktor: PenggunaSesi, dto: BuatMobilDto) {
     // PRD Bab 6 bagian O: profil penjual wajib lengkap sebelum iklan pertama.
     await this.profil.wajibProfilPenjualLengkap(aktor.id);
