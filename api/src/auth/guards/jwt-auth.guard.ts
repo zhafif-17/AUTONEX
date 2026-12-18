@@ -9,11 +9,16 @@ import { Reflector } from "@nestjs/core";
 import type { Request } from "express";
 import { PrismaService } from "../../prisma/prisma.service";
 import { KUNCI_PUBLIK } from "../decorators/publik.decorator";
+import { KUNCI_PUBLIK_OPSIONAL } from "../decorators/publik-opsional.decorator";
 import { COOKIE_SESI } from "../cookie";
+import type { PenggunaSesi } from "../auth.types";
 
 /**
  * Membaca cookie sesi, memeriksa tanda tangan JWT, lalu memuat akun terbaru
  * dari database supaya status isActive dan peran selalu mengikuti data nyata.
+ *
+ * Endpoint publik tetap mencoba memuat sesi bila cookie ada, sehingga halaman
+ * publik dapat membedakan pemilik iklan dari pengunjung lain.
  */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -28,10 +33,24 @@ export class JwtAuthGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
-    if (publik) return true;
+    const publikOpsional = this.reflector.getAllAndOverride<boolean>(
+      KUNCI_PUBLIK_OPSIONAL,
+      [context.getHandler(), context.getClass()],
+    );
 
     const req = context.switchToHttp().getRequest<Request>();
     const token = req.cookies?.[COOKIE_SESI] as string | undefined;
+    const toleran = Boolean(publik || publikOpsional);
+
+    const pengguna = token
+      ? await this.penggunaDariToken(token, toleran)
+      : null;
+
+    if (pengguna) {
+      req.pengguna = pengguna;
+    }
+
+    if (publik || publikOpsional) return true;
 
     if (!token) {
       throw new UnauthorizedException(
@@ -39,17 +58,26 @@ export class JwtAuthGuard implements CanActivate {
       );
     }
 
+    if (!pengguna) {
+      throw new UnauthorizedException("Sesi berakhir. Silakan masuk lagi.");
+    }
+
+    return true;
+  }
+
+  private async penggunaDariToken(
+    token: string,
+    toleran: boolean,
+  ): Promise<PenggunaSesi | null> {
     let sub: string | undefined;
     try {
       const muatan = await this.jwt.verifyAsync<{ sub?: string }>(token);
       sub = muatan.sub;
     } catch {
-      throw new UnauthorizedException("Sesi berakhir. Silakan masuk lagi.");
+      return null;
     }
 
-    if (!sub) {
-      throw new UnauthorizedException("Sesi berakhir. Silakan masuk lagi.");
-    }
+    if (!sub) return null;
 
     const user = await this.prisma.user.findUnique({
       where: { id: sub },
@@ -62,21 +90,20 @@ export class JwtAuthGuard implements CanActivate {
       },
     });
 
-    if (!user) {
-      throw new UnauthorizedException("Sesi tidak valid. Silakan masuk lagi.");
-    }
+    if (!user) return null;
+
     if (!user.isActive) {
+      if (toleran) return null;
       throw new UnauthorizedException(
         "Akun Anda dinonaktifkan. Hubungi Admin AUTONEX.",
       );
     }
 
-    req.pengguna = {
+    return {
       id: user.id,
       email: user.email,
       nama: user.nama,
       role: user.role,
     };
-    return true;
   }
 }

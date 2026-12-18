@@ -138,6 +138,77 @@ Merk yang sudah dipakai iklan tidak dapat dihapus, hanya diubah namanya. Admin t
 
 Email akun berasal dari Google dan tidak dapat diubah lewat API. Profil penjual yang belum lengkap tidak tampil di endpoint publik (`404`), dan penjual wajib melengkapinya sebelum membuat iklan pertama. Teks berisi karakter `<` atau `>` ditolak dengan pesan `Teks mengandung karakter yang tidak diizinkan.`
 
+### Iklan Penjual (`/api/penjual/mobil`)
+
+Seluruh endpoint hanya untuk peran `SELLER` dan hanya berlaku pada iklan milik penjual yang sedang masuk. Permintaan yang mengubah data wajib membawa header `X-CSRF-Token`.
+
+| Endpoint                                     | Fungsi                                                                                     |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `GET /api/penjual/mobil`                     | Daftar iklan milik penjual beserta statistik dilihat, wishlist, penawaran, dan percakapan. |
+| `GET /api/penjual/mobil/:id`                 | Detail iklan milik penjual (foto, inspeksi, statistik).                                    |
+| `POST /api/penjual/mobil`                    | Membuat iklan baru; wajib profil penjual lengkap.                                          |
+| `PATCH /api/penjual/mobil/:id`               | Mengubah data iklan.                                                                       |
+| `PATCH /api/penjual/mobil/:id/status`        | Mengubah status `AKTIF`, `NONAKTIF`, atau `TERJUAL`.                                       |
+| `GET /api/penjual/mobil/:id/inspeksi`        | Laporan inspeksi iklan milik penjual (`null` bila belum diisi).                            |
+| `PUT /api/penjual/mobil/:id/inspeksi`        | Menyimpan atau memperbarui inspeksi (satu laporan per iklan).                              |
+| `DELETE /api/penjual/mobil/:id`              | Menghapus iklan; bila sudah ada penawaran/percakapan hanya dinonaktifkan.                  |
+| `POST /api/penjual/mobil/:id/foto`           | Mengunggah 1-8 foto (`multipart/form-data`, field `foto`, opsional `urutan`).              |
+| `PATCH /api/penjual/mobil/:id/foto/:fotoId`  | Mengatur `urutan` foto (1-8).                                                              |
+| `DELETE /api/penjual/mobil/:id/foto/:fotoId` | Menghapus foto; foto terakhir tidak dapat dihapus.                                         |
+
+Validasi iklan mengikuti PRD Bab 6 bagian Q: model maksimal 100 karakter, tahun 1990 sampai tahun berjalan, harga bilangan bulat lebih dari 0, kilometer 0 sampai 1.000.000, dan deskripsi 50 sampai 3000 karakter. Foto hanya JPG, PNG, atau WEBP maksimal 5 MB; foto ke-9 ditolak dengan pesan `Maksimal 8 foto per iklan.`
+
+Inspeksi mengikuti PRD Bab 6 bagian C: kondisi mesin, bodi dan cat, interior, serta kaki-kaki wajib diisi maksimal 500 karakter; riwayat kecelakaan wajib `Ya` atau `Tidak`; tanggal inspeksi berformat `YYYY-MM-DD`; nomor sertifikat (maksimal 100 karakter) dan catatan (maksimal 500 karakter) opsional. Satu iklan hanya memiliki satu laporan inspeksi dan hanya penjual pemilik iklan yang dapat menyimpannya.
+
+Foto disimpan di `UPLOAD_DIR` (default `api/uploads`) dengan nama acak dan disajikan pada URL `/uploads/mobil/<nama-berkas>`. Next.js meneruskan `/uploads/*` ke backend lewat rewrite, sehingga gambar tetap satu origin dengan halaman. Folder `api/uploads` diabaikan Git.
+
+### Katalog Publik (`/api/mobil`)
+
+Endpoint publik, tidak memerlukan sesi.
+
+| Endpoint               | Fungsi                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `GET /api/mobil`       | Daftar iklan `AKTIF` beserta master merk; filter `transmisi`, `tahunDari`, `tahunSampai`, `merk`. |
+| `GET /api/mobil/:slug` | Detail iklan; menambah `jumlahDilihat` bila pengunjung bukan pemilik.                             |
+
+Filter mengikuti PRD Bab 6 bagian B: `transmisi` hanya `MANUAL` atau `MATIC`; `tahunDari`/`tahunSampai` 1990 sampai tahun berjalan dengan `tahunDari` tidak boleh lebih besar dari `tahunSampai`; `merk` berupa slug dan dapat diulang (`?merk=toyota&merk=honda`) atau dipisah koma (`?merk=toyota,honda`). Hasil diurutkan dari iklan terbaru dan memuat `fotoUtama` serta penanda inspeksi. Filter yang tidak valid ditolak `400`.
+
+Detail mengembalikan `{ tersedia, status, pesan, mobil }`. Iklan `NONAKTIF` atau `TERJUAL` mengembalikan `tersedia: false` dengan `pesan: "Iklan tidak tersedia"` tanpa data penjual. Iklan `AKTIF` memuat foto, inspeksi, dan profil penjual publik (nama toko, kota, nomor telepon) tanpa email. Cookie sesi dibaca bila ada agar pemilik iklan dikenali lewat `adalahPemilik` dan kunjungan pemilik tidak menambah `jumlahDilihat`.
+
+### Wishlist (`/api/wishlist`)
+
+Khusus pengguna dengan peran `BUYER` yang sudah masuk. Permintaan `POST` dan `DELETE` wajib membawa header `X-CSRF-Token`.
+
+| Endpoint                        | Fungsi                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------- |
+| `GET /api/wishlist`             | Daftar mobil yang disimpan pembeli beserta penanda `tersedia` dan `keterangan`. |
+| `POST /api/wishlist`            | Menambah `mobilId` ke wishlist; idempoten bila sudah tersimpan (`sudahAda`).    |
+| `DELETE /api/wishlist/:mobilId` | Menghapus mobil dari wishlist milik pembeli.                                    |
+
+Satu mobil hanya dapat masuk satu kali per pembeli (`unique (userId, mobilId)`). Mobil yang berstatus `NONAKTIF` atau `TERJUAL` tidak dapat ditambahkan ke wishlist baru, tetapi jika sudah tersimpan sebelumnya tetap muncul pada `GET /api/wishlist` dengan `tersedia: false` dan `keterangan: "Tidak tersedia"` tanpa data penjual, serta tetap dapat dihapus.
+
+### Penawaran (`/api/penawaran`, `/api/penjual/penawaran`)
+
+Permintaan yang mengubah data wajib membawa header `X-CSRF-Token`.
+
+| Endpoint                           | Peran    | Fungsi                                                                 |
+| ---------------------------------- | -------- | ---------------------------------------------------------------------- |
+| `GET /api/penawaran`               | `BUYER`  | Riwayat penawaran pembeli dari yang terbaru beserta status dan ulasan. |
+| `POST /api/penawaran`              | `BUYER`  | Mengajukan penawaran harga (`nominal` bulat `> 0` dan `<= 10x harga`). |
+| `GET /api/penjual/penawaran`       | `SELLER` | Daftar penawaran masuk pada iklan milik penjual.                       |
+| `PATCH /api/penjual/penawaran/:id` | `SELLER` | Menanggapi penawaran `PENDING` menjadi `DITERIMA` atau `DITOLAK`.      |
+
+Penjual tidak dapat menawar iklannya sendiri. Menerima satu penawaran tidak otomatis menolak penawaran lain pada iklan yang sama. Penawaran yang sudah ditanggapi (`DITERIMA` atau `DITOLAK`) tidak dapat diubah kembali (`409`).
+
+### Permintaan Test Drive (`/api/test-drive`, `/api/penjual/test-drive`)
+
+| Endpoint                      | Peran    | Fungsi                                                    |
+| ----------------------------- | -------- | --------------------------------------------------------- |
+| `POST /api/test-drive`        | `BUYER`  | Mengirim permintaan jadwal test drive pada iklan `AKTIF`. |
+| `GET /api/penjual/test-drive` | `SELLER` | Daftar permintaan test drive yang masuk ke penjual.       |
+
+Validasi mengikuti PRD Bab 6 bagian L: `nama` wajib maksimal 100 karakter, `nomorTelepon` 10-15 digit angka, `tanggal` format `YYYY-MM-DD` minimal hari esok, `jam` format `HH:MM` antara `08:00` sampai `17:00`, dan `catatan` opsional maksimal 500 karakter tanpa karakter `<` atau `>`. Satu pembeli dapat mengirim lebih dari satu permintaan untuk mobil yang sama. `POST` wajib membawa header `X-CSRF-Token`.
+
 ### Data contoh
 
 ```bash

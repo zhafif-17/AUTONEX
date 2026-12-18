@@ -3,6 +3,7 @@ import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import cookieParser from "cookie-parser";
+import { resolve } from "node:path";
 import { AppModule } from "./app.module";
 import { csrfMiddleware } from "./auth/csrf.middleware";
 
@@ -13,6 +14,9 @@ async function bootstrap(): Promise<void> {
   app.setGlobalPrefix("api");
   app.use(cookieParser());
   app.use(csrfMiddleware);
+  app.useStaticAssets(resolve(process.env.UPLOAD_DIR ?? "./uploads"), {
+    prefix: "/uploads/",
+  });
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -29,7 +33,7 @@ async function bootstrap(): Promise<void> {
   app.enableCors({
     origin: corsOrigin,
     credentials: true,
-    methods: ["GET", "POST", "PATCH", "DELETE"],
+    methods: ["GET", "POST", "PATCH", "PUT", "DELETE"],
     allowedHeaders: ["Content-Type", "X-CSRF-Token"],
   });
 

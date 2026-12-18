@@ -11,3 +11,6 @@
 
 # logs
 *.log
+
+# unggahan lokal (foto iklan)
+/uploads
