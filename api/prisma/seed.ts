@@ -11,7 +11,9 @@
 import { cars, brands, sellerProfile, type Car } from "../../src/lib/data.ts";
 import { defaultBanners } from "../../src/lib/banners.ts";
 import { demoAccounts } from "../../src/lib/demo-accounts.ts";
+import { automotiveArticles } from "../../src/lib/articles.ts";
 import pkg from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
 const { PrismaClient } = pkg;
 const prisma = new PrismaClient();
@@ -279,6 +281,49 @@ async function seedMobil(byEmail: Map<string, { id: string }>) {
   return mobilIds;
 }
 
+const bulanArtikel: Record<string, number> = {
+  Jan: 0,
+  Feb: 1,
+  Mar: 2,
+  Apr: 3,
+  Mei: 4,
+  Jun: 5,
+  Jul: 6,
+  Agu: 7,
+  Sep: 8,
+  Okt: 9,
+  Nov: 10,
+  Des: 11,
+};
+
+function parseTanggalArtikel(label: string): Date {
+  const [hari, bulan, tahun] = label.split(" ");
+  const bulanIndex = bulanArtikel[bulan] ?? 0;
+  return new Date(Date.UTC(Number(tahun), bulanIndex, Number(hari)));
+}
+
+async function seedArtikel() {
+  for (const item of automotiveArticles) {
+    const data = {
+      judul: item.title,
+      ringkasan: item.excerpt,
+      kategori: item.category,
+      gambar: item.image,
+      gambarAlt: item.imageAlt,
+      cta: item.cta,
+      ctaHref: item.ctaHref,
+      readTime: item.readTime,
+      sections: item.sections as unknown as Prisma.InputJsonValue,
+      tanggal: parseTanggalArtikel(item.date),
+    };
+    await prisma.artikel.upsert({
+      where: { slug: item.slug },
+      update: data,
+      create: { slug: item.slug, ...data },
+    });
+  }
+}
+
 async function seedBanners() {
   for (let index = 0; index < defaultBanners.length; index += 1) {
     const item = defaultBanners[index];
@@ -307,19 +352,20 @@ async function main() {
   await seedMerk();
   const users = await seedUsers();
   const mobilIds = await seedMobil(users);
+  await seedArtikel();
   await seedBanners();
 
-  const [merk, user, profil, mobil, foto, inspeksi, banner] = await Promise.all(
-    [
+  const [merk, user, profil, mobil, foto, inspeksi, artikel, banner] =
+    await Promise.all([
       prisma.merk.count(),
       prisma.user.count(),
       prisma.profilPenjual.count(),
       prisma.mobil.count(),
       prisma.fotoMobil.count(),
       prisma.inspeksiMobil.count(),
+      prisma.artikel.count(),
       prisma.banner.count(),
-    ],
-  );
+    ]);
 
   console.log("Seed selesai:", {
     merk,
@@ -328,6 +374,7 @@ async function main() {
     mobil,
     fotoMobil: foto,
     inspeksiMobil: inspeksi,
+    artikel,
     banner,
     mobilIds: mobilIds.length,
   });

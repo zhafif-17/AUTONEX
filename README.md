@@ -132,8 +132,22 @@ Seluruh endpoint di bawah hanya untuk peran `ADMIN`; permintaan yang mengubah da
 | `POST /api/admin/banner`               | Menambah banner baru (URL atau data URL JPG/PNG/WEBP).                            |
 | `PATCH /api/admin/banner/:id`          | Mengubah data, urutan, atau status aktif banner.                                  |
 | `DELETE /api/admin/banner/:id`         | Menghapus banner.                                                                 |
+| `GET /api/admin/artikel`               | Semua artikel untuk halaman admin.                                                |
+| `POST /api/admin/artikel`              | Menerbitkan artikel baru (judul, kategori, ringkasan, gambar, isi bagian).        |
+| `PATCH /api/admin/artikel/:id`         | Mengubah artikel; slug dibuat otomatis dari judul.                                |
+| `DELETE /api/admin/artikel/:id`        | Menghapus artikel.                                                                |
 
-Merk yang sudah dipakai iklan tidak dapat dihapus, hanya diubah namanya. Admin tidak dapat mengubah peran atau menonaktifkan akunnya sendiri. Setiap perubahan merk, tempat rental, banner, peran, dan status akun dicatat di log server dengan email Admin yang melakukannya.
+Merk yang sudah dipakai iklan tidak dapat dihapus, hanya diubah namanya. Admin tidak dapat mengubah peran atau menonaktifkan akunnya sendiri. Setiap perubahan merk, tempat rental, banner, artikel, peran, dan status akun dicatat di log server dengan email Admin yang melakukannya.
+
+### Konten & Formulir Publik
+
+| Endpoint                 | Fungsi                                                                              |
+| ------------------------ | ----------------------------------------------------------------------------------- |
+| `GET /api/artikel`       | Daftar artikel publik, terbaru lebih dulu.                                          |
+| `GET /api/artikel/:slug` | Detail satu artikel.                                                                |
+| `POST /api/newsletter`   | Menyimpan email langganan newsletter (`email`). Idempotent per email.               |
+| `POST /api/jual-mobil`   | Menyimpan pengajuan jual mobil (merek, model, tahun, tipe, mesin, transmisi, km, telepon). |
+| `POST /api/tukar-tambah` | Menyimpan pengajuan tukar tambah beserta `mobilSlug` mobil incaran.                 |
 
 ### Profil (`/api/profil`, `/api/penjual`)
 
@@ -297,9 +311,9 @@ npm start
 - `/mobil/[slug]` — detail mobil, inspeksi, simulasi cicilan, chat, wishlist, penawaran, dan test drive.
 - `/bandingkan` — perbandingan dua mobil dari katalog.
 - `/penjual/[id]` — profil penjual publik beserta ulasan.
-- `/jual-mobil` — formulir pengantar penjualan; belum tersimpan ke backend.
-- `/tukar-tambah` — formulir tukar tambah dengan pilihan mobil dari katalog; belum tersimpan ke backend.
-- `/artikel` — artikel lokal; belum ada endpoint artikel di backend.
+- `/jual-mobil` — formulir pengantar penjualan yang tersimpan ke `POST /api/jual-mobil`.
+- `/tukar-tambah` — formulir tukar tambah dengan pilihan mobil dari katalog; tersimpan ke `POST /api/tukar-tambah`.
+- `/artikel` dan `/artikel/[slug]` — artikel dan panduan otomotif dari API.
 - `/faq`, `/tentang-kami`, `/simulasi-cicilan` — halaman informasi.
 - `/masuk`, `/verifikasi` — login Google dan verifikasi kode 6 digit.
 
@@ -325,9 +339,9 @@ Perintah tersebut memerlukan akses internet dan akan menulis ulang `public/data/
 
 ## Status integrasi
 
-Tahap 2 sudah menyambungkan halaman publik, akun, penjual, dan admin ke backend NestJS/Prisma. Katalog, detail, wishlist, chat realtime, penawaran, test drive, ulasan, iklan, statistik, calon pembeli, serta master pengguna dan merk membaca dan menulis ke database.
+Tahap 2 sudah menyambungkan halaman publik, akun, penjual, dan admin ke backend NestJS/Prisma. Katalog, detail, wishlist, chat realtime, penawaran, test drive, ulasan, iklan, statistik, calon pembeli, serta master pengguna, merk, banner, dan artikel membaca dan menulis ke database.
 
-Yang masih lokal dan belum memiliki endpoint backend: artikel, newsletter footer, formulir `/jual-mobil`, dan formulir `/tukar-tambah`. Halaman `/rental` dan master tempat rental belum dibuat di frontend meskipun endpoint admin rental tersedia di backend.
+Artikel, newsletter footer, formulir `/jual-mobil`, dan formulir `/tukar-tambah` kini memiliki endpoint dan tersimpan ke database. Pengajuan jual mobil dan tukar tambah tersimpan sebagai data masuk; belum ada halaman admin untuk meninjau pengajuan tersebut.
 
 Untuk cakupan fitur dan kriteria produk, lihat [PRD-JB-MOBIL.md](./PRD-JB-MOBIL.md).
 

@@ -451,10 +451,43 @@ function SubmissionNote({ children }: { children: ReactNode }) {
 }
 
 export function SellCarPage() {
-  const [submitted, setSubmitted] = useState(false);
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const [status, setStatus] = useState<
+    "idle" | "loading" | "success" | "error"
+  >("idle");
+  const [message, setMessage] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmitted(true);
+    const data = new FormData(event.currentTarget);
+    const payload = {
+      merek: String(data.get("sell-brand") ?? ""),
+      model: String(data.get("sell-model") ?? ""),
+      tahun: String(data.get("sell-year") ?? ""),
+      tipe: String(data.get("sell-body-type") ?? ""),
+      mesin: String(data.get("sell-engine") ?? ""),
+      transmisi: String(data.get("sell-transmission") ?? ""),
+      jarakTempuh: String(data.get("sell-mileage") ?? ""),
+      nomorTelepon: String(data.get("seller-phone") ?? ""),
+    };
+    setStatus("loading");
+    setMessage("");
+    try {
+      await apiFetch("/api/jual-mobil", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      setStatus("success");
+      setMessage(
+        "Terima kasih! Data mobil Anda sudah kami terima. Tim AUTONEX akan menghubungi Anda melalui nomor telepon yang dicantumkan.",
+      );
+    } catch (caught) {
+      setStatus("error");
+      setMessage(
+        caught instanceof Error
+          ? caught.message
+          : "Gagal mengirim data mobil. Coba lagi.",
+      );
+    }
   }
 
   return (
@@ -485,12 +518,23 @@ export function SellCarPage() {
               placeholder="10 sampai 15 digit"
               hint="Nomor ini digunakan untuk menghubungi Anda tentang pengajuan mobil."
             />
-            <Button type="submit">Kirim Data Mobil</Button>
-            {submitted ? (
-              <SubmissionNote>
-                Data tampil sebagai pratinjau lokal. AUTONEX belum mengirim
-                pengajuan atau menghitung penawaran.
-              </SubmissionNote>
+            <Button
+              type="submit"
+              loading={status === "loading"}
+              disabled={status === "loading"}
+            >
+              Kirim Data Mobil
+            </Button>
+            {status === "success" ? (
+              <SubmissionNote>{message}</SubmissionNote>
+            ) : null}
+            {status === "error" ? (
+              <p
+                role="alert"
+                className="rounded-lg bg-amber-50 p-4 text-sm text-amber-800"
+              >
+                {message}
+              </p>
             ) : null}
           </form>
         </Card>
@@ -532,11 +576,47 @@ export function SellCarPage() {
 
 export function TradeInPage({ cars }: { cars: Car[] }) {
   const [selectedSlug, setSelectedSlug] = useState(cars[0]?.slug ?? "");
-  const [submitted, setSubmitted] = useState(false);
+  const [status, setStatus] = useState<
+    "idle" | "loading" | "success" | "error"
+  >("idle");
+  const [message, setMessage] = useState("");
   const target = cars.find((car) => car.slug === selectedSlug);
-  function submit(event: FormEvent<HTMLFormElement>) {
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmitted(true);
+    if (!target) return;
+    const data = new FormData(event.currentTarget);
+    const payload = {
+      merek: String(data.get("trade-in-brand") ?? ""),
+      model: String(data.get("trade-in-model") ?? ""),
+      tahun: String(data.get("trade-in-year") ?? ""),
+      tipe: String(data.get("trade-in-body-type") ?? ""),
+      mesin: String(data.get("trade-in-engine") ?? ""),
+      transmisi: String(data.get("trade-in-transmission") ?? ""),
+      jarakTempuh: String(data.get("trade-in-mileage") ?? ""),
+      nama: String(data.get("trade-in-name") ?? ""),
+      nomorTelepon: String(data.get("trade-in-phone") ?? ""),
+      mobilSlug: selectedSlug,
+    };
+    setStatus("loading");
+    setMessage("");
+    try {
+      await apiFetch("/api/tukar-tambah", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      setStatus("success");
+      setMessage(
+        "Terima kasih! Pengajuan tukar tambah Anda sudah kami terima. Penjual akan meninjau permintaan dan menghubungi Anda.",
+      );
+    } catch (caught) {
+      setStatus("error");
+      setMessage(
+        caught instanceof Error
+          ? caught.message
+          : "Gagal mengirim pengajuan tukar tambah. Coba lagi.",
+      );
+    }
   }
 
   return (
@@ -570,7 +650,7 @@ export function TradeInPage({ cars }: { cars: Car[] }) {
                 value={selectedSlug}
                 onChange={(event) => {
                   setSelectedSlug(event.target.value);
-                  setSubmitted(false);
+                  setStatus("idle");
                 }}
                 required
               >
@@ -637,14 +717,23 @@ export function TradeInPage({ cars }: { cars: Car[] }) {
               />
             </div>
           </Card>
-          <Button type="submit" disabled={!target}>
+          <Button
+            type="submit"
+            disabled={!target || status === "loading"}
+            loading={status === "loading"}
+          >
             Ajukan Tukar Tambah
           </Button>
-          {submitted ? (
-            <SubmissionNote>
-              Ringkasan tukar tambah tersedia di pratinjau ini. Permintaan belum
-              dikirim ke penjual dan nilai mobil lama belum dihitung.
-            </SubmissionNote>
+          {status === "success" ? (
+            <SubmissionNote>{message}</SubmissionNote>
+          ) : null}
+          {status === "error" ? (
+            <p
+              role="alert"
+              className="rounded-lg bg-amber-50 p-4 text-sm text-amber-800"
+            >
+              {message}
+            </p>
           ) : null}
         </form>
         <aside className="grid content-start gap-4">
@@ -681,8 +770,8 @@ export function TradeInPage({ cars }: { cars: Car[] }) {
           </Card>
           <Card className="bg-brand-50 shadow-none">
             <p className="text-sm text-brand-600">
-              Nilai mobil lama dan selisih pembayaran belum dihitung pada
-              pratinjau ini.
+              Nilai mobil lama dan selisih pembayaran akan dibahas penjual
+              setelah pengajuan tukar tambah diterima.
             </p>
           </Card>
         </aside>

@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
 import { ArticleDetailRoute } from "@/components/article-pages";
-import { automotiveArticles } from "@/lib/articles";
-
-export function generateStaticParams() {
-  return automotiveArticles.map((article) => ({ slug: article.slug }));
-}
+import { mapArtikelToArticle, type ApiArtikel } from "@/lib/api-types";
+import { serverGet } from "@/lib/server-api";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/artikel/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const article = automotiveArticles.find((item) => item.slug === slug);
+  const data = await serverGet<{ artikel: ApiArtikel[] }>("/api/artikel");
+  const article = (data?.artikel ?? []).find((item) => item.slug === slug);
   if (!article) {
     return {
       title: "Artikel & Panduan Otomotif",
@@ -19,21 +17,23 @@ export async function generateMetadata({
     };
   }
   return {
-    title: article.title,
-    description: article.excerpt,
+    title: article.judul,
+    description: article.ringkasan,
     openGraph: {
-      title: article.title,
-      description: article.excerpt,
+      title: article.judul,
+      description: article.ringkasan,
       url: `/artikel/${article.slug}`,
       type: "article",
-      images: [{ url: article.image, alt: article.imageAlt }],
+      images: [{ url: article.gambar, alt: article.gambarAlt }],
     },
   };
 }
 
 export default async function Page({ params }: PageProps<"/artikel/[slug]">) {
   const { slug } = await params;
-  const article = automotiveArticles.find((item) => item.slug === slug);
+  const data = await serverGet<{ artikel: ApiArtikel[] }>("/api/artikel");
+  const articles = (data?.artikel ?? []).map(mapArtikelToArticle);
+  const article = articles.find((item) => item.slug === slug);
   const structuredData = article
     ? {
         "@context": "https://schema.org",
@@ -53,7 +53,7 @@ export default async function Page({ params }: PageProps<"/artikel/[slug]">) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
       ) : null}
-      <ArticleDetailRoute slug={slug} initialArticle={article} />
+      <ArticleDetailRoute article={article} articles={articles} />
     </>
   );
 }

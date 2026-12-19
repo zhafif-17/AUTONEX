@@ -2,11 +2,14 @@ import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { AdminModule } from "./admin/admin.module";
+import { ArtikelModule } from "./artikel/artikel.module";
 import { AuthModule } from "./auth/auth.module";
 import { ChatModule } from "./chat/chat.module";
 import { validasiEnv } from "./config/env.validation";
 import { KatalogModule } from "./katalog/katalog.module";
 import { MailModule } from "./mail/mail.module";
+import { NewsletterModule } from "./newsletter/newsletter.module";
+import { PengajuanModule } from "./pengajuan/pengajuan.module";
 import { PenawaranModule } from "./penawaran/penawaran.module";
 import { CalonPembeliModule } from "./penjual/calon-pembeli/calon-pembeli.module";
 import { PenjualMobilModule } from "./penjual/mobil/penjual-mobil.module";
@@ -48,6 +51,9 @@ import { WishlistModule } from "./wishlist/wishlist.module";
     MailModule,
     AuthModule,
     AdminModule,
+    ArtikelModule,
+    NewsletterModule,
+    PengajuanModule,
     KatalogModule,
     ProfilModule,
     PenjualMobilModule,

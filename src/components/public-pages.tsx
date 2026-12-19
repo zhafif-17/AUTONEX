@@ -33,7 +33,7 @@ import {
   formatRupiah,
   type Car,
 } from "@/lib/data";
-import { articleHref } from "@/lib/articles";
+import { articleHref, type Article } from "@/lib/articles";
 import { apiFetch, VERIFIKASI_META_KEY, type VerifikasiMeta } from "@/lib/api";
 import {
   formatTanggal,
@@ -44,7 +44,6 @@ import {
 } from "@/lib/api-types";
 import type { Banner } from "@/lib/banners";
 import { type DemoRole } from "@/lib/demo-accounts";
-import { useArticles } from "@/components/use-articles";
 import { roleHomePath, useAuth } from "@/components/auth-provider";
 import { BannerCarousel } from "@/components/banner-carousel";
 import {
@@ -174,12 +173,13 @@ const howItWorks = [
 export function HomePage({
   banners,
   cars,
+  articles,
 }: {
   banners: Banner[];
   cars: Car[];
+  articles: Article[];
 }) {
   const [activeGuide, setActiveGuide] = useState(howItWorks[0].id);
-  const { articles } = useArticles();
   const homeArticles = articles.slice(0, 3);
 
   return (

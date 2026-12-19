@@ -12,11 +12,9 @@ import {
 } from "lucide-react";
 import {
   articleHref,
-  automotiveArticles,
   categoriesForArticles,
   type Article,
 } from "@/lib/articles";
-import { useArticles } from "@/components/use-articles";
 import { PageTitle } from "@/components/ui";
 
 function ArticleMeta({ article }: { article: Article }) {
@@ -71,9 +69,8 @@ function ArticleCard({ article }: { article: Article }) {
   );
 }
 
-export function ArticlesPage() {
+export function ArticlesPage({ articles }: { articles: Article[] }) {
   const [category, setCategory] = useState("Semua");
-  const { articles } = useArticles();
   const categories = useMemo(() => categoriesForArticles(articles), [articles]);
   const filtered = useMemo(
     () =>
@@ -195,10 +192,10 @@ export function ArticlesPage() {
 
 export function ArticleDetailPage({
   article,
-  articles = automotiveArticles,
+  articles,
 }: {
   article: Article;
-  articles?: Article[];
+  articles: Article[];
 }) {
   const related = articles
     .filter((item) => item.slug !== article.slug)
@@ -331,34 +328,13 @@ export function ArticleDetailPage({
 }
 
 export function ArticleDetailRoute({
-  slug,
-  initialArticle,
+  article,
+  articles,
 }: {
-  slug: string;
-  initialArticle?: Article;
+  article?: Article;
+  articles: Article[];
 }) {
-  const { articles, ready } = useArticles();
-  const article = articles.find((item) => item.slug === slug);
-
   if (!article) {
-    if (!ready && initialArticle) {
-      return (
-        <ArticleDetailPage
-          article={initialArticle}
-          articles={automotiveArticles}
-        />
-      );
-    }
-    if (!ready) {
-      return (
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-          <div className="h-5 w-40 animate-pulse rounded bg-brand-100" />
-          <div className="mt-4 h-10 w-3/4 animate-pulse rounded bg-brand-100" />
-          <div className="mt-3 h-5 w-2/3 animate-pulse rounded bg-brand-100" />
-          <div className="mt-6 aspect-[16/9] w-full animate-pulse rounded-2xl bg-brand-100" />
-        </div>
-      );
-    }
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 lg:px-8">
         <h1 className="text-2xl font-bold text-brand-600 sm:text-3xl">

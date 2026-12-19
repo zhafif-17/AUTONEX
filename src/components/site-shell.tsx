@@ -66,6 +66,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const [footerBrands, setFooterBrands] = useState(footerBrandFallback);
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterStatus, setNewsletterStatus] = useState("");
+  const [newsletterBusy, setNewsletterBusy] = useState(false);
   const sellerWorkspace =
     pathname.startsWith("/penjual/iklan") ||
     pathname === "/penjual/calon-pembeli" ||
@@ -147,25 +148,30 @@ export function SiteShell({ children }: { children: ReactNode }) {
       (href === "/chat" && pathname.startsWith("/chat/"))
     );
   }
-  function submitNewsletter(event: FormEvent<HTMLFormElement>) {
+  async function submitNewsletter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const email = newsletterEmail.trim();
-    if (!email) return;
+    if (!email || newsletterBusy) return;
+    setNewsletterBusy(true);
+    setNewsletterStatus("");
     try {
-      const stored = window.localStorage.getItem("autonex-demo-newsletter");
-      const list = stored ? (JSON.parse(stored) as string[]) : [];
-      if (!list.includes(email)) list.push(email);
-      window.localStorage.setItem(
-        "autonex-demo-newsletter",
-        JSON.stringify(list),
+      await apiFetch("/api/newsletter", {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      });
+      setNewsletterStatus(
+        `Terima kasih! ${email} berhasil terdaftar untuk menerima newsletter AUTONEX.`,
       );
-    } catch {
-      // Abaikan kegagalan penyimpanan lokal pada mode demo.
+      setNewsletterEmail("");
+    } catch (caught) {
+      setNewsletterStatus(
+        caught instanceof Error
+          ? caught.message
+          : "Gagal mendaftarkan email. Coba lagi.",
+      );
+    } finally {
+      setNewsletterBusy(false);
     }
-    setNewsletterStatus(
-      "Terima kasih! Email kamu tersimpan di perangkat ini. Newsletter aktif saat layanan diluncurkan.",
-    );
-    setNewsletterEmail("");
   }
   function logout() {
     signOut();
@@ -473,9 +479,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   />
                   <button
                     type="submit"
-                    className="min-h-12 shrink-0 rounded-r-lg bg-accent-500 px-6 text-sm font-semibold text-white transition-colors hover:bg-accent-600"
+                    disabled={newsletterBusy}
+                    className="min-h-12 shrink-0 rounded-r-lg bg-accent-500 px-6 text-sm font-semibold text-white transition-colors hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Kirim
+                    {newsletterBusy ? "Mengirim..." : "Kirim"}
                   </button>
                 </form>
                 {newsletterStatus ? (

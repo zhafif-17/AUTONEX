@@ -1,5 +1,6 @@
 import type { Banner } from "@/lib/banners";
 import type { Car, CarInspection } from "@/lib/data";
+import type { Article } from "@/lib/articles";
 
 export type ApiPeran = "BUYER" | "SELLER" | "ADMIN";
 export type ApiTransmisi = "MANUAL" | "MATIC";
@@ -105,6 +106,26 @@ export type ApiAdminMerk = {
   nama: string;
   slug: string;
   jumlahMobil: number;
+};
+
+export type ApiArtikelSection = {
+  heading: string;
+  paragraphs: string[];
+};
+
+export type ApiArtikel = {
+  id: string;
+  slug: string;
+  judul: string;
+  ringkasan: string;
+  kategori: string;
+  gambar: string;
+  gambarAlt: string;
+  cta: string;
+  ctaHref: string;
+  readTime: string;
+  sections: ApiArtikelSection[];
+  tanggal: string;
 };
 
 export type ApiSellerMobil = {
@@ -441,6 +462,37 @@ export function mapBanner(banner: ApiBanner): Banner {
     image: banner.gambar,
     alt: banner.alt,
     href: banner.tautan ?? undefined,
+  };
+}
+
+export function formatTanggalArtikel(value: string): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+export function mapArtikelToArticle(item: ApiArtikel): Article {
+  return {
+    slug: item.slug,
+    title: item.judul,
+    excerpt: item.ringkasan,
+    category: item.kategori,
+    date: formatTanggalArtikel(item.tanggal),
+    readTime: item.readTime,
+    image: item.gambar,
+    imageAlt: item.gambarAlt,
+    cta: item.cta,
+    ctaHref: item.ctaHref,
+    sections: item.sections.map((section) => ({
+      heading: section.heading,
+      paragraphs: section.paragraphs,
+    })),
   };
 }
 

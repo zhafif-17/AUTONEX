@@ -43,13 +43,13 @@ export const faqCategories: FaqCategory[] = [
       {
         question: "Apakah ada biaya memasang iklan?",
         answer: [
-          "Tidak ada biaya yang ditagih pada pratinjau ini. AUTONEX juga tidak memproses pembayaran dari pembeli.",
+          "Tidak ada biaya yang ditagih untuk memasang iklan. AUTONEX juga tidak memproses pembayaran dari pembeli.",
         ],
       },
       {
         question: "Dokumen apa yang perlu disiapkan?",
         answer: [
-          "AUTONEX tidak meminta unggahan dokumen pada pratinjau ini. Siapkan dokumen berikut untuk ditunjukkan saat pembeli memeriksa mobil:",
+          "AUTONEX tidak meminta unggahan dokumen saat ini. Siapkan dokumen berikut untuk ditunjukkan saat pembeli memeriksa mobil:",
         ],
         steps: [
           "BPKB kendaraan.",
@@ -274,7 +274,7 @@ export const faqCategories: FaqCategory[] = [
       {
         question: "Bagaimana melaporkan iklan atau pengguna yang mencurigakan?",
         answer: [
-          "Pratinjau ini belum menyediakan kanal pelaporan khusus. Hentikan komunikasi jika penjual meminta transfer di luar kesepakatan atau menolak menunjukkan dokumen.",
+          "Saat ini belum ada kanal pelaporan khusus di dalam aplikasi. Hentikan komunikasi jika penjual meminta transfer di luar kesepakatan atau menolak menunjukkan dokumen.",
           "Jangan mengirim uang, kode verifikasi, atau data rekening kepada pihak yang tidak dapat Anda verifikasi.",
         ],
       },

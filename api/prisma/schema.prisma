@@ -247,3 +247,61 @@ model Banner {
 
   @@index([aktif, urutan])
 }
+
+model Artikel {
+  id        String   @id @default(cuid())
+  slug      String   @unique @db.VarChar(160)
+  judul     String   @db.VarChar(160)
+  ringkasan String   @db.VarChar(300)
+  kategori  String   @db.VarChar(60)
+  gambar    String   @db.MediumText
+  gambarAlt String   @db.VarChar(160)
+  cta       String   @db.VarChar(60)
+  ctaHref   String   @db.VarChar(160)
+  readTime  String   @db.VarChar(40)
+  sections  Json
+  tanggal   DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tanggal])
+}
+
+model Newsletter {
+  id        String   @id @default(cuid())
+  email     String   @unique @db.VarChar(191)
+  createdAt DateTime @default(now())
+}
+
+model PengajuanJualMobil {
+  id           String   @id @default(cuid())
+  merek        String   @db.VarChar(80)
+  model        String   @db.VarChar(120)
+  tahun        String   @db.VarChar(10)
+  tipe         String   @db.VarChar(120)
+  mesin        String   @db.VarChar(120)
+  transmisi    String   @db.VarChar(60)
+  jarakTempuh  String   @db.VarChar(40)
+  nomorTelepon String   @db.VarChar(20)
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model PengajuanTukarTambah {
+  id           String   @id @default(cuid())
+  merek        String   @db.VarChar(80)
+  model        String   @db.VarChar(120)
+  tahun        String   @db.VarChar(10)
+  tipe         String   @db.VarChar(120)
+  mesin        String   @db.VarChar(120)
+  transmisi    String   @db.VarChar(60)
+  jarakTempuh  String   @db.VarChar(40)
+  nama         String   @db.VarChar(100)
+  nomorTelepon String   @db.VarChar(20)
+  mobilSlug    String   @db.VarChar(160)
+  createdAt    DateTime @default(now())
+
+  @@index([mobilSlug])
+  @@index([createdAt])
+}

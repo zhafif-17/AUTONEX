@@ -1,12 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent, type TextareaHTMLAttributes } from "react";
-import { CalendarDays, Clock, Plus, Trash2 } from "lucide-react";
-import { articleHref, articleImageOptions, type Article } from "@/lib/articles";
-import type { DemoRole } from "@/lib/demo-accounts";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type FormEvent,
+  type TextareaHTMLAttributes,
+} from "react";
+import { CalendarDays, Clock, Pencil, Plus, Trash2, X } from "lucide-react";
+import { articleHref, articleImageOptions } from "@/lib/articles";
+import { apiFetch } from "@/lib/api";
+import { mapArtikelToArticle, type ApiArtikel } from "@/lib/api-types";
 import { useAuth } from "@/components/auth-provider";
-import { useArticles } from "@/components/use-articles";
 import {
   Badge,
   Button,
@@ -46,47 +52,11 @@ const emptyForm = (): ArticleForm => ({
   sections: [emptySection()],
 });
 
-function slugify(value: string) {
-  const slug = value
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
-  return slug || "artikel-baru";
-}
-
-function uniqueSlug(base: string, articles: Article[]) {
-  let slug = base;
-  let counter = 2;
-  while (articles.some((article) => article.slug === slug)) {
-    slug = `${base}-${counter}`;
-    counter += 1;
-  }
-  return slug;
-}
-
-function todayLabel() {
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(new Date());
-}
-
 function splitParagraphs(value: string) {
   return value
     .split(/\n\s*\n/)
     .map((paragraph) => paragraph.trim())
     .filter(Boolean);
-}
-
-function readTimeFor(sections: SectionDraft[]) {
-  const words = sections
-    .flatMap((section) => section.paragraphs.split(/\s+/))
-    .filter(Boolean).length;
-  return `${Math.max(2, Math.ceil(words / 200))} menit baca`;
 }
 
 function TextArea({
@@ -191,13 +161,37 @@ export function ArticlesAdminPage() {
     );
   }
 
-  return <AdminArticlesContent role={account.role} />;
+  return <AdminArticlesContent />;
 }
 
-function AdminArticlesContent({ role }: { role: DemoRole }) {
-  const { articles, createArticle, deleteArticle } = useArticles();
+function AdminArticlesContent() {
+  const [items, setItems] = useState<ApiArtikel[]>([]);
   const [form, setForm] = useState<ArticleForm>(emptyForm);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [noticeTone, setNoticeTone] = useState<"info" | "error">("info");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await apiFetch<{ artikel: ApiArtikel[] }>("/api/artikel");
+      setItems(data.artikel ?? []);
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught.message : "Gagal memuat artikel.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   function setValue<K extends keyof ArticleForm>(
     key: K,
@@ -229,7 +223,33 @@ function AdminArticlesContent({ role }: { role: DemoRole }) {
     }));
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function resetForm() {
+    setForm(emptyForm());
+    setEditingId(null);
+  }
+
+  function startEdit(item: ApiArtikel) {
+    setEditingId(item.id);
+    setForm({
+      title: item.judul,
+      category: item.kategori,
+      excerpt: item.ringkasan,
+      image: item.gambar,
+      imageAlt: item.gambarAlt,
+      cta: item.cta,
+      ctaHref: item.ctaHref,
+      sections: item.sections.map((section) => ({
+        heading: section.heading,
+        paragraphs: section.paragraphs.join("\n\n"),
+      })),
+    });
+    setNotice("");
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const title = form.title.trim();
     const category = form.category.trim();
@@ -242,6 +262,7 @@ function AdminArticlesContent({ role }: { role: DemoRole }) {
       .filter((section) => section.heading || section.paragraphs.length);
 
     if (!title || !category || !excerpt || !sections.length) {
+      setNoticeTone("error");
       setNotice(
         "Lengkapi judul, kategori, ringkasan, dan minimal satu bagian.",
       );
@@ -252,39 +273,73 @@ function AdminArticlesContent({ role }: { role: DemoRole }) {
         (section) => !section.heading || section.paragraphs.length === 0,
       )
     ) {
+      setNoticeTone("error");
       setNotice("Setiap bagian wajib punya subjudul dan isi paragraf.");
       return;
     }
 
-    const article: Article = {
-      slug: uniqueSlug(slugify(title), articles),
-      title,
-      excerpt,
-      category,
-      date: todayLabel(),
-      readTime: readTimeFor(form.sections),
-      image: form.image,
-      imageAlt: form.imageAlt.trim() || title,
+    const payload = {
+      judul: title,
+      ringkasan: excerpt,
+      kategori: category,
+      gambar: form.image,
+      gambarAlt: form.imageAlt.trim() || title,
       cta: form.cta.trim() || "Lihat katalog",
       ctaHref: form.ctaHref.trim() || "/mobil",
       sections,
     };
 
-    if (!createArticle(article, role)) {
-      setNotice("Artikel hanya dapat ditambahkan oleh akun Admin.");
-      return;
+    setBusy(true);
+    setNotice("");
+    try {
+      if (editingId) {
+        const data = await apiFetch<{ artikel: ApiArtikel }>(
+          `/api/admin/artikel/${editingId}`,
+          { method: "PATCH", body: JSON.stringify(payload) },
+        );
+        setItems((list) =>
+          list.map((item) => (item.id === editingId ? data.artikel : item)),
+        );
+        setNoticeTone("info");
+        setNotice(`Artikel "${data.artikel.judul}" diperbarui.`);
+      } else {
+        const data = await apiFetch<{ artikel: ApiArtikel }>(
+          "/api/admin/artikel",
+          { method: "POST", body: JSON.stringify(payload) },
+        );
+        setItems((list) => [data.artikel, ...list]);
+        setNoticeTone("info");
+        setNotice(`Artikel "${data.artikel.judul}" berhasil diterbitkan.`);
+      }
+      resetForm();
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error ? caught.message : "Gagal menyimpan artikel.",
+      );
+    } finally {
+      setBusy(false);
     }
-    setForm(emptyForm());
-    setNotice(`Artikel "${article.title}" berhasil diterbitkan.`);
   }
 
-  function remove(article: Article) {
-    if (!window.confirm(`Hapus artikel "${article.title}"?`)) return;
-    if (!deleteArticle(article.slug, role)) {
-      setNotice("Artikel hanya dapat dihapus oleh akun Admin.");
-      return;
+  async function remove(item: ApiArtikel) {
+    if (!window.confirm(`Hapus artikel "${item.judul}"?`)) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      await apiFetch(`/api/admin/artikel/${item.id}`, { method: "DELETE" });
+      setItems((list) => list.filter((row) => row.id !== item.id));
+      if (editingId === item.id) resetForm();
+      setNoticeTone("info");
+      setNotice(`Artikel "${item.judul}" dihapus.`);
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error ? caught.message : "Gagal menghapus artikel.",
+      );
+    } finally {
+      setBusy(false);
     }
-    setNotice(`Artikel "${article.title}" dihapus.`);
   }
 
   return (
@@ -297,9 +352,22 @@ function AdminArticlesContent({ role }: { role: DemoRole }) {
       <Card className="mb-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-brand-600">
-            Tulis artikel baru
+            {editingId ? "Ubah artikel" : "Tulis artikel baru"}
           </h2>
-          <Badge tone="blue">Khusus Admin</Badge>
+          <div className="flex items-center gap-2">
+            <Badge tone="blue">Khusus Admin</Badge>
+            {editingId ? (
+              <Button
+                type="button"
+                variant="quiet"
+                onClick={resetForm}
+                disabled={busy}
+              >
+                <X size={16} aria-hidden="true" />
+                Batal ubah
+              </Button>
+            ) : null}
+          </div>
         </div>
         <form className="mt-4 grid gap-4" onSubmit={submit}>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -308,7 +376,7 @@ function AdminArticlesContent({ role }: { role: DemoRole }) {
               value={form.title}
               onChange={(event) => setValue("title", event.target.value)}
               minLength={8}
-              maxLength={140}
+              maxLength={160}
               placeholder="Contoh: Tips merawat mesin mobil"
               required
             />
@@ -318,12 +386,12 @@ function AdminArticlesContent({ role }: { role: DemoRole }) {
               onChange={(event) => setValue("category", event.target.value)}
               list="article-category-options"
               minLength={3}
-              maxLength={40}
+              maxLength={60}
               placeholder="Contoh: Perawatan"
               required
             />
             <datalist id="article-category-options">
-              {[...new Set(articles.map((article) => article.category))].map(
+              {[...new Set(items.map((article) => article.kategori))].map(
                 (category) => (
                   <option key={category} value={category} />
                 ),
@@ -344,20 +412,20 @@ function AdminArticlesContent({ role }: { role: DemoRole }) {
               label="Alt text gambar"
               value={form.imageAlt}
               onChange={(event) => setValue("imageAlt", event.target.value)}
-              maxLength={120}
+              maxLength={160}
               placeholder="Kosongkan untuk memakai judul"
             />
             <Input
               label="Teks tombol ajakan"
               value={form.cta}
               onChange={(event) => setValue("cta", event.target.value)}
-              maxLength={40}
+              maxLength={60}
             />
             <Input
               label="Tujuan tombol"
               value={form.ctaHref}
               onChange={(event) => setValue("ctaHref", event.target.value)}
-              maxLength={120}
+              maxLength={160}
               placeholder="/mobil"
             />
           </div>
@@ -368,7 +436,7 @@ function AdminArticlesContent({ role }: { role: DemoRole }) {
             onChange={(event) => setValue("excerpt", event.target.value)}
             rows={3}
             minLength={20}
-            maxLength={240}
+            maxLength={300}
             placeholder="Satu atau dua kalimat yang membuat pembaca ingin membuka artikel."
             required
           />
@@ -390,7 +458,7 @@ function AdminArticlesContent({ role }: { role: DemoRole }) {
                     onChange={(event) =>
                       setSection(index, { heading: event.target.value })
                     }
-                    maxLength={120}
+                    maxLength={140}
                     required
                   />
                   <TextArea
@@ -409,6 +477,7 @@ function AdminArticlesContent({ role }: { role: DemoRole }) {
                       variant="quiet"
                       className="justify-self-start"
                       onClick={() => removeSection(index)}
+                      disabled={busy}
                     >
                       <Trash2 size={16} aria-hidden="true" />
                       Hapus bagian
@@ -422,14 +491,15 @@ function AdminArticlesContent({ role }: { role: DemoRole }) {
               variant="secondary"
               className="justify-self-start"
               onClick={addSection}
+              disabled={busy}
             >
               <Plus size={16} aria-hidden="true" />
               Tambah bagian
             </Button>
           </div>
 
-          <Button type="submit" className="justify-self-start">
-            Terbitkan artikel
+          <Button type="submit" className="justify-self-start" loading={busy} disabled={busy}>
+            {editingId ? "Simpan perubahan" : "Terbitkan artikel"}
           </Button>
         </form>
       </Card>
@@ -437,7 +507,11 @@ function AdminArticlesContent({ role }: { role: DemoRole }) {
       {notice ? (
         <p
           role="status"
-          className="mb-4 rounded-lg bg-accent-50 p-3 text-sm text-accent-800"
+          className={`mb-4 rounded-lg p-3 text-sm ${
+            noticeTone === "error"
+              ? "bg-amber-50 text-amber-800"
+              : "bg-accent-50 text-accent-800"
+          }`}
         >
           {notice}
         </p>
@@ -445,7 +519,7 @@ function AdminArticlesContent({ role }: { role: DemoRole }) {
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-bold text-brand-600">
-          Artikel terbit ({articles.length})
+          Artikel terbit ({items.length})
         </h2>
         <Link
           href="/artikel"
@@ -455,49 +529,78 @@ function AdminArticlesContent({ role }: { role: DemoRole }) {
         </Link>
       </div>
 
-      {articles.length ? (
+      {loading ? (
+        <Card>
+          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
+          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
+        </Card>
+      ) : error ? (
+        <Card>
+          <p className="text-sm text-amber-800">{error}</p>
+          <Button
+            variant="secondary"
+            className="mt-3"
+            onClick={() => void load()}
+          >
+            Muat ulang
+          </Button>
+        </Card>
+      ) : items.length ? (
         <div className="grid gap-3">
-          {articles.map((article) => (
-            <Card key={article.slug} className="!p-4">
-              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone="blue">{article.category}</Badge>
-                    <span className="inline-flex items-center gap-1 text-xs text-brand-400">
-                      <CalendarDays size={14} aria-hidden="true" />
-                      {article.date}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-xs text-brand-400">
-                      <Clock size={14} aria-hidden="true" />
-                      {article.readTime}
-                    </span>
+          {items.map((item) => {
+            const article = mapArtikelToArticle(item);
+            return (
+              <Card key={item.id} className="!p-4">
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone="blue">{article.category}</Badge>
+                      <span className="inline-flex items-center gap-1 text-xs text-brand-400">
+                        <CalendarDays size={14} aria-hidden="true" />
+                        {article.date}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-xs text-brand-400">
+                        <Clock size={14} aria-hidden="true" />
+                        {article.readTime}
+                      </span>
+                    </div>
+                    <h3 className="mt-2 font-semibold text-brand-600">
+                      {article.title}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-sm text-brand-400">
+                      {article.excerpt}
+                    </p>
                   </div>
-                  <h3 className="mt-2 font-semibold text-brand-600">
-                    {article.title}
-                  </h3>
-                  <p className="mt-1 line-clamp-2 text-sm text-brand-400">
-                    {article.excerpt}
-                  </p>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    <Link
+                      href={articleHref(article.slug)}
+                      className="inline-flex min-h-11 items-center justify-center rounded-lg border border-brand-600 bg-white px-4 text-sm font-semibold text-brand-600 hover:bg-brand-50"
+                    >
+                      Lihat
+                    </Link>
+                    <Button
+                      variant="secondary"
+                      onClick={() => startEdit(item)}
+                      disabled={busy}
+                      aria-label={`Ubah artikel ${article.title}`}
+                    >
+                      <Pencil size={16} aria-hidden="true" />
+                      Ubah
+                    </Button>
+                    <Button
+                      variant="danger"
+                      onClick={() => void remove(item)}
+                      disabled={busy}
+                      aria-label={`Hapus artikel ${article.title}`}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                      Hapus
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex shrink-0 flex-wrap gap-2">
-                  <Link
-                    href={articleHref(article.slug)}
-                    className="inline-flex min-h-11 items-center justify-center rounded-lg border border-brand-600 bg-white px-4 text-sm font-semibold text-brand-600 hover:bg-brand-50"
-                  >
-                    Lihat
-                  </Link>
-                  <Button
-                    variant="danger"
-                    onClick={() => remove(article)}
-                    aria-label={`Hapus artikel ${article.title}`}
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                    Hapus
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </div>
       ) : (
         <EmptyState

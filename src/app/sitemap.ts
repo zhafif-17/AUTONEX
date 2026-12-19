@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { automotiveArticles } from "@/lib/articles";
+import type { ApiArtikel } from "@/lib/api-types";
 import { serverGet } from "@/lib/server-api";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +23,10 @@ const siteUrl = (
   .replace(/\/+$/, "");
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const apiSitemap = await serverGet<ApiSitemap>("/api/sitemap", 3600);
+  const [apiSitemap, artikelData] = await Promise.all([
+    serverGet<ApiSitemap>("/api/sitemap", 3600),
+    serverGet<{ artikel: ApiArtikel[] }>("/api/artikel", 3600),
+  ]);
   const base = apiSitemap?.situs?.replace(/\/+$/, "") || siteUrl;
   const mobilUrls: MetadataRoute.Sitemap = (apiSitemap?.url ?? []).map(
     (item) => ({
@@ -43,7 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/faq`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/tentang-kami`, changeFrequency: "monthly", priority: 0.5 },
     ...mobilUrls,
-    ...automotiveArticles.map((article) => ({
+    ...(artikelData?.artikel ?? []).map((article) => ({
       url: `${base}/artikel/${article.slug}`,
       changeFrequency: "monthly" as const,
       priority: 0.6,

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { HomePage } from "@/components/public-pages";
 import {
+  mapArtikelToArticle,
   mapBanner,
   mapRingkasToCar,
+  type ApiArtikel,
   type ApiBanner,
   type ApiKatalog,
 } from "@/lib/api-types";
@@ -15,15 +17,17 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const [bannerData, katalog] = await Promise.all([
+  const [bannerData, katalog, artikelData] = await Promise.all([
     serverGet<{ banner: ApiBanner[] }>("/api/banner"),
     serverGet<ApiKatalog>("/api/mobil"),
+    serverGet<{ artikel: ApiArtikel[] }>("/api/artikel"),
   ]);
 
   return (
     <HomePage
       banners={(bannerData?.banner ?? []).map(mapBanner)}
       cars={(katalog?.mobil ?? []).slice(0, 3).map(mapRingkasToCar)}
+      articles={(artikelData?.artikel ?? []).map(mapArtikelToArticle).slice(0, 3)}
     />
   );
 }
