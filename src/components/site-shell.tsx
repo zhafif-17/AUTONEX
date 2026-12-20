@@ -387,11 +387,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
         isActive={isLinkActive}
         onLogout={logout}
       />
-      <div className="bg-brand-50">
-        <p className="mx-auto max-w-7xl px-4 py-1.5 text-xs text-brand-400 sm:px-6 lg:px-8">
-          Harga, ketersediaan, dan laporan inspeksi mengikuti data penjual.
-        </p>
-      </div>
       {area === "public" ? (
         <main className="w-full min-w-0 flex-1">{children}</main>
       ) : (
