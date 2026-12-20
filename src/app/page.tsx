@@ -26,7 +26,7 @@ export default async function Page() {
   return (
     <HomePage
       banners={(bannerData?.banner ?? []).map(mapBanner)}
-      cars={(katalog?.mobil ?? []).slice(0, 3).map(mapRingkasToCar)}
+      cars={(katalog?.mobil ?? []).slice(0, 9).map(mapRingkasToCar)}
       articles={(artikelData?.artikel ?? []).map(mapArtikelToArticle).slice(0, 3)}
     />
   );
