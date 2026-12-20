@@ -4,6 +4,13 @@ export const COOKIE_SESI = "autonex_session";
 export const COOKIE_VERIFIKASI = "autonex_verifikasi";
 export const COOKIE_CSRF = "csrf";
 
+/** Penanda tahap token agar token verifikasi tidak pernah lolos sebagai sesi. */
+export const TAHAP_SESI = "sesi";
+export const TAHAP_VERIFIKASI = "verifikasi";
+
+/** Penerbit token internal, ikut diperiksa saat verifikasi tanda tangan. */
+export const PEMBIT_TOKEN = "autonex-api";
+
 /** Sesi login berlaku 7 hari. */
 export const SESI_BERLAKU_MS = 7 * 24 * 60 * 60 * 1000;
 

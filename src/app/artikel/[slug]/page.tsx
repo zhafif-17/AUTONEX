@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ArticleDetailRoute } from "@/components/article-pages";
 import { mapArtikelToArticle, type ApiArtikel } from "@/lib/api-types";
 import { serverGet } from "@/lib/server-api";
+import { toJsonLd } from "@/lib/json-ld";
 
 export async function generateMetadata({
   params,
@@ -50,7 +51,7 @@ export default async function Page({ params }: PageProps<"/artikel/[slug]">) {
       {structuredData ? (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+          dangerouslySetInnerHTML={{ __html: toJsonLd(structuredData) }}
         />
       ) : null}
       <ArticleDetailRoute article={article} articles={articles} />

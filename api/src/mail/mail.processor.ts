@@ -11,6 +11,14 @@ import {
 
 const PENGIRIM_BAWAAN = "AUTONEX <no-reply@autonex.test>";
 
+/** Menyamarkan alamat email agar log tidak memuat data pribadi penuh. */
+function samarkanEmail(email: string): string {
+  const [nama, domain] = email.split("@");
+  if (!domain) return "***";
+  const awal = nama.slice(0, 2);
+  return `${awal}${"*".repeat(Math.max(1, nama.length - 2))}@${domain}`;
+}
+
 function isiEmail(kode: string, berlakuMenit: number): string {
   return [
     "Kode verifikasi AUTONEX Anda:",
@@ -55,6 +63,10 @@ export class MailProcessor extends WorkerHost {
       host,
       port,
       secure: port === 465,
+      // Port 587 wajib upgrade ke TLS; jangan biarkan kredensial SMTP terkirim
+      // tanpa enkripsi bila server tidak menawarkan STARTTLS.
+      requireTLS: port !== 465,
+      tls: { minVersion: "TLSv1.2" },
       auth: user ? { user, pass } : undefined,
     });
     return this.transporter;
@@ -77,10 +89,12 @@ export class MailProcessor extends WorkerHost {
     });
 
     if (this.modeDev) {
-      this.logger.log(`[mode lokal] Kode verifikasi untuk ${email}: ${kode}`);
+      this.logger.log(
+        `[mode lokal] Kode verifikasi untuk ${samarkanEmail(email)}: ${kode}`,
+      );
     } else {
       this.logger.log(
-        `Email kode verifikasi terkirim ke ${email} (${info.messageId ?? "ok"}).`,
+        `Email kode verifikasi terkirim ke ${samarkanEmail(email)} (${info.messageId ?? "ok"}).`,
       );
     }
   }

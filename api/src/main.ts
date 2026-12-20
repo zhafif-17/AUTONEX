@@ -40,6 +40,12 @@ async function bootstrap(): Promise<void> {
     }),
   );
 
+  // Di balik reverse proxy (VPS), hanya percayai header X-Forwarded-* dari
+  // proxy sendiri agar rate limit membaca IP klien yang benar.
+  if (process.env.TRUST_PROXY === "true") {
+    app.set("trust proxy", 1);
+  }
+
   app.useBodyParser("json", { limit: "2mb" });
   app.setGlobalPrefix("api");
   app.use(cookieParser());

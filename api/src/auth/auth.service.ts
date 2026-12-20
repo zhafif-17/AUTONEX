@@ -14,13 +14,25 @@ import { OAuth2Client } from "google-auth-library";
 import { randomInt } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { MailService } from "../mail/mail.service";
-import { SESI_BERLAKU_MS, VERIFIKASI_BERLAKU_MS } from "./cookie";
+import {
+  PEMBIT_TOKEN,
+  SESI_BERLAKU_MS,
+  TAHAP_SESI,
+  TAHAP_VERIFIKASI,
+  VERIFIKASI_BERLAKU_MS,
+} from "./cookie";
 
 const KODE_BERLAKU_MS = 10 * 60 * 1000;
 const KODE_BERLAKU_MENIT = 10;
 const MAKS_PERCOBAAN = 5;
 const COOLDOWN_KIRIM_ULANG_MS = 60 * 1000;
 const BCRYPT_ROUNDS = 10;
+
+/** Penerbit ID token yang diterima Google Identity Services. */
+const PENERBIT_GOOGLE = [
+  "https://accounts.google.com",
+  "accounts.google.com",
+];
 
 export type AkunPublik = {
   id: string;
@@ -35,6 +47,14 @@ export type HasilMintaKode = {
   kedaluwarsaAt: Date;
   cooldownDetik: number;
 };
+
+/** Menyamarkan alamat email agar log tidak memuat data pribadi penuh. */
+function samarkanEmail(email: string): string {
+  const [nama, domain] = email.split("@");
+  if (!domain) return "***";
+  const awal = nama.slice(0, 2);
+  return `${awal}${"*".repeat(Math.max(1, nama.length - 2))}@${domain}`;
+}
 
 @Injectable()
 export class AuthService {
@@ -59,6 +79,8 @@ export class AuthService {
     const klien = new OAuth2Client(clientId);
     let muatan: {
       sub?: string;
+      iss?: string;
+      aud?: string;
       email?: string;
       email_verified?: boolean;
       name?: string;
@@ -73,12 +95,25 @@ export class AuthService {
       );
     }
 
-    const email = muatan?.email?.trim().toLowerCase();
-    const googleSub = muatan?.sub;
+    // Pemeriksaan ganda: penerbit dan audiens harus benar-benar milik aplikasi.
+    if (!muatan || !PENERBIT_GOOGLE.includes(muatan.iss ?? "")) {
+      throw new UnauthorizedException(
+        "Token Google tidak valid atau sudah kedaluwarsa.",
+      );
+    }
+    const audiens = Array.isArray(muatan.aud) ? muatan.aud : [muatan.aud];
+    if (!audiens.includes(clientId)) {
+      throw new UnauthorizedException(
+        "Token Google tidak valid atau sudah kedaluwarsa.",
+      );
+    }
+
+    const email = muatan.email?.trim().toLowerCase();
+    const googleSub = muatan.sub;
     if (!email || !googleSub) {
       throw new UnauthorizedException("Token Google tidak memuat data akun.");
     }
-    if (!muatan?.email_verified) {
+    if (!muatan.email_verified) {
       throw new UnauthorizedException("Email Google belum terverifikasi.");
     }
 
@@ -270,13 +305,15 @@ export class AuthService {
       }
     }
 
-    this.logger.log(`Kirim ulang kode verifikasi untuk ${user.email}`);
+    this.logger.log(
+      `Kirim ulang kode verifikasi untuk ${samarkanEmail(user.email)}`,
+    );
     return this.buatDanKirimKode(user.id, user.email, user.nama);
   }
 
   async buatTokenVerifikasi(userId: string): Promise<string> {
     return this.jwt.signAsync(
-      { sub: userId, tahap: "verifikasi" },
+      { sub: userId, tahap: TAHAP_VERIFIKASI },
       { expiresIn: VERIFIKASI_BERLAKU_MS / 1000 },
     );
   }
@@ -292,8 +329,8 @@ export class AuthService {
       const muatan = await this.jwt.verifyAsync<{
         sub?: string;
         tahap?: string;
-      }>(token);
-      if (muatan.tahap !== "verifikasi" || !muatan.sub) {
+      }>(token, { issuer: PEMBIT_TOKEN });
+      if (muatan.tahap !== TAHAP_VERIFIKASI || !muatan.sub) {
         throw new Error("Token bukan token verifikasi.");
       }
       return muatan.sub;
@@ -306,7 +343,12 @@ export class AuthService {
 
   async buatTokenSesi(akun: AkunPublik): Promise<string> {
     return this.jwt.signAsync(
-      { sub: akun.id, email: akun.email, role: akun.role },
+      {
+        sub: akun.id,
+        email: akun.email,
+        role: akun.role,
+        tahap: TAHAP_SESI,
+      },
       { expiresIn: SESI_BERLAKU_MS / 1000 },
     );
   }

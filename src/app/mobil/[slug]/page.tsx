@@ -8,6 +8,7 @@ import {
 } from "@/lib/api-types";
 import { serverGet } from "@/lib/server-api";
 import { formatRupiah } from "@/lib/data";
+import { toJsonLd } from "@/lib/json-ld";
 
 type ApiMetadata = {
   metadata: {
@@ -92,7 +93,7 @@ export default async function Page({ params }: PageProps<"/mobil/[slug]">) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        dangerouslySetInnerHTML={{ __html: toJsonLd(structuredData) }}
       />
       <CarDetailPage car={car} compareSlug={compareSlug} />
     </>

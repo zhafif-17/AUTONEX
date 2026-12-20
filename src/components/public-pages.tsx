@@ -1117,6 +1117,7 @@ function RupiahInput({
   error,
   hint,
   maxDigits = 15,
+  prefix = "Rp",
 }: {
   id?: string;
   label: string;
@@ -1126,12 +1127,13 @@ function RupiahInput({
   error?: string;
   hint?: string;
   maxDigits?: number;
+  prefix?: string;
 }) {
   return (
     <Input
       id={id}
       label={label}
-      prefix="Rp"
+      prefix={prefix}
       type="text"
       inputMode="numeric"
       autoComplete="off"
@@ -1787,14 +1789,12 @@ export function CarDetailPage({
               : "Masuk untuk mengajukan penawaran."}
           </p>
           <form className="mt-4 grid gap-4" onSubmit={(e) => void submitOffer(e)}>
-            <Input
+            <RupiahInput
               label="Nominal penawaran"
-              type="number"
-              min={1}
-              max={car.price * 10}
               value={offer}
-              onChange={(event) => setOffer(event.target.value)}
+              onValueChange={setOffer}
               placeholder="Masukkan nominal rupiah"
+              prefix="Rp."
             />
             <Button type="submit" loading={offerBusy} disabled={offerBusy}>
               Ajukan Penawaran

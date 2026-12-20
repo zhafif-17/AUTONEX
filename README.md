@@ -277,7 +277,11 @@ Statistik hanya untuk iklan milik penjual (`404` untuk iklan penjual lain). `jum
 - **Rate limit**: `@nestjs/throttler` berbasis memori. Default 100 permintaan per 60 detik per IP (`RATE_LIMIT_LIMIT`, `RATE_LIMIT_TTL` dalam milidetik). `POST /api/auth/google` dan `POST /api/auth/kirim-ulang` dibatasi 5 permintaan per 15 menit. Kelebihan batas menghasilkan `429` dengan pesan `Terlalu banyak permintaan. Coba lagi beberapa menit lagi.`
 - **Validasi input**: `ValidationPipe` global dengan `whitelist`, `forbidNonWhitelisted`, dan `transform`; field asing ditolak `400`.
 - **CORS**: hanya origin dari `CORS_ORIGIN` (dipisah koma) yang diizinkan, dengan `credentials`, metode `GET/POST/PATCH/PUT/DELETE`, dan header `Content-Type`/`X-CSRF-Token`.
-- **Rahasia**: seluruh kredensial (`DATABASE_URL`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, SMTP, `CORS_ORIGIN`, dll.) dibaca dari `api/.env`; `.env` tidak di-commit, salin dari `api/.env.example`.
+- **Rahasia**: seluruh kredensial (`DATABASE_URL`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, SMTP, `CORS_ORIGIN`, dll.) dibaca dari `api/.env`; `.env` tidak di-commit, salin dari `api/.env.example`. `JWT_SECRET` wajib minimal 32 karakter acak (`openssl rand -hex 32`); nilai pendek/mudah ditebak ditolak saat API dinyalakan.
+- **Token**: token sesi dan token verifikasi ditandatangani dengan issuer `autonex-api` dan dipisah lewat klaim `tahap`, sehingga token verifikasi tidak bisa dipakai sebagai sesi.
+- **Google Login**: ID token diverifikasi terhadap `GOOGLE_CLIENT_ID`, penerbit Google, dan `email_verified` sebelum akun dibuat.
+- **SMTP**: port 587 memakai STARTTLS wajib dengan TLS minimal 1.2; alamat email di log disamarkan.
+- **Reverse proxy**: setel `TRUST_PROXY=true` di `api/.env` saat API di belakang nginx/Caddy agar rate limit membaca IP klien sebenarnya.
 
 ### Data contoh
 

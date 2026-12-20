@@ -10,7 +10,7 @@ import type { Request } from "express";
 import { PrismaService } from "../../prisma/prisma.service";
 import { KUNCI_PUBLIK } from "../decorators/publik.decorator";
 import { KUNCI_PUBLIK_OPSIONAL } from "../decorators/publik-opsional.decorator";
-import { COOKIE_SESI } from "../cookie";
+import { COOKIE_SESI, PEMBIT_TOKEN, TAHAP_SESI } from "../cookie";
 import type { PenggunaSesi } from "../auth.types";
 
 /**
@@ -71,7 +71,15 @@ export class JwtAuthGuard implements CanActivate {
   ): Promise<PenggunaSesi | null> {
     let sub: string | undefined;
     try {
-      const muatan = await this.jwt.verifyAsync<{ sub?: string }>(token);
+      const muatan = await this.jwt.verifyAsync<{
+        sub?: string;
+        tahap?: string;
+      }>(token, {
+        issuer: PEMBIT_TOKEN,
+      });
+      if (muatan.tahap !== TAHAP_SESI) {
+        throw new Error("Token bukan token sesi.");
+      }
       sub = muatan.sub;
     } catch {
       return null;
