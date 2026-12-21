@@ -23,11 +23,23 @@ import type { ApiKatalog } from "@/lib/api-types";
 import { useAuth } from "@/components/auth-provider";
 import { MobileSidebar } from "@/components/mobile-sidebar";
 
-const publicLinks = [
+type PublicLink = {
+  href: string;
+  label: string;
+  menu?: ReadonlyArray<{ href: string; label: string }>;
+};
+
+const publicLinks: ReadonlyArray<PublicLink> = [
   { href: "/", label: "Beranda" },
   { href: "/mobil", label: "Katalog" },
-  { href: "/jual-mobil", label: "Jual Mobil" },
-  { href: "/tukar-tambah", label: "Tukar Tambah" },
+  {
+    href: "/jual-mobil",
+    label: "Jual Mobil",
+    menu: [
+      { href: "/jual-mobil", label: "Jual Mobil" },
+      { href: "/tukar-tambah", label: "Tukar Tambah" },
+    ],
+  },
   { href: "/bandingkan", label: "Bandingkan" },
   { href: "/artikel", label: "Artikel" },
   { href: "/faq", label: "FAQ" },
@@ -141,11 +153,69 @@ export function SiteShell({ children }: { children: ReactNode }) {
         : account?.role === "BUYER"
           ? "Pembeli"
           : "";
+  const profilePath =
+    account?.role === "SELLER"
+      ? "/penjual/profil"
+      : account?.role === "BUYER"
+        ? "/akun/profil"
+        : homePath;
   function isLinkActive(href: string) {
     return (
       pathname === href ||
       (href === "/artikel" && pathname.startsWith("/artikel/")) ||
       (href === "/chat" && pathname.startsWith("/chat/"))
+    );
+  }
+  function renderPublicLink(item: PublicLink, activeClass: string) {
+    const active =
+      isLinkActive(item.href) ||
+      (item.menu?.some((sub) => isLinkActive(sub.href)) ?? false);
+    const tone = active ? activeClass : "text-brand-100";
+
+    if (!item.menu) {
+      return (
+        <Link
+          key={item.href}
+          className={`min-h-11 content-center text-sm font-medium transition-colors hover:text-accent-200 ${tone}`}
+          href={item.href}
+        >
+          {item.label}
+        </Link>
+      );
+    }
+
+    return (
+      <div key={item.href} className="group relative">
+        <Link
+          href={item.href}
+          aria-haspopup="menu"
+          className={`inline-flex min-h-11 items-center gap-1 text-sm font-medium transition-colors hover:text-accent-200 ${tone}`}
+        >
+          {item.label}
+          <ChevronDown
+            aria-hidden="true"
+            size={14}
+            className="transition-transform group-hover:rotate-180"
+          />
+        </Link>
+        <div className="invisible absolute left-0 top-full z-20 pt-1 opacity-0 transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+          <div className="w-48 rounded-xl border border-silver bg-white p-1.5 shadow-lg">
+            {item.menu.map((sub) => (
+              <Link
+                key={sub.href}
+                href={sub.href}
+                className={`block rounded-lg px-3 py-2 text-sm transition-colors ${
+                  isLinkActive(sub.href)
+                    ? "bg-brand-50 font-semibold text-brand-600"
+                    : "font-medium text-brand-500 hover:bg-brand-50 hover:text-brand-600"
+                }`}
+              >
+                {sub.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
     );
   }
   async function submitNewsletter(event: FormEvent<HTMLFormElement>) {
@@ -182,7 +252,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
   return (
     <>
       {area === "public" ? (
-        <>
+        <div className="sticky top-0 z-40">
           <div className="bg-white text-brand-900">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6 lg:flex-nowrap lg:px-8">
               <Link
@@ -250,11 +320,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 {account ? (
                   <>
                     <Link
-                      className="inline-flex min-h-11 max-w-[9rem] items-center truncate px-2 text-sm font-semibold text-brand-600 hover:text-accent-600 sm:max-w-[12rem]"
-                      href={homePath}
+                      className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-brand-600 hover:text-accent-600"
+                      href={profilePath}
                       title={`${account.name} (${roleLabel})`}
                     >
-                      {account.name}
+                      Profil
                     </Link>
                     <button
                       type="button"
@@ -291,15 +361,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 className="hidden items-center gap-6 lg:flex"
                 aria-label="Navigasi utama"
               >
-                {publicLinks.map((item) => (
-                  <Link
-                    key={item.href}
-                    className={`min-h-11 content-center text-sm font-medium transition-colors hover:text-accent-200 ${isLinkActive(item.href) ? "font-semibold text-white" : "text-brand-100"}`}
-                    href={item.href}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
+                {publicLinks.map((item) =>
+                  renderPublicLink(item, "font-semibold text-white"),
+                )}
                 <Link
                   className={`min-h-11 content-center text-sm font-medium transition-colors hover:text-accent-200 ${pathname === simulatorLink.href ? "font-semibold text-white" : "text-brand-100"}`}
                   href={simulatorLink.href}
@@ -309,9 +373,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
               </nav>
             </div>
           </header>
-        </>
+        </div>
       ) : (
-        <header className="relative z-10 bg-brand-600 text-white">
+        <header className="sticky top-0 z-40 bg-brand-600 text-white">
           <div className="mx-auto flex min-h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <Link
               href="/"
@@ -324,15 +388,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
               className="hidden items-center gap-5 lg:flex"
               aria-label="Navigasi utama"
             >
-              {publicLinks.map((item) => (
-                <Link
-                  key={item.href}
-                  className={`min-h-11 content-center text-sm font-medium transition-colors hover:text-accent-200 ${isLinkActive(item.href) ? "text-white" : "text-brand-100"}`}
-                  href={item.href}
-                >
-                  {item.label}
-                </Link>
-              ))}
+              {publicLinks.map((item) =>
+                renderPublicLink(item, "text-white"),
+              )}
               <Link
                 className={`min-h-11 content-center text-sm font-medium transition-colors hover:text-accent-200 ${pathname === simulatorLink.href ? "text-white" : "text-brand-100"}`}
                 href={simulatorLink.href}
@@ -342,11 +400,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
               {account ? (
                 <>
                   <Link
-                    className="inline-flex min-h-11 max-w-[12rem] items-center truncate px-2 text-sm font-semibold text-white hover:text-accent-200"
-                    href={homePath}
+                    className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-white hover:text-accent-200"
+                    href={profilePath}
                     title={`${account.name} (${roleLabel})`}
                   >
-                    {account.name}
+                    Profil
                   </Link>
                   <button
                     type="button"
