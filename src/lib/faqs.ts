@@ -149,7 +149,7 @@ export const faqCategories: FaqCategory[] = [
         question: "Bagaimana cara menghitung cicilan?",
         answer: [
           "Buka Simulasi Cicilan, lalu isi harga mobil, uang muka, tenor, dan bunga per tahun. Hasil perkiraan cicilan dan total pembayaran langsung tampil.",
-          "Tenor yang diterima 12 sampai 60 bulan. Bunga 0 sampai 30 persen per tahun. Uang muka boleh 0, tetapi harus lebih kecil dari harga mobil.",
+          "Tenor yang tersedia 24, 36, 48, atau 60 bulan. Bunga 0 sampai 30 persen per tahun. Uang muka boleh 0, tetapi harus lebih kecil dari harga mobil.",
         ],
       },
       {

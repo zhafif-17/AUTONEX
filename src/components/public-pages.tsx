@@ -1336,9 +1336,7 @@ export function InstallmentSimulator({
     loanPriceValue > 0 &&
     downPaymentValue >= 0 &&
     downPaymentValue < loanPriceValue &&
-    termValue >= 12 &&
-    termValue <= 60 &&
-    Number.isInteger(termValue) &&
+    [24, 36, 48, 60].includes(termValue) &&
     rateValue >= 0 &&
     rateValue <= 30;
   const loan = Math.round(
@@ -1347,6 +1345,12 @@ export function InstallmentSimulator({
   const totalPayment = Math.round(
     loanPriceValue + (principal * (rateValue / 100) * termValue) / 12,
   );
+  const tenorPlans = [24, 36, 48, 60].map((months) => {
+    const monthly = Math.round(
+      (principal + (principal * (rateValue / 100) * months) / 12) / months,
+    );
+    return { months, monthly, tdp: downPaymentValue + monthly };
+  });
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -1373,22 +1377,22 @@ export function InstallmentSimulator({
               : undefined
           }
         />
-        <Input
-          label="Tenor (bulan)"
-          type="number"
-          inputMode="numeric"
-          min={12}
-          max={60}
-          value={term}
-          onChange={(event) => setTerm(event.target.value)}
-          hint="12 sampai 60 bulan"
-          error={
-            term.trim() !== "" &&
-            (termValue < 12 || termValue > 60 || !Number.isInteger(termValue))
-              ? "Tenor harus bilangan bulat 12 sampai 60 bulan."
-              : undefined
-          }
-        />
+        <div className="grid content-start gap-1.5">
+          <Select
+            label="Tenor (bulan)"
+            value={term}
+            onChange={(event) => setTerm(event.target.value)}
+          >
+            {[24, 36, 48, 60].map((months) => (
+              <option value={String(months)} key={months}>
+                {months} bulan
+              </option>
+            ))}
+          </Select>
+          <span className="text-xs font-normal text-brand-400">
+            24, 36, 48, atau 60 bulan
+          </span>
+        </div>
         <Input
           label="Bunga per tahun (%)"
           type="number"
@@ -1419,6 +1423,74 @@ export function InstallmentSimulator({
           Estimasi flat, bukan jadwal resmi lembaga leasing.
         </p>
       </div>
+      {validLoan ? (
+        <>
+          <div className="mt-5 rounded-xl bg-brand-50 p-4">
+            <p className="text-sm text-brand-400">
+              Cicilan per bulan mulai dari
+            </p>
+            <p className="mt-1 text-2xl font-bold text-brand-600">
+              {formatRupiah(tenorPlans[tenorPlans.length - 1].monthly)}
+            </p>
+            <dl className="mt-3 grid gap-2 rounded-lg bg-white p-3 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <dt className="text-brand-400">Total DP (TDP)</dt>
+                <dd className="font-semibold text-brand-600">
+                  {formatRupiah(tenorPlans[tenorPlans.length - 1].tdp)}
+                </dd>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <dt className="text-brand-400">Pokok dibiayai</dt>
+                <dd className="font-semibold text-brand-600">
+                  {formatRupiah(principal)}
+                </dd>
+              </div>
+            </dl>
+          </div>
+          <div className="mt-5">
+            <h3 className="text-base font-bold text-brand-600">
+              Informasi masa tenor dan cicilan Anda
+            </h3>
+            <div className="mt-3 grid gap-3">
+              {tenorPlans.map((plan) => (
+                <div
+                  key={plan.months}
+                  className={`rounded-xl border p-3 ${
+                    plan.months === termValue
+                      ? "border-accent-400 bg-accent-50"
+                      : "border-silver bg-white"
+                  }`}
+                >
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <p className="text-xs text-brand-400">Tenor</p>
+                      <p className="mt-0.5 text-xs font-semibold text-brand-600 sm:text-sm">
+                        {plan.months} Bulan
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-brand-400">TDP</p>
+                      <p className="mt-0.5 text-xs font-semibold text-brand-600 sm:text-sm">
+                        {formatRupiah(plan.tdp)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-brand-400">Cicilan per Bln</p>
+                      <p className="mt-0.5 text-xs font-semibold text-brand-600 sm:text-sm">
+                        {formatRupiah(plan.monthly)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-brand-400">
+              TDP = DP + cicilan pertama. Angka bersifat simulasi dan tidak
+              mengikat.
+            </p>
+          </div>
+        </>
+      ) : null}
     </>
   );
 }
