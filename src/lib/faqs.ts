@@ -93,7 +93,7 @@ export const faqCategories: FaqCategory[] = [
         question: "Bagaimana cara mencari mobil di AUTONEX?",
         answer: [
           "Buka Katalog, lalu saring berdasarkan transmisi, rentang tahun, dan merk. Anda juga dapat mengurutkan hasil berdasarkan harga, jarak tempuh, tahun, atau perkiraan cicilan.",
-          "Simpan mobil ke wishlist atau bandingkan dua mobil untuk melihat harga, tahun, transmisi, kilometer, kota, dan ringkasan inspeksi berdampingan.",
+          "Simpan mobil ke wishlist atau bandingkan hingga empat mobil untuk melihat harga, tahun, transmisi, kilometer, kota, dan ringkasan inspeksi berdampingan.",
         ],
       },
       {

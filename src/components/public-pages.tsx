@@ -965,38 +965,56 @@ export function CatalogPage({
   );
 }
 
+const COMPARE_MAX = 4;
+const COMPARE_KEYS = ["a", "b", "c", "d"] as const;
+
 export function ComparePage({
-  a,
-  b,
+  cars = [],
   unavailable = false,
   options = [],
 }: {
-  a?: Car;
-  b?: Car;
+  cars?: Car[];
   unavailable?: boolean;
   options?: Car[];
 }) {
   const router = useRouter();
-  const left = a ?? options[0];
-  const right = b ?? options[1] ?? options[0];
-  const [leftSlug, setLeftSlug] = useState(left?.slug ?? "");
-  const [rightSlug, setRightSlug] = useState(right?.slug ?? "");
+  const selectedSlugs = useMemo(
+    () =>
+      COMPARE_KEYS.map((_, index) => cars[index]?.slug ?? ""),
+    [cars],
+  );
+  const [slugs, setSlugs] = useState<string[]>(selectedSlugs);
+  const selectedKey = selectedSlugs.join("|");
+  useEffect(() => {
+    setSlugs(selectedSlugs);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedKey]);
+  function setSlugAt(index: number, value: string) {
+    setSlugs((current) => {
+      const next = [...current];
+      next[index] = value;
+      return next;
+    });
+  }
   function updateCompare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    router.push(
-      `/bandingkan?a=${encodeURIComponent(leftSlug)}&b=${encodeURIComponent(rightSlug)}`,
-    );
+    const params = new URLSearchParams();
+    slugs.slice(0, COMPARE_MAX).forEach((slug, index) => {
+      if (slug) params.set(COMPARE_KEYS[index], slug);
+    });
+    const query = params.toString();
+    router.push(query ? `/bandingkan?${query}` : "/bandingkan");
   }
-  if (unavailable || !left || !right)
+  if (unavailable || !cars.length)
     return (
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <PageTitle
-          title="Perbandingan Dua Mobil"
+          title="Perbandingan Mobil"
           description="Iklan tidak tersedia."
         />
         <EmptyState
           title="Iklan tidak tersedia."
-          description="Pilih dua mobil dari katalog untuk membandingkan detailnya."
+          description="Pilih hingga empat mobil dari katalog untuk membandingkan detailnya."
           href="/mobil"
           action="Buka Katalog"
         />
@@ -1019,78 +1037,81 @@ export function ComparePage({
           : "Belum ada laporan inspeksi.",
     },
   ];
+  const gridClass =
+    cars.length <= 2
+      ? "grid gap-4 md:grid-cols-2"
+      : cars.length === 3
+        ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        : "grid gap-4 sm:grid-cols-2 lg:grid-cols-4";
+  const selectLabels = [
+    "Mobil pertama",
+    "Mobil kedua",
+    "Mobil ketiga (opsional)",
+    "Mobil keempat (opsional)",
+  ];
+  const tableMinWidth = Math.max(600, 140 + cars.length * 180);
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <PageTitle
-        title="Perbandingan Dua Mobil"
-        description="Bandingkan harga, spesifikasi, dan ringkasan inspeksi."
+        title="Perbandingan Mobil"
+        description="Bandingkan hingga empat mobil: harga, spesifikasi, dan ringkasan inspeksi."
       />
       <Card className="mb-6">
-        <form onSubmit={updateCompare} className="grid gap-4 sm:grid-cols-2">
-          <Select
-            label="Mobil pertama"
-            value={leftSlug}
-            onChange={(event) => setLeftSlug(event.target.value)}
-          >
-            {options.map((car) => (
-              <option value={car.slug} key={car.slug}>
-                {car.brand} {car.model} {car.year}
-              </option>
-            ))}
-          </Select>
-          <Select
-            label="Mobil kedua"
-            value={rightSlug}
-            onChange={(event) => setRightSlug(event.target.value)}
-          >
-            {options.map((car) => (
-              <option value={car.slug} key={car.slug}>
-                {car.brand} {car.model} {car.year}
-              </option>
-            ))}
-          </Select>
-          <Button className="sm:col-span-2" type="submit">
+        <form
+          onSubmit={updateCompare}
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          {COMPARE_KEYS.map((key, index) => (
+            <Select
+              key={key}
+              label={selectLabels[index]}
+              value={slugs[index] ?? ""}
+              onChange={(event) => setSlugAt(index, event.target.value)}
+            >
+              {index >= 2 ? (
+                <option value="">— Tidak dipilih —</option>
+              ) : null}
+              {options.map((car) => (
+                <option value={car.slug} key={car.slug}>
+                  {car.brand} {car.model} {car.year}
+                </option>
+              ))}
+            </Select>
+          ))}
+          <Button className="sm:col-span-2 lg:col-span-4" type="submit">
             Bandingkan Mobil
           </Button>
         </form>
       </Card>
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CarArtwork
-            name={`${left.brand} ${left.model} ${left.year}`}
-            src={left.image}
-            objectPosition={left.imagePosition}
-            alt={`${left.brand} ${left.model} ${left.year} tampak depan`}
-            className="rounded-xl"
-          />
-          <h2 className="mt-4 text-lg font-bold text-brand-600">
-            {left.brand} {left.model} {left.year}
-          </h2>
-        </Card>
-        <Card>
-          <CarArtwork
-            name={`${right.brand} ${right.model} ${right.year}`}
-            src={right.image}
-            objectPosition={right.imagePosition}
-            alt={`${right.brand} ${right.model} ${right.year} tampak depan`}
-            className="rounded-xl"
-          />
-          <h2 className="mt-4 text-lg font-bold text-brand-600">
-            {right.brand} {right.model} {right.year}
-          </h2>
-        </Card>
+      <div className={gridClass}>
+        {cars.map((car, index) => (
+          <Card key={`${car.slug}-${index}`}>
+            <CarArtwork
+              name={`${car.brand} ${car.model} ${car.year}`}
+              src={car.image}
+              objectPosition={car.imagePosition}
+              alt={`${car.brand} ${car.model} ${car.year} tampak depan`}
+              className="rounded-xl"
+            />
+            <h2 className="mt-4 text-base font-bold leading-snug text-brand-600">
+              {car.brand} {car.model} {car.year}
+            </h2>
+          </Card>
+        ))}
       </div>
       <div className="mt-4 overflow-x-auto rounded-2xl border border-silver bg-white">
-        <table className="w-full min-w-[600px] border-collapse text-left text-sm">
+        <table
+          className="w-full min-w-[600px] border-collapse text-left text-sm"
+          style={{ minWidth: tableMinWidth }}
+        >
           <thead className="bg-brand-50 text-brand-600">
             <tr>
               <th className="p-4">Informasi</th>
-              <th className="p-4">
-                {left.brand} {left.model}
-              </th>
-              <th className="p-4">
-                {right.brand} {right.model}
-              </th>
+              {cars.map((car, index) => (
+                <th className="p-4" key={`${car.slug}-${index}`}>
+                  {car.brand} {car.model}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -1099,8 +1120,14 @@ export function ComparePage({
                 <th className="p-4 font-semibold text-brand-600">
                   {row.label}
                 </th>
-                <td className="p-4 text-brand-400">{row.value(left)}</td>
-                <td className="p-4 text-brand-400">{row.value(right)}</td>
+                {cars.map((car, index) => (
+                  <td
+                    className="p-4 text-brand-400"
+                    key={`${car.slug}-${index}`}
+                  >
+                    {row.value(car)}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>

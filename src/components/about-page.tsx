@@ -9,7 +9,7 @@ const values = [
   {
     title: "Keputusan yang terukur",
     description:
-      "Simulasi cicilan dan perbandingan dua mobil membantu pembeli melihat perkiraan biaya, bukan menebak.",
+      "Simulasi cicilan dan perbandingan hingga empat mobil membantu pembeli melihat perkiraan biaya, bukan menebak.",
   },
   {
     title: "Komunikasi langsung",
@@ -52,7 +52,7 @@ const services = [
   {
     title: "Wishlist dan perbandingan",
     description:
-      "Simpan mobil favorit, lalu bandingkan dua mobil berdampingan pada harga, tahun, transmisi, kilometer, kota, dan hasil inspeksi.",
+      "Simpan mobil favorit, lalu bandingkan hingga empat mobil berdampingan pada harga, tahun, transmisi, kilometer, kota, dan hasil inspeksi.",
   },
   {
     title: "Jual mobil",

@@ -6,50 +6,62 @@ import {
   type ApiDetailMobil,
   type ApiKatalog,
 } from "@/lib/api-types";
+import type { Car } from "@/lib/data";
 import { serverGet } from "@/lib/server-api";
 
 export const metadata: Metadata = {
-  title: "Perbandingan Dua Mobil",
+  title: "Perbandingan Mobil",
   description:
-    "Bandingkan harga, tahun, transmisi, kilometer, kota, dan ringkasan inspeksi dua mobil.",
+    "Bandingkan harga, tahun, transmisi, kilometer, kota, dan ringkasan inspeksi hingga empat mobil.",
 };
+
+const readParam = (value: string | string[] | undefined) =>
+  typeof value === "string" ? value.trim() : "";
 
 export default async function Page({ searchParams }: PageProps<"/bandingkan">) {
   const query = await searchParams;
   const katalog = await serverGet<ApiKatalog>("/api/mobil");
   const options = (katalog?.mobil ?? []).map(mapRingkasToCar);
 
-  const requestedA = typeof query.a === "string" ? query.a.trim() : "";
-  const requestedB = typeof query.b === "string" ? query.b.trim() : "";
-  const slugA = requestedA || options[0]?.slug || "";
-  const slugB = requestedB || options[1]?.slug || "";
+  const requestedA = readParam(query.a);
+  const requestedB = readParam(query.b);
+  const requestedC = readParam(query.c);
+  const requestedD = readParam(query.d);
+  const requestedSlugs = [requestedA, requestedB, requestedC, requestedD];
 
-  const [detailA, detailB] = await Promise.all([
-    slugA
-      ? serverGet<ApiDetailMobil>(`/api/mobil/${encodeURIComponent(slugA)}`)
-      : Promise.resolve(null),
-    slugB && slugB !== slugA
-      ? serverGet<ApiDetailMobil>(`/api/mobil/${encodeURIComponent(slugB)}`)
-      : Promise.resolve(null),
-  ]);
+  const slots = [
+    requestedA || options[0]?.slug || "",
+    requestedB || options[1]?.slug || "",
+    requestedC,
+    requestedD,
+  ].filter(Boolean);
+  const uniqueSlugs = Array.from(new Set(slots));
 
-  const carA =
-    detailA?.tersedia && detailA.mobil ? mapDetailToCar(detailA.mobil) : undefined;
-  const carB =
-    slugB && slugB === slugA
-      ? carA
-      : detailB?.tersedia && detailB.mobil
-        ? mapDetailToCar(detailB.mobil)
-        : undefined;
+  const details = await Promise.all(
+    uniqueSlugs.map((slug) =>
+      serverGet<ApiDetailMobil>(`/api/mobil/${encodeURIComponent(slug)}`),
+    ),
+  );
 
-  const invalid = Boolean((requestedA && !carA) || (requestedB && !carB));
+  const carsBySlug = new Map<string, Car>();
+  const resolvedSlugs = new Set<string>();
+  uniqueSlugs.forEach((slug, index) => {
+    const detail = details[index];
+    if (detail?.tersedia && detail.mobil) {
+      carsBySlug.set(slug, mapDetailToCar(detail.mobil));
+      resolvedSlugs.add(slug);
+    }
+  });
+  const cars: Car[] = slots
+    .slice(0, 4)
+    .map((slug) => carsBySlug.get(slug))
+    .filter((car): car is Car => Boolean(car));
+
+  const invalid = requestedSlugs.some(
+    (slug) => Boolean(slug) && !resolvedSlugs.has(slug),
+  );
 
   return (
-    <ComparePage
-      a={carA}
-      b={carB}
-      unavailable={invalid}
-      options={options}
-    />
+    <ComparePage cars={cars} unavailable={invalid} options={options} />
   );
 }
