@@ -13,6 +13,8 @@ import {
 } from "react";
 import {
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   ImagePlus,
   Pencil,
@@ -53,6 +55,22 @@ type ArticleForm = {
   ctaHref: string;
   sections: SectionDraft[];
 };
+
+const ARTIKEL_PER_HALAMAN = 4;
+
+function pageWindow(current: number, total: number): Array<number | "gap"> {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, index) => index + 1);
+  }
+  const pages: Array<number | "gap"> = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  if (start > 2) pages.push("gap");
+  for (let page = start; page <= end; page += 1) pages.push(page);
+  if (end < total - 1) pages.push("gap");
+  pages.push(total);
+  return pages;
+}
 
 const emptySection = (): SectionDraft => ({ heading: "", paragraphs: "" });
 
@@ -190,8 +208,18 @@ function AdminArticlesContent() {
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadName, setUploadName] = useState("");
+  const [halaman, setHalaman] = useState(1);
   const fileInputId = useId();
   const uploadedImage = form.image.startsWith("data:");
+  const totalHalaman = Math.max(
+    1,
+    Math.ceil(items.length / ARTIKEL_PER_HALAMAN),
+  );
+  const halamanAktif = Math.min(halaman, totalHalaman);
+  const mulai = (halamanAktif - 1) * ARTIKEL_PER_HALAMAN;
+  const itemTampil = items.slice(mulai, mulai + ARTIKEL_PER_HALAMAN);
+  const tombolDasar =
+    "inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-semibold text-brand-600 transition-colors hover:bg-brand-50 disabled:cursor-not-allowed disabled:text-brand-300 disabled:hover:bg-transparent";
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -368,6 +396,7 @@ function AdminArticlesContent() {
           { method: "POST", body: JSON.stringify(payload) },
         );
         setItems((list) => [data.artikel, ...list]);
+        setHalaman(1);
         setNoticeTone("info");
         setNotice(`Artikel "${data.artikel.judul}" berhasil diterbitkan.`);
       }
@@ -651,62 +680,129 @@ function AdminArticlesContent() {
           </Button>
         </Card>
       ) : items.length ? (
-        <div className="grid gap-3">
-          {items.map((item) => {
-            const article = mapArtikelToArticle(item);
-            return (
-              <Card key={item.id} className="!p-4">
-                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone="blue">{article.category}</Badge>
-                      <span className="inline-flex items-center gap-1 text-xs text-brand-400">
-                        <CalendarDays size={14} aria-hidden="true" />
-                        {article.date}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs text-brand-400">
-                        <Clock size={14} aria-hidden="true" />
-                        {article.readTime}
-                      </span>
+        <>
+          <div className="grid gap-3">
+            {itemTampil.map((item) => {
+              const article = mapArtikelToArticle(item);
+              return (
+                <Card key={item.id} className="!p-4">
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge tone="blue">{article.category}</Badge>
+                        <span className="inline-flex items-center gap-1 text-xs text-brand-400">
+                          <CalendarDays size={14} aria-hidden="true" />
+                          {article.date}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs text-brand-400">
+                          <Clock size={14} aria-hidden="true" />
+                          {article.readTime}
+                        </span>
+                      </div>
+                      <h3 className="mt-2 font-semibold text-brand-600">
+                        {article.title}
+                      </h3>
+                      <p className="mt-1 line-clamp-2 text-sm text-brand-400">
+                        {article.excerpt}
+                      </p>
                     </div>
-                    <h3 className="mt-2 font-semibold text-brand-600">
-                      {article.title}
-                    </h3>
-                    <p className="mt-1 line-clamp-2 text-sm text-brand-400">
-                      {article.excerpt}
-                    </p>
+                    <div className="flex shrink-0 flex-wrap gap-2">
+                      <Link
+                        href={articleHref(article.slug)}
+                        className="inline-flex min-h-11 items-center justify-center rounded-lg border border-brand-600 bg-white px-4 text-sm font-semibold text-brand-600 hover:bg-brand-50"
+                      >
+                        Lihat
+                      </Link>
+                      <Button
+                        variant="secondary"
+                        onClick={() => startEdit(item)}
+                        disabled={busy}
+                        aria-label={`Ubah artikel ${article.title}`}
+                      >
+                        <Pencil size={16} aria-hidden="true" />
+                        Ubah
+                      </Button>
+                      <Button
+                        variant="danger"
+                        onClick={() => void remove(item)}
+                        disabled={busy}
+                        aria-label={`Hapus artikel ${article.title}`}
+                      >
+                        <Trash2 size={16} aria-hidden="true" />
+                        Hapus
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex shrink-0 flex-wrap gap-2">
-                    <Link
-                      href={articleHref(article.slug)}
-                      className="inline-flex min-h-11 items-center justify-center rounded-lg border border-brand-600 bg-white px-4 text-sm font-semibold text-brand-600 hover:bg-brand-50"
-                    >
-                      Lihat
-                    </Link>
-                    <Button
-                      variant="secondary"
-                      onClick={() => startEdit(item)}
-                      disabled={busy}
-                      aria-label={`Ubah artikel ${article.title}`}
-                    >
-                      <Pencil size={16} aria-hidden="true" />
-                      Ubah
-                    </Button>
-                    <Button
-                      variant="danger"
-                      onClick={() => void remove(item)}
-                      disabled={busy}
-                      aria-label={`Hapus artikel ${article.title}`}
-                    >
-                      <Trash2 size={16} aria-hidden="true" />
-                      Hapus
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+                </Card>
+              );
+            })}
+          </div>
+          {totalHalaman > 1 ? (
+            <nav
+              aria-label="Navigasi halaman artikel"
+              className="mt-6 flex flex-col items-center justify-between gap-3 rounded-2xl border border-silver bg-white px-4 py-3 sm:flex-row"
+            >
+              <div className="flex flex-wrap items-center justify-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setHalaman(Math.max(1, halamanAktif - 1))}
+                  disabled={halamanAktif === 1}
+                  className={tombolDasar}
+                >
+                  <ChevronLeft size={16} aria-hidden="true" />
+                  Sebelumnya
+                </button>
+                <ul className="flex flex-wrap items-center justify-center gap-1">
+                  {pageWindow(halamanAktif, totalHalaman).map((item, index) =>
+                    item === "gap" ? (
+                      <li
+                        key={`gap-${index}`}
+                        aria-hidden="true"
+                        className="px-1 text-sm text-brand-400"
+                      >
+                        …
+                      </li>
+                    ) : (
+                      <li key={item}>
+                        <button
+                          type="button"
+                          onClick={() => setHalaman(item)}
+                          aria-label={`Halaman ${item}`}
+                          aria-current={
+                            item === halamanAktif ? "page" : undefined
+                          }
+                          className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold transition-colors ${
+                            item === halamanAktif
+                              ? "bg-accent-500 text-white"
+                              : "text-brand-600 hover:bg-brand-50"
+                          }`}
+                        >
+                          {item}
+                        </button>
+                      </li>
+                    ),
+                  )}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setHalaman(Math.min(totalHalaman, halamanAktif + 1))
+                  }
+                  disabled={halamanAktif === totalHalaman}
+                  className={tombolDasar}
+                >
+                  Berikutnya
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              </div>
+              <p className="text-xs text-brand-400 sm:text-sm">
+                Menampilkan {mulai + 1}–
+                {Math.min(items.length, mulai + ARTIKEL_PER_HALAMAN)} dari{" "}
+                {items.length} artikel
+              </p>
+            </nav>
+          ) : null}
+        </>
       ) : (
         <EmptyState
           title="Belum ada artikel."

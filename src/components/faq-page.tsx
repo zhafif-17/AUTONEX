@@ -53,7 +53,7 @@ export function FaqPage() {
               {category.items.map((item, index) => (
                 <details
                   key={item.question}
-                  className="group rounded-2xl border border-silver bg-white shadow-card"
+                  className="motion-card group rounded-2xl border border-silver bg-white shadow-card"
                   open={index === 0}
                 >
                   <summary className="flex cursor-pointer list-none items-start justify-between gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden">

@@ -43,12 +43,18 @@ export const metadata: Metadata = {
   },
 };
 
+const motionInitScript = `try{if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("motion-ready");window.setTimeout(function(){if(!document.documentElement.dataset.motionReady){document.documentElement.classList.remove("motion-ready")}},3500)}}catch(e){}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
+      suppressHydrationWarning
       className={`h-full antialiased ${inter.variable} ${jakarta.variable}`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: motionInitScript }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <AuthProvider>
           <SiteShell>{children}</SiteShell>

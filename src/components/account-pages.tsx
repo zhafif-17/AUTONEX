@@ -218,12 +218,12 @@ export function ActivityPage() {
         title="Riwayat Aktivitas"
         description="Penawaran dan percakapan pada akun Anda."
       />
-      <Card className="mb-6">
+      <Card className="mb-4 !p-3 sm:!p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-bold text-brand-600">Penawaran</h2>
           <button
             type="button"
-            className="min-h-11 text-sm font-semibold text-accent-600 hover:text-accent-700"
+            className="-my-2 min-h-9 py-1 text-sm font-semibold text-accent-600 hover:text-accent-700"
             onClick={() => void loadOffers()}
           >
             Muat ulang
@@ -237,7 +237,7 @@ export function ActivityPage() {
         ) : error ? (
           <p className="mt-4 text-sm text-amber-800">{error}</p>
         ) : offers.length ? (
-          <div className="mt-4 divide-y divide-silver">
+          <div className="divide-y divide-silver">
             {offers.map((offer) => {
               const status = statusLabel[offer.status];
               const eligible =
@@ -247,21 +247,21 @@ export function ActivityPage() {
               return (
                 <div
                   key={offer.id}
-                  className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-2 py-2 sm:flex-row sm:items-center"
                 >
                   <div>
                     <Link
-                      className="font-semibold text-brand-600 hover:text-accent-600"
+                      className="block leading-tight font-semibold text-brand-600 hover:text-accent-600"
                       href={carHref(offer.mobil.slug)}
                     >
                       {offer.mobil.merk.nama} {offer.mobil.model}{" "}
                       {offer.mobil.tahun}
                     </Link>
-                    <p className="mt-1 text-sm text-brand-400">
+                    <p className="mt-0.5 text-sm leading-snug text-brand-400">
                       Nominal {formatRupiah(offer.nominal)} ·{" "}
                       {formatTanggal(offer.createdAt)}
                     </p>
-                    <p className="mt-1 text-xs text-brand-400">
+                    <p className="mt-0.5 text-xs leading-snug text-brand-400">
                       Harga iklan {formatRupiah(offer.mobil.harga)} · Status
                       mobil {offer.mobil.status.toLowerCase()}
                     </p>
@@ -290,11 +290,11 @@ export function ActivityPage() {
           />
         )}
       </Card>
-      <Card>
+      <Card className="!p-3 sm:!p-4">
         <h2 className="text-xl font-bold text-brand-600">Percakapan</h2>
         <Link
           href="/chat"
-          className="mt-4 inline-flex min-h-11 items-center font-semibold text-accent-600 hover:text-accent-700"
+          className="-mt-1 inline-flex items-center py-2 font-semibold text-accent-600 hover:text-accent-700"
         >
           Buka daftar chat
         </Link>

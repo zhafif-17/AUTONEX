@@ -28,6 +28,7 @@ import {
 } from "@/lib/unread-chat";
 import { useAuth } from "@/components/auth-provider";
 import { MobileSidebar } from "@/components/mobile-sidebar";
+import { MotionController } from "@/components/motion-controller";
 import { UnreadBadge } from "@/components/ui";
 
 type PublicLink = {
@@ -299,6 +300,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
   return (
     <>
+      <MotionController />
       {area === "public" ? (
         <div className="sticky top-0 z-40">
           <div className="bg-white text-brand-900">

@@ -36,7 +36,7 @@ function ArticleCard({ article }: { article: Article }) {
   return (
     <Link
       href={articleHref(article.slug)}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-silver bg-white shadow-card transition-colors hover:border-accent-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+      className="motion-card group flex h-full flex-col overflow-hidden rounded-2xl border border-silver bg-white shadow-card hover:border-accent-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
     >
       <span className="relative block aspect-[16/9] w-full overflow-hidden bg-snow">
         <Image
@@ -116,7 +116,7 @@ export function ArticlesPage({ articles }: { articles: Article[] }) {
       {featured ? (
         <Link
           href={articleHref(featured.slug)}
-          className="group grid overflow-hidden rounded-2xl border border-silver bg-white shadow-card transition-colors hover:border-accent-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 lg:grid-cols-2"
+          className="motion-card group grid overflow-hidden rounded-2xl border border-silver bg-white shadow-card hover:border-accent-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 lg:grid-cols-2"
         >
           <span className="relative block aspect-[16/9] w-full overflow-hidden bg-snow lg:aspect-auto lg:h-full lg:min-h-64">
             <Image
@@ -275,7 +275,7 @@ export function ArticleDetailPage({
         </div>
 
         <aside className="grid content-start gap-4 lg:sticky lg:top-32">
-          <div className="rounded-2xl border border-silver bg-white p-5 shadow-card">
+          <div className="motion-card rounded-2xl border border-silver bg-white p-5 shadow-card">
             <h2 className="text-base font-bold text-brand-600">
               Butuh bantuan memilih?
             </h2>
@@ -291,7 +291,7 @@ export function ArticleDetailPage({
               Lihat katalog mobil
             </Link>
           </div>
-          <div className="rounded-2xl border border-silver bg-white p-5 shadow-card">
+          <div className="motion-card rounded-2xl border border-silver bg-white p-5 shadow-card">
             <h2 className="text-base font-bold text-brand-600">
               Hitung cicilan
             </h2>

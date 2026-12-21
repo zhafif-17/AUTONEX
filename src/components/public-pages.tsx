@@ -328,7 +328,7 @@ export function HomePage({
                   return (
                     <article
                       key={step.title}
-                      className="flex h-full flex-col rounded-2xl border border-silver bg-white p-4 shadow-card sm:p-5"
+                      className="motion-card flex h-full flex-col rounded-2xl border border-silver bg-white p-4 shadow-card sm:p-5"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <span className="grid h-10 w-10 place-items-center rounded-full bg-accent-50 text-accent-600">
@@ -401,7 +401,7 @@ export function HomePage({
                 <Link
                   key={article.slug}
                   href={articleHref(article.slug)}
-                  className="group flex h-full flex-col overflow-hidden rounded-2xl border border-silver bg-white shadow-card transition-colors hover:border-accent-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+                  className="motion-card group flex h-full flex-col overflow-hidden rounded-2xl border border-silver bg-white shadow-card hover:border-accent-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
                 >
                   <span className="relative block aspect-[16/9] w-full overflow-hidden bg-snow">
                     <Image
@@ -1986,7 +1986,7 @@ export function CarDetailPage({
           </div>
           <Link
             href={`/penjual/${car.sellerId}`}
-            className="mt-6 block rounded-2xl border border-silver bg-white p-4 hover:border-accent-300"
+            className="motion-card mt-6 block rounded-2xl border border-silver bg-white p-4 hover:border-accent-300"
           >
             <p className="text-xs text-brand-400">Penjual</p>
             <p className="mt-1 font-semibold text-brand-600">{car.seller}</p>
@@ -2649,6 +2649,10 @@ export function VerifyPage() {
           role: data.user.role,
         },
         "api",
+      );
+      void showToast(
+        "success",
+        `Login berhasil. Selamat datang, ${data.user.nama}.`,
       );
       router.push(roleHomePath(data.user.role));
     } catch (error) {

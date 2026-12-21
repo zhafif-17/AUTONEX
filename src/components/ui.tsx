@@ -143,7 +143,7 @@ export function Card({
 }) {
   return (
     <section
-      className={`rounded-2xl border border-silver bg-white p-5 shadow-card sm:p-6 ${className}`}
+      className={`motion-card rounded-2xl border border-silver bg-white p-5 shadow-card sm:p-6 ${className}`}
     >
       {children}
     </section>
@@ -223,7 +223,7 @@ export function EmptyState({
   action?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-dashed border-silver bg-white px-6 py-12 text-center">
+    <div className="motion-card rounded-2xl border border-dashed border-silver bg-white px-6 py-12 text-center">
       <h2 className="text-lg font-semibold text-brand-600">{title}</h2>
       <p className="mx-auto mt-2 max-w-md text-sm text-brand-400">
         {description}
@@ -288,7 +288,7 @@ export function CarCard({
 }) {
   return (
     <article
-      className={`flex h-full flex-col overflow-hidden rounded-2xl border border-silver bg-white shadow-card transition-shadow hover:shadow-lg ${featured ? "md:col-span-2 md:grid md:grid-cols-[1.2fr_0.8fr]" : ""}`}
+      className={`motion-card flex h-full flex-col overflow-hidden rounded-2xl border border-silver bg-white shadow-card ${featured ? "md:col-span-2 md:grid md:grid-cols-[1.2fr_0.8fr]" : ""}`}
     >
       <Link
         className="block shrink-0"
