@@ -20,7 +20,6 @@ import {
   MessageCircle,
   Newspaper,
   Repeat,
-  ShieldCheck,
   Tag,
   User,
   Users,
@@ -62,12 +61,6 @@ const infoLinks: SidebarLink[] = [
   { href: "/simulasi-cicilan", label: "Simulasi Cicilan", icon: Calculator },
 ];
 const adminLinks: SidebarLink[] = [
-  {
-    href: "/admin/pengguna",
-    label: "Admin AUTONEX",
-    icon: ShieldCheck,
-    activeHref: "/admin",
-  },
   { href: "/admin/pengguna", label: "Kelola Pengguna", icon: Users },
   { href: "/admin/merk", label: "Master Merek", icon: Tag },
   { href: "/admin/artikel", label: "Kelola Artikel", icon: Newspaper },

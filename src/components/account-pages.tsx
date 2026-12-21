@@ -660,7 +660,7 @@ export function ChatListPage() {
               <Link
                 key={chat.id}
                 href={`/chat/${chat.id}`}
-                className="flex min-h-20 flex-col justify-center gap-1 py-3 hover:bg-brand-50 sm:flex-row sm:items-center sm:justify-between sm:px-3"
+                className="flex min-h-16 flex-col justify-center gap-0.5 py-2 hover:bg-brand-50 sm:flex-row sm:items-center sm:justify-between sm:px-3"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">

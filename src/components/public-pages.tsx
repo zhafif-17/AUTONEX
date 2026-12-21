@@ -1319,8 +1319,10 @@ function RupiahInput({
 
 export function InstallmentSimulator({
   initialPrice = 0,
+  wide = false,
 }: {
   initialPrice?: number;
+  wide?: boolean;
 }) {
   const [loanPrice, setLoanPrice] = useState(
     initialPrice > 0 ? String(Math.round(initialPrice)) : "",
@@ -1352,146 +1354,195 @@ export function InstallmentSimulator({
     );
     return { months, monthly, tdp: downPaymentValue + monthly };
   });
+  const formFields = (
+    <div
+      className={`grid gap-4 ${
+        wide ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2"
+      }`}
+    >
+      <RupiahInput
+        label="Harga mobil"
+        placeholder="Contoh: 250.000.000"
+        value={loanPrice}
+        onValueChange={setLoanPrice}
+        error={
+          loanPrice.trim() !== "" && loanPriceValue <= 0
+            ? "Harga mobil harus lebih dari 0."
+            : undefined
+        }
+      />
+      <RupiahInput
+        label="Uang muka (DP)"
+        value={downPayment}
+        onValueChange={setDownPayment}
+        error={
+          loanPriceValue > 0 &&
+          downPayment.trim() !== "" &&
+          (downPaymentValue < 0 || downPaymentValue >= loanPriceValue)
+            ? "DP harus lebih kecil dari harga mobil."
+            : undefined
+        }
+      />
+      <div className="grid content-start gap-1.5">
+        <Select
+          label="Tenor (bulan)"
+          value={term}
+          onChange={(event) => setTerm(event.target.value)}
+        >
+          {[24, 36, 48, 60].map((months) => (
+            <option value={String(months)} key={months}>
+              {months} bulan
+            </option>
+          ))}
+        </Select>
+        <span className="text-xs font-normal text-brand-400">
+          24, 36, 48, atau 60 bulan
+        </span>
+      </div>
+      <Input
+        label="Bunga per tahun (%)"
+        type="number"
+        inputMode="decimal"
+        min={0}
+        max={30}
+        step={0.1}
+        value={rate}
+        onChange={(event) => setRate(event.target.value)}
+        hint="Umumnya 6 sampai 12 persen"
+        error={
+          rate.trim() !== "" && (rateValue < 0 || rateValue > 30)
+            ? "Bunga harus 0 sampai 30 persen."
+            : undefined
+        }
+      />
+    </div>
+  );
+  const monthlyCard = (
+    <div className="rounded-xl bg-brand-50 p-4">
+      <p className="text-sm text-brand-400">Perkiraan cicilan per bulan</p>
+      <p className="mt-1 text-2xl font-bold text-brand-600">
+        {validLoan ? formatRupiah(loan) : "Periksa kembali input"}
+      </p>
+      <p className="mt-2 text-sm text-brand-600">
+        Total pembayaran:{" "}
+        {validLoan ? formatRupiah(totalPayment) : "Periksa input di atas"}
+      </p>
+      <p className="mt-2 text-xs text-brand-400">
+        Estimasi flat, bukan jadwal resmi lembaga leasing.
+      </p>
+    </div>
+  );
+  const startCard = validLoan ? (
+    <div className="rounded-xl bg-brand-50 p-4">
+      <p className="text-sm text-brand-400">Cicilan per bulan mulai dari</p>
+      <p className="mt-1 text-2xl font-bold text-brand-600">
+        {formatRupiah(tenorPlans[tenorPlans.length - 1].monthly)}
+      </p>
+      <dl className="mt-3 grid gap-2 rounded-lg bg-white p-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <dt className="text-brand-400">Total DP (TDP)</dt>
+          <dd className="font-semibold text-brand-600">
+            {formatRupiah(tenorPlans[tenorPlans.length - 1].tdp)}
+          </dd>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <dt className="text-brand-400">Pokok dibiayai</dt>
+          <dd className="font-semibold text-brand-600">
+            {formatRupiah(principal)}
+          </dd>
+        </div>
+      </dl>
+    </div>
+  ) : null;
+  const tenorCard = validLoan ? (
+    <div>
+      <h3 className="text-base font-bold text-brand-600">
+        Informasi masa tenor dan cicilan Anda
+      </h3>
+      <div
+        className={`mt-3 grid gap-3 ${
+          wide ? "sm:grid-cols-2 lg:grid-cols-4" : ""
+        }`}
+      >
+        {tenorPlans.map((plan) => (
+          <div
+            key={plan.months}
+            className={`rounded-xl border p-3 ${
+              plan.months === termValue
+                ? "border-accent-400 bg-accent-50"
+                : "border-silver bg-white"
+            }`}
+          >
+            {wide ? (
+              <div>
+                <p className="text-sm font-bold text-brand-600">
+                  {plan.months} Bulan
+                </p>
+                <dl className="mt-2 grid gap-1 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-brand-400">Cicilan</dt>
+                    <dd className="font-semibold text-brand-600">
+                      {formatRupiah(plan.monthly)}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-brand-400">TDP</dt>
+                    <dd className="font-semibold text-brand-600">
+                      {formatRupiah(plan.tdp)}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <p className="text-xs text-brand-400">Tenor</p>
+                  <p className="mt-0.5 text-xs font-semibold text-brand-600 sm:text-sm">
+                    {plan.months} Bulan
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-brand-400">TDP</p>
+                  <p className="mt-0.5 text-xs font-semibold text-brand-600 sm:text-sm">
+                    {formatRupiah(plan.tdp)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-brand-400">Cicilan per Bln</p>
+                  <p className="mt-0.5 text-xs font-semibold text-brand-600 sm:text-sm">
+                    {formatRupiah(plan.monthly)}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs text-brand-400">
+        TDP = DP + cicilan pertama. Angka bersifat simulasi dan tidak mengikat.
+      </p>
+    </div>
+  ) : null;
+  if (wide) {
+    return (
+      <>
+        {formFields}
+        <div
+          className={`mt-5 grid gap-4 ${validLoan ? "lg:grid-cols-2" : ""}`}
+        >
+          {monthlyCard}
+          {startCard}
+        </div>
+        {tenorCard ? <div className="mt-5">{tenorCard}</div> : null}
+      </>
+    );
+  }
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <RupiahInput
-          label="Harga mobil"
-          placeholder="Contoh: 250.000.000"
-          value={loanPrice}
-          onValueChange={setLoanPrice}
-          error={
-            loanPrice.trim() !== "" && loanPriceValue <= 0
-              ? "Harga mobil harus lebih dari 0."
-              : undefined
-          }
-        />
-        <RupiahInput
-          label="Uang muka (DP)"
-          value={downPayment}
-          onValueChange={setDownPayment}
-          error={
-            loanPriceValue > 0 &&
-            downPayment.trim() !== "" &&
-            (downPaymentValue < 0 || downPaymentValue >= loanPriceValue)
-              ? "DP harus lebih kecil dari harga mobil."
-              : undefined
-          }
-        />
-        <div className="grid content-start gap-1.5">
-          <Select
-            label="Tenor (bulan)"
-            value={term}
-            onChange={(event) => setTerm(event.target.value)}
-          >
-            {[24, 36, 48, 60].map((months) => (
-              <option value={String(months)} key={months}>
-                {months} bulan
-              </option>
-            ))}
-          </Select>
-          <span className="text-xs font-normal text-brand-400">
-            24, 36, 48, atau 60 bulan
-          </span>
-        </div>
-        <Input
-          label="Bunga per tahun (%)"
-          type="number"
-          inputMode="decimal"
-          min={0}
-          max={30}
-          step={0.1}
-          value={rate}
-          onChange={(event) => setRate(event.target.value)}
-          hint="Umumnya 6 sampai 12 persen"
-          error={
-            rate.trim() !== "" && (rateValue < 0 || rateValue > 30)
-              ? "Bunga harus 0 sampai 30 persen."
-              : undefined
-          }
-        />
-      </div>
-      <div className="mt-5 rounded-xl bg-brand-50 p-4">
-        <p className="text-sm text-brand-400">Perkiraan cicilan per bulan</p>
-        <p className="mt-1 text-2xl font-bold text-brand-600">
-          {validLoan ? formatRupiah(loan) : "Periksa kembali input"}
-        </p>
-        <p className="mt-2 text-sm text-brand-600">
-          Total pembayaran:{" "}
-          {validLoan ? formatRupiah(totalPayment) : "Periksa input di atas"}
-        </p>
-        <p className="mt-2 text-xs text-brand-400">
-          Estimasi flat, bukan jadwal resmi lembaga leasing.
-        </p>
-      </div>
-      {validLoan ? (
-        <>
-          <div className="mt-5 rounded-xl bg-brand-50 p-4">
-            <p className="text-sm text-brand-400">
-              Cicilan per bulan mulai dari
-            </p>
-            <p className="mt-1 text-2xl font-bold text-brand-600">
-              {formatRupiah(tenorPlans[tenorPlans.length - 1].monthly)}
-            </p>
-            <dl className="mt-3 grid gap-2 rounded-lg bg-white p-3 text-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <dt className="text-brand-400">Total DP (TDP)</dt>
-                <dd className="font-semibold text-brand-600">
-                  {formatRupiah(tenorPlans[tenorPlans.length - 1].tdp)}
-                </dd>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <dt className="text-brand-400">Pokok dibiayai</dt>
-                <dd className="font-semibold text-brand-600">
-                  {formatRupiah(principal)}
-                </dd>
-              </div>
-            </dl>
-          </div>
-          <div className="mt-5">
-            <h3 className="text-base font-bold text-brand-600">
-              Informasi masa tenor dan cicilan Anda
-            </h3>
-            <div className="mt-3 grid gap-3">
-              {tenorPlans.map((plan) => (
-                <div
-                  key={plan.months}
-                  className={`rounded-xl border p-3 ${
-                    plan.months === termValue
-                      ? "border-accent-400 bg-accent-50"
-                      : "border-silver bg-white"
-                  }`}
-                >
-                  <div className="grid grid-cols-3 gap-2">
-                    <div>
-                      <p className="text-xs text-brand-400">Tenor</p>
-                      <p className="mt-0.5 text-xs font-semibold text-brand-600 sm:text-sm">
-                        {plan.months} Bulan
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-brand-400">TDP</p>
-                      <p className="mt-0.5 text-xs font-semibold text-brand-600 sm:text-sm">
-                        {formatRupiah(plan.tdp)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-brand-400">Cicilan per Bln</p>
-                      <p className="mt-0.5 text-xs font-semibold text-brand-600 sm:text-sm">
-                        {formatRupiah(plan.monthly)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <p className="mt-3 text-xs text-brand-400">
-              TDP = DP + cicilan pertama. Angka bersifat simulasi dan tidak
-              mengikat.
-            </p>
-          </div>
-        </>
-      ) : null}
+      {formFields}
+      <div className="mt-5">{monthlyCard}</div>
+      {startCard ? <div className="mt-5">{startCard}</div> : null}
+      {tenorCard ? <div className="mt-5">{tenorCard}</div> : null}
     </>
   );
 }
@@ -1955,7 +2006,7 @@ export function CarDetailPage({
           ) : null}
         </section>
       </div>
-      <div className="mt-12 grid gap-6 lg:grid-cols-2">
+      <div className="mt-12 grid gap-6">
         <Card>
           <h2 className="text-2xl font-bold text-brand-600">
             Laporan Inspeksi
@@ -1964,7 +2015,7 @@ export function CarDetailPage({
             Diisi oleh penjual, bukan pemeriksaan AUTONEX.
           </p>
           {car.inspection ? (
-            <dl className="mt-5 grid gap-4 sm:grid-cols-2">
+            <dl className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 ["Kondisi mesin", car.inspection.engine],
                 ["Kondisi bodi dan cat", car.inspection.body],
@@ -2001,11 +2052,9 @@ export function CarDetailPage({
             Perkiraan bunga flat per tahun. Hasil tidak disimpan.
           </p>
           <div className="mt-5">
-            <InstallmentSimulator initialPrice={car.price} />
+            <InstallmentSimulator initialPrice={car.price} wide />
           </div>
         </Card>
-      </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>
           <h2 className="text-xl font-bold text-brand-600">Ajukan Penawaran</h2>
           <p className="mt-1 text-xs text-brand-400">
@@ -2014,7 +2063,7 @@ export function CarDetailPage({
               : "Masuk untuk mengajukan penawaran."}
           </p>
           <form
-            className="mt-4 grid gap-4"
+            className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
             onSubmit={(e) => void submitOffer(e)}
           >
             <RupiahInput
@@ -2024,7 +2073,12 @@ export function CarDetailPage({
               placeholder="Masukkan nominal rupiah"
               prefix="Rp."
             />
-            <Button type="submit" loading={offerBusy} disabled={offerBusy}>
+            <Button
+              type="submit"
+              loading={offerBusy}
+              disabled={offerBusy}
+              className="sm:px-8"
+            >
               Ajukan Penawaran
             </Button>
           </form>
@@ -2049,7 +2103,7 @@ export function CarDetailPage({
               : "Masuk untuk meminta test drive."}
           </p>
           <form
-            className="mt-4 grid gap-4"
+            className="mt-4 grid gap-4 sm:grid-cols-2"
             onSubmit={(e) => void submitDrive(e)}
           >
             <Input
@@ -2059,22 +2113,6 @@ export function CarDetailPage({
               placeholder="Nama Anda"
               maxLength={100}
             />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Input
-                label="Tanggal"
-                type="date"
-                value={testDate}
-                onChange={(event) => setTestDate(event.target.value)}
-              />
-              <Input
-                label="Jam (08:00 - 17:00)"
-                type="time"
-                min="08:00"
-                max="17:00"
-                value={testTime}
-                onChange={(event) => setTestTime(event.target.value)}
-              />
-            </div>
             <Input
               label="Nomor telepon"
               type="tel"
@@ -2084,13 +2122,34 @@ export function CarDetailPage({
               hint="10 sampai 15 digit angka"
             />
             <Input
-              label="Catatan (opsional)"
-              value={driveNote}
-              onChange={(event) => setDriveNote(event.target.value)}
-              placeholder="Contoh: Ingin cek kondisi AC dan kaki-kaki"
-              maxLength={500}
+              label="Tanggal"
+              type="date"
+              value={testDate}
+              onChange={(event) => setTestDate(event.target.value)}
             />
-            <Button type="submit" loading={driveBusy} disabled={driveBusy}>
+            <Input
+              label="Jam (08:00 - 17:00)"
+              type="time"
+              min="08:00"
+              max="17:00"
+              value={testTime}
+              onChange={(event) => setTestTime(event.target.value)}
+            />
+            <div className="sm:col-span-2">
+              <Input
+                label="Catatan (opsional)"
+                value={driveNote}
+                onChange={(event) => setDriveNote(event.target.value)}
+                placeholder="Contoh: Ingin cek kondisi AC dan kaki-kaki"
+                maxLength={500}
+              />
+            </div>
+            <Button
+              type="submit"
+              loading={driveBusy}
+              disabled={driveBusy}
+              className="sm:col-span-2"
+            >
               Pesan Test Drive
             </Button>
           </form>

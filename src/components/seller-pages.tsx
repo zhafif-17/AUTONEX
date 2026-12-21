@@ -179,7 +179,7 @@ export function SellerListingsPage() {
       ) : items.length ? (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-3">
-            <div className="relative min-w-0 flex-1">
+            <div className="relative min-w-0 flex-1 basis-full sm:basis-0">
               <label className="sr-only" htmlFor="seller-cari-iklan">Cari iklan</label>
               <input
                 id="seller-cari-iklan"
@@ -191,11 +191,11 @@ export function SellerListingsPage() {
               />
               <Search size={16} aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-brand-400" />
             </div>
-            <div className="relative">
+            <div className="relative min-w-0 flex-1 sm:flex-none">
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="min-h-11 appearance-none rounded-lg border border-silver bg-white pl-3 pr-10 text-sm text-brand-600 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+                className="min-h-11 w-full appearance-none rounded-lg border border-silver bg-white pl-3 pr-10 text-sm text-brand-600 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
                 aria-label="Filter status"
               >
                 <option value="">Semua status</option>
@@ -207,11 +207,11 @@ export function SellerListingsPage() {
               </select>
               <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-brand-400" />
             </div>
-            <div className="relative">
+            <div className="relative min-w-0 flex-1 sm:flex-none">
               <select
                 value={urutkan}
                 onChange={(e) => setUrutkan(e.target.value)}
-                className="min-h-11 appearance-none rounded-lg border border-silver bg-white pl-3 pr-10 text-sm text-brand-600 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+                className="min-h-11 w-full appearance-none rounded-lg border border-silver bg-white pl-3 pr-10 text-sm text-brand-600 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
                 aria-label="Urutkan"
               >
                 <option value="terbaru">Terbaru</option>
@@ -294,13 +294,13 @@ export function SellerListingsPage() {
           </div>
           <div className="grid gap-3 md:hidden">
             {iklanTampil.map((car) => (
-              <Card key={car.id}>
+              <Card key={car.id} className="!p-4 md:!p-6">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <h2 className="font-semibold text-brand-600">
                       {car.merk.nama} {car.model} {car.tahun}
                     </h2>
-                    <p className="mt-1 text-sm text-brand-400">
+                    <p className="mt-0.5 text-sm text-brand-400">
                       {formatRupiah(car.harga)}
                     </p>
                   </div>
@@ -308,28 +308,28 @@ export function SellerListingsPage() {
                     {statusLabel(car.status)}
                   </Badge>
                 </div>
-                <dl className="mt-4 grid grid-cols-3 gap-2 text-xs">
+                <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-silver pt-3 text-xs">
                   <div>
                     <dt className="text-brand-400">Dilihat</dt>
-                    <dd className="font-semibold text-brand-600">
+                    <dd className="mt-0.5 font-semibold text-brand-600">
                       {car.statistik.dilihat}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-brand-400">Wishlist</dt>
-                    <dd className="font-semibold text-brand-600">
+                    <dd className="mt-0.5 font-semibold text-brand-600">
                       {car.statistik.wishlist}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-brand-400">Penawaran</dt>
-                    <dd className="font-semibold text-brand-600">
+                    <dd className="mt-0.5 font-semibold text-brand-600">
                       {car.statistik.penawaran}
                     </dd>
                   </div>
                 </dl>
                 <Link
-                  className="mt-3 inline-flex min-h-11 items-center font-semibold text-accent-600"
+                  className="mt-1 inline-flex min-h-11 items-center font-semibold text-accent-600"
                   href={`/penjual/iklan/${car.id}`}
                 >
                   Edit iklan

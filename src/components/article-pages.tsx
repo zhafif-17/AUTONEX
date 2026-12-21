@@ -89,7 +89,7 @@ export function ArticlesPage({ articles }: { articles: Article[] }) {
       />
 
       <div
-        className="mb-6 flex flex-wrap gap-2"
+        className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
         role="group"
         aria-label="Filter kategori artikel"
       >
@@ -101,7 +101,7 @@ export function ArticlesPage({ articles }: { articles: Article[] }) {
               type="button"
               aria-pressed={active}
               onClick={() => setCategory(item)}
-              className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium transition-colors ${
+              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-sm font-medium transition-colors ${
                 active
                   ? "border-brand-600 bg-brand-600 text-white"
                   : "border-silver bg-white text-brand-600 hover:border-accent-300 hover:text-accent-600"
