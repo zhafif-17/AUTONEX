@@ -171,6 +171,23 @@ export function Badge({
     </span>
   );
 }
+export function UnreadBadge({
+  count,
+  className = "",
+}: {
+  count: number;
+  className?: string;
+}) {
+  if (count <= 0) return null;
+  return (
+    <span
+      aria-label={`${count} pesan belum dibaca`}
+      className={`inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white ${className}`}
+    >
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
 export function PageTitle({
   title,
   description,

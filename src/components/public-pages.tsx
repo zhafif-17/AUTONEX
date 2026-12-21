@@ -30,6 +30,7 @@ import {
 import { carHref, formatNumber, formatRupiah, type Car } from "@/lib/data";
 import { articleHref, type Article } from "@/lib/articles";
 import { apiFetch, VERIFIKASI_META_KEY, type VerifikasiMeta } from "@/lib/api";
+import { showToast } from "@/lib/notify";
 import {
   formatTanggal,
   type ApiProfilPenjualPublik,
@@ -1679,20 +1680,21 @@ export function CarDetailPage({
           method: "DELETE",
         });
         setInWishlist(false);
-        setNoticeTone("info");
-        setNotice("Mobil dihapus dari wishlist.");
+        void showToast("info", "Dihapus dari wishlist.");
       } else {
         await apiFetch("/api/wishlist", {
           method: "POST",
           body: JSON.stringify({ mobilId: car.id }),
         });
         setInWishlist(true);
-        setNoticeTone("info");
-        setNotice("Mobil ditambahkan ke wishlist.");
+        void showToast(
+          "success",
+          `${car.brand} ${car.model} ditambahkan ke wishlist.`,
+        );
       }
     } catch (caught) {
-      setNoticeTone("error");
-      setNotice(
+      void showToast(
+        "error",
         caught instanceof Error
           ? caught.message
           : "Gagal memperbarui wishlist.",

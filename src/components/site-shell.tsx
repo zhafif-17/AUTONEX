@@ -18,10 +18,17 @@ import {
   MessageCircle,
   Search,
 } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { io } from "socket.io-client";
+import { apiFetch, apiSocketOrigin } from "@/lib/api";
 import type { ApiKatalog } from "@/lib/api-types";
+import {
+  fetchUnreadChatCount,
+  UNREAD_CHAT_EVENT,
+  type UnreadChatDetail,
+} from "@/lib/unread-chat";
 import { useAuth } from "@/components/auth-provider";
 import { MobileSidebar } from "@/components/mobile-sidebar";
+import { UnreadBadge } from "@/components/ui";
 
 type PublicLink = {
   href: string;
@@ -79,6 +86,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterStatus, setNewsletterStatus] = useState("");
   const [newsletterBusy, setNewsletterBusy] = useState(false);
+  const [unreadChat, setUnreadChat] = useState(0);
   const sellerWorkspace =
     pathname.startsWith("/penjual/iklan") ||
     pathname === "/penjual/calon-pembeli" ||
@@ -136,6 +144,46 @@ export function SiteShell({ children }: { children: ReactNode }) {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!account || account.role === "ADMIN") {
+      setUnreadChat(0);
+      return;
+    }
+    let active = true;
+    const refresh = () => {
+      fetchUnreadChatCount()
+        .then((jumlah) => {
+          if (active) setUnreadChat(jumlah);
+        })
+        .catch(() => null);
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 30000);
+    const socket = io(`${apiSocketOrigin()}/chat`, {
+      withCredentials: true,
+      transports: ["websocket", "polling"],
+    });
+    socket.on("pesan:baru", refresh);
+    const onUnread = (event: Event) => {
+      const jumlah = (event as CustomEvent<UnreadChatDetail>).detail?.jumlah;
+      if (typeof jumlah === "number") setUnreadChat(jumlah);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    window.addEventListener(UNREAD_CHAT_EVENT, onUnread);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      socket.disconnect();
+      window.removeEventListener(UNREAD_CHAT_EVENT, onUnread);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [account?.id, account?.role]);
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   function submitSearch(event: FormEvent<HTMLFormElement>) {
@@ -444,6 +492,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         roleLabel={roleLabel}
         isActive={isLinkActive}
         onLogout={logout}
+        unreadChat={unreadChat}
       />
       {area === "public" ? (
         <main className="w-full min-w-0 flex-1">{children}</main>
@@ -469,10 +518,13 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 {workspaceLinks.map((item) => (
                   <Link
                     key={item.href}
-                    className={`flex min-h-11 shrink-0 items-center rounded-lg px-3 text-sm font-medium transition-colors ${isLinkActive(item.href) ? (area === "buyer" ? "bg-brand-100 text-brand-600" : "bg-brand-700 text-white") : area === "buyer" ? "text-brand-400 hover:bg-brand-50 hover:text-brand-600" : "text-brand-200 hover:bg-brand-800 hover:text-white"}`}
+                    className={`flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors ${isLinkActive(item.href) ? (area === "buyer" ? "bg-brand-100 text-brand-600" : "bg-brand-700 text-white") : area === "buyer" ? "text-brand-400 hover:bg-brand-50 hover:text-brand-600" : "text-brand-200 hover:bg-brand-800 hover:text-white"}`}
                     href={item.href}
                   >
                     {item.label}
+                    {item.href === "/chat" ? (
+                      <UnreadBadge count={unreadChat} className="ml-auto" />
+                    ) : null}
                   </Link>
                 ))}
               </nav>

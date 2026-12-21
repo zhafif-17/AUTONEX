@@ -28,6 +28,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { AuthAccount } from "@/components/auth-provider";
+import { UnreadBadge } from "@/components/ui";
 
 type SidebarLink = {
   href: string;
@@ -44,6 +45,7 @@ type MobileSidebarProps = {
   roleLabel: string;
   isActive: (href: string) => boolean;
   onLogout: () => void;
+  unreadChat: number;
 };
 
 const mainLinks: SidebarLink[] = [
@@ -94,6 +96,7 @@ export function MobileSidebar({
   roleLabel,
   isActive,
   onLogout,
+  unreadChat,
 }: MobileSidebarProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -238,6 +241,9 @@ export function MobileSidebar({
                           }
                         />
                         {item.label}
+                        {item.href === "/chat" ? (
+                          <UnreadBadge count={unreadChat} className="ml-auto" />
+                        ) : null}
                       </Link>
                     </li>
                   );

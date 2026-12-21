@@ -26,6 +26,8 @@ const PILIH_PERCAKAPAN = {
   mobilId: true,
   pembeliId: true,
   penjualId: true,
+  dibacaPembeliPada: true,
+  dibacaPenjualPada: true,
   createdAt: true,
   pembeli: {
     select: {
@@ -89,7 +91,11 @@ function pihak(user: BarisPercakapan["pembeli"]) {
   };
 }
 
-export function ringkasPercakapan(item: BarisPercakapan, userId: string) {
+export function ringkasPercakapan(
+  item: BarisPercakapan,
+  userId: string,
+  belumDibaca = 0,
+) {
   const sebagaiPembeli = item.pembeliId === userId;
   const pesanTerakhir = item.pesan[0] ?? null;
 
@@ -102,6 +108,7 @@ export function ringkasPercakapan(item: BarisPercakapan, userId: string) {
     createdAt: item.createdAt,
     lawanBicara: sebagaiPembeli ? pihak(item.penjual) : pihak(item.pembeli),
     jumlahPesan: item._count.pesan,
+    belumDibaca,
     pesanTerakhir: pesanTerakhir ? ringkasPesan(pesanTerakhir) : null,
     mobil: {
       id: item.mobil.id,
@@ -201,9 +208,77 @@ export class ChatService {
       select: PILIH_PERCAKAPAN,
     });
 
+    const ids = baris.map((item) => item.id);
+    const pesanMasuk = ids.length
+      ? await this.prisma.pesan.findMany({
+          where: { percakapanId: { in: ids }, pengirimId: { not: aktor.id } },
+          select: { percakapanId: true, createdAt: true },
+        })
+      : [];
+    const petaPesan = new Map<string, Date[]>();
+    for (const pesan of pesanMasuk) {
+      const daftar = petaPesan.get(pesan.percakapanId) ?? [];
+      daftar.push(pesan.createdAt);
+      petaPesan.set(pesan.percakapanId, daftar);
+    }
+
     return baris
       .sort((a, b) => waktuTerakhir(b) - waktuTerakhir(a))
-      .map((item) => ringkasPercakapan(item, aktor.id));
+      .map((item) => {
+        const dibacaPada =
+          item.pembeliId === aktor.id
+            ? item.dibacaPembeliPada
+            : item.dibacaPenjualPada;
+        const belumDibaca = (petaPesan.get(item.id) ?? []).filter(
+          (createdAt) => !dibacaPada || createdAt > dibacaPada,
+        ).length;
+        return ringkasPercakapan(item, aktor.id, belumDibaca);
+      });
+  }
+
+  async jumlahBelumDibaca(aktor: PenggunaSesi) {
+    const daftar = await this.daftar(aktor);
+    return daftar.reduce((total, item) => total + item.belumDibaca, 0);
+  }
+
+  async tandaiDibaca(aktor: PenggunaSesi, percakapanId: string) {
+    if (!ID_VALID.test(percakapanId)) {
+      throw new NotFoundException("Percakapan tidak ditemukan.");
+    }
+
+    const item = await this.prisma.percakapan.findFirst({
+      where: {
+        id: percakapanId,
+        OR: [{ pembeliId: aktor.id }, { penjualId: aktor.id }],
+      },
+      select: { id: true, pembeliId: true },
+    });
+
+    if (!item) {
+      throw new NotFoundException("Percakapan tidak ditemukan.");
+    }
+
+    await this.prisma.percakapan.update({
+      where: { id: item.id },
+      data:
+        item.pembeliId === aktor.id
+          ? { dibacaPembeliPada: new Date() }
+          : { dibacaPenjualPada: new Date() },
+    });
+
+    return { ok: true, jumlah: await this.jumlahBelumDibaca(aktor) };
+  }
+
+  async lawanId(percakapanId: string, userId: string): Promise<string | null> {
+    if (!ID_VALID.test(percakapanId)) return null;
+    const item = await this.prisma.percakapan.findUnique({
+      where: { id: percakapanId },
+      select: { pembeliId: true, penjualId: true },
+    });
+    if (!item) return null;
+    if (item.pembeliId === userId) return item.penjualId;
+    if (item.penjualId === userId) return item.pembeliId;
+    return null;
   }
 
   async detail(aktor: PenggunaSesi, percakapanId: string) {
@@ -229,8 +304,18 @@ export class ChatService {
       throw new NotFoundException("Percakapan tidak ditemukan.");
     }
 
+    const dibacaPada =
+      item.pembeliId === aktor.id
+        ? item.dibacaPembeliPada
+        : item.dibacaPenjualPada;
+    const belumDibaca = item.pesan.filter(
+      (pesan) =>
+        pesan.pengirimId !== aktor.id &&
+        (!dibacaPada || pesan.createdAt > dibacaPada),
+    ).length;
+
     return {
-      ...ringkasPercakapan(item, aktor.id),
+      ...ringkasPercakapan(item, aktor.id, belumDibaca),
       pesan: item.pesan.map(ringkasPesan),
     };
   }

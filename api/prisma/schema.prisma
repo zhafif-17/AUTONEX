@@ -168,15 +168,17 @@ model Penawaran {
 }
 
 model Percakapan {
-  id        String   @id @default(cuid())
-  mobilId   String
-  pembeliId String
-  penjualId String
-  createdAt DateTime @default(now())
-  mobil     Mobil    @relation(fields: [mobilId], references: [id])
-  pembeli   User     @relation("PembeliPercakapan", fields: [pembeliId], references: [id])
-  penjual   User     @relation("PenjualPercakapan", fields: [penjualId], references: [id])
-  pesan     Pesan[]
+  id                 String    @id @default(cuid())
+  mobilId            String
+  pembeliId          String
+  penjualId          String
+  dibacaPembeliPada  DateTime?
+  dibacaPenjualPada  DateTime?
+  createdAt          DateTime  @default(now())
+  mobil              Mobil     @relation(fields: [mobilId], references: [id])
+  pembeli            User      @relation("PembeliPercakapan", fields: [pembeliId], references: [id])
+  penjual            User      @relation("PenjualPercakapan", fields: [penjualId], references: [id])
+  pesan              Pesan[]
 
   @@unique([mobilId, pembeliId])
 }

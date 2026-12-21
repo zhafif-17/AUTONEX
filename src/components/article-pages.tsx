@@ -274,7 +274,7 @@ export function ArticleDetailPage({
           </div>
         </div>
 
-        <aside className="grid content-start gap-4 lg:sticky lg:top-6">
+        <aside className="grid content-start gap-4 lg:sticky lg:top-32">
           <div className="rounded-2xl border border-silver bg-white p-5 shadow-card">
             <h2 className="text-base font-bold text-brand-600">
               Butuh bantuan memilih?

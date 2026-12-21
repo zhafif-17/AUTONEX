@@ -16,6 +16,12 @@ export class ChatController {
     return { percakapan: await this.chat.daftar(aktorDari(req)) };
   }
 
+  /** GET /api/percakapan/belum-dibaca */
+  @Get("belum-dibaca")
+  async belumDibaca(@Req() req: Request) {
+    return { jumlah: await this.chat.jumlahBelumDibaca(aktorDari(req)) };
+  }
+
   /** GET /api/percakapan/:id */
   @Get(":id")
   async detail(@Param("id") id: string, @Req() req: Request) {
@@ -27,5 +33,11 @@ export class ChatController {
   @Peran("BUYER")
   async buat(@Body() dto: BuatPercakapanDto, @Req() req: Request) {
     return this.chat.buat(aktorDari(req), dto);
+  }
+
+  /** POST /api/percakapan/:id/baca */
+  @Post(":id/baca")
+  async tandaiDibaca(@Param("id") id: string, @Req() req: Request) {
+    return this.chat.tandaiDibaca(aktorDari(req), id);
   }
 }

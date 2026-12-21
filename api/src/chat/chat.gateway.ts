@@ -16,6 +16,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { ChatService } from "./chat.service";
 
 const ROOM = (percakapanId: string) => `percakapan:${percakapanId}`;
+const ROOM_PENGGUNA = (userId: string) => `pengguna:${userId}`;
 const JENDELA_RATE_MS = 10_000;
 const MAKS_PESAN_PER_JENDELA = 20;
 
@@ -106,6 +107,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection {
   handleConnection(socket: Socket): void {
     const pengguna = socket.data.pengguna as PenggunaSesi | undefined;
     if (pengguna) {
+      void socket.join(ROOM_PENGGUNA(pengguna.id));
       this.log.log(`Socket terhubung: ${pengguna.email}.`);
     }
   }
@@ -176,6 +178,13 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection {
     try {
       const pesan = await this.chat.kirimPesan(pengguna.id, percakapanId, isi);
       this.server.to(ROOM(percakapanId)).emit("pesan:baru", pesan);
+      const lawanId = await this.chat.lawanId(percakapanId, pengguna.id);
+      if (lawanId) {
+        this.server
+          .to(ROOM_PENGGUNA(lawanId))
+          .except(ROOM(percakapanId))
+          .emit("pesan:baru", pesan);
+      }
       return { ok: true, pesan };
     } catch (error) {
       return { ok: false, pesan: pesanGalat(error) };

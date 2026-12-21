@@ -6,6 +6,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { io, type Socket } from "socket.io-client";
 import { apiFetch, ApiError, apiSocketOrigin } from "@/lib/api";
 import { carHref, formatRupiah } from "@/lib/data";
+import { showToast } from "@/lib/notify";
+import { markConversationRead } from "@/lib/unread-chat";
 import type { DemoRole } from "@/lib/demo-accounts";
 import {
   formatTanggal,
@@ -25,6 +27,7 @@ import {
   EmptyState,
   Input,
   PageTitle,
+  UnreadBadge,
 } from "@/components/ui";
 import { useAuth } from "@/components/auth-provider";
 
@@ -659,16 +662,22 @@ export function ChatListPage() {
                 href={`/chat/${chat.id}`}
                 className="flex min-h-20 flex-col justify-center gap-1 py-3 hover:bg-brand-50 sm:flex-row sm:items-center sm:justify-between sm:px-3"
               >
-                <div>
-                  <p className="font-semibold text-brand-600">
-                    {chat.mobil.merk.nama} {chat.mobil.model} {chat.mobil.tahun}
-                  </p>
-                  <p className="text-sm text-brand-400">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="font-semibold text-brand-600">
+                      {chat.mobil.merk.nama} {chat.mobil.model}{" "}
+                      {chat.mobil.tahun}
+                    </p>
+                    <UnreadBadge count={chat.belumDibaca} />
+                  </div>
+                  <p
+                    className={`truncate text-sm ${chat.belumDibaca > 0 ? "font-semibold text-brand-600" : "text-brand-400"}`}
+                  >
                     {chat.lawanBicara.namaToko ?? chat.lawanBicara.nama} ·{" "}
                     {chat.pesanTerakhir?.isi ?? "Belum ada pesan"}
                   </p>
                 </div>
-                <span className="text-xs text-brand-400">
+                <span className="shrink-0 text-xs text-brand-400">
                   {chat.pesanTerakhir
                     ? formatWaktu(chat.pesanTerakhir.createdAt)
                     : formatWaktu(chat.createdAt)}
@@ -706,6 +715,14 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
   const [notice, setNotice] = useState("");
   const [sending, setSending] = useState(false);
   const socketRef = useRef<Socket | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    const element = textareaRef.current;
+    if (!element) return;
+    element.style.height = "auto";
+    element.style.height = `${Math.min(element.scrollHeight, 160)}px`;
+  }, [text]);
 
   useEffect(() => {
     let active = true;
@@ -718,6 +735,7 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
         if (!active) return;
         setConversation(data.percakapan);
         setMessages(data.percakapan.pesan ?? []);
+        void markConversationRead(conversationId).catch(() => null);
       })
       .catch((caught) => {
         if (!active) return;
@@ -759,6 +777,9 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
           ? current
           : [...current, pesan],
       );
+      if (pesan.pengirimId !== account.id) {
+        void markConversationRead(conversation.id).catch(() => null);
+      }
     });
 
     return () => {
@@ -774,7 +795,10 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
     if (!value || value.length > 1000) return;
     const socket = socketRef.current;
     if (!socket || !connected) {
-      setNotice("Koneksi chat belum siap. Tunggu sebentar lalu coba lagi.");
+      const message =
+        "Koneksi chat belum siap. Tunggu sebentar lalu coba lagi.";
+      setNotice(message);
+      void showToast("warning", message);
       return;
     }
 
@@ -785,15 +809,17 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
       (hasil: { ok: boolean; pesan?: string | ApiPesan }) => {
         setSending(false);
         if (!hasil?.ok) {
-          setNotice(
+          const message =
             typeof hasil?.pesan === "string"
               ? hasil.pesan
-              : "Pesan gagal dikirim.",
-          );
+              : "Pesan gagal dikirim.";
+          setNotice(message);
+          void showToast("error", message);
           return;
         }
         setText("");
         setNotice("");
+        void showToast("success", "Pesan terkirim.");
       },
     );
   }
@@ -883,12 +909,13 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
             Tulis pesan
           </label>
           <textarea
+            ref={textareaRef}
             id="chat-message"
-            rows={3}
+            rows={1}
             maxLength={1000}
             value={text}
             onChange={(event) => setText(event.target.value)}
-            className="w-full resize-y rounded-lg border border-silver p-3 text-sm focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+            className="max-h-40 w-full resize-none overflow-y-auto rounded-lg border border-silver px-3 py-2.5 text-sm focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
             placeholder={
               conversation.peran === "PENJUAL"
                 ? "Tulis pesan untuk pembeli"

@@ -253,6 +253,7 @@ export type ApiPercakapan = {
   createdAt: string;
   lawanBicara: { id: string; nama: string; namaToko: string | null };
   jumlahPesan: number;
+  belumDibaca: number;
   pesanTerakhir: ApiPesan | null;
   mobil: {
     id: string;
