@@ -27,12 +27,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import {
-  carHref,
-  formatNumber,
-  formatRupiah,
-  type Car,
-} from "@/lib/data";
+import { carHref, formatNumber, formatRupiah, type Car } from "@/lib/data";
 import { articleHref, type Article } from "@/lib/articles";
 import { apiFetch, VERIFIKASI_META_KEY, type VerifikasiMeta } from "@/lib/api";
 import {
@@ -472,6 +467,100 @@ const sortOptions = [
   { value: "cicilan-tinggi", label: "Cicilan: Tinggi ke Rendah" },
 ] as const;
 type SortValue = (typeof sortOptions)[number]["value"];
+const MOBIL_PER_HALAMAN = 9;
+
+function pageWindow(current: number, total: number): Array<number | "gap"> {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, index) => index + 1);
+  }
+  const pages: Array<number | "gap"> = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  if (start > 2) pages.push("gap");
+  for (let page = start; page <= end; page += 1) pages.push(page);
+  if (end < total - 1) pages.push("gap");
+  pages.push(total);
+  return pages;
+}
+
+function CatalogPagination({
+  halaman,
+  totalHalaman,
+  totalItem,
+  onPilih,
+}: {
+  halaman: number;
+  totalHalaman: number;
+  totalItem: number;
+  onPilih: (halaman: number) => void;
+}) {
+  if (totalHalaman <= 1) return null;
+  const mulai = (halaman - 1) * MOBIL_PER_HALAMAN + 1;
+  const selesai = Math.min(totalItem, halaman * MOBIL_PER_HALAMAN);
+  const tombolDasar =
+    "inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-semibold text-brand-600 transition-colors hover:bg-brand-50 disabled:cursor-not-allowed disabled:text-brand-300 disabled:hover:bg-transparent";
+
+  return (
+    <nav
+      aria-label="Navigasi halaman katalog"
+      className="mt-6 flex flex-col items-center justify-between gap-3 rounded-2xl border border-silver bg-white px-4 py-3 sm:flex-row"
+    >
+      <div className="flex flex-wrap items-center justify-center gap-1">
+        <button
+          type="button"
+          onClick={() => onPilih(halaman - 1)}
+          disabled={halaman === 1}
+          className={tombolDasar}
+        >
+          <ChevronLeft size={16} aria-hidden="true" />
+          Sebelumnya
+        </button>
+        <ul className="flex flex-wrap items-center justify-center gap-1">
+          {pageWindow(halaman, totalHalaman).map((item, index) =>
+            item === "gap" ? (
+              <li
+                key={`gap-${index}`}
+                aria-hidden="true"
+                className="px-1 text-sm text-brand-400"
+              >
+                …
+              </li>
+            ) : (
+              <li key={item}>
+                <button
+                  type="button"
+                  onClick={() => onPilih(item)}
+                  aria-label={`Halaman ${item}`}
+                  aria-current={item === halaman ? "page" : undefined}
+                  className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold transition-colors ${
+                    item === halaman
+                      ? "bg-accent-500 text-white"
+                      : "text-brand-600 hover:bg-brand-50"
+                  }`}
+                >
+                  {item}
+                </button>
+              </li>
+            ),
+          )}
+        </ul>
+        <button
+          type="button"
+          onClick={() => onPilih(halaman + 1)}
+          disabled={halaman === totalHalaman}
+          className={tombolDasar}
+        >
+          Berikutnya
+          <ChevronRight size={16} aria-hidden="true" />
+        </button>
+      </div>
+      <p className="text-xs text-brand-400 sm:text-sm">
+        Menampilkan {mulai}–{selesai} dari {totalItem} mobil
+      </p>
+    </nav>
+  );
+}
+
 export function CatalogPage({
   initial = {},
   cars,
@@ -495,6 +584,8 @@ export function CatalogPage({
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [sortBy, setSortBy] = useState<SortValue>("direkomendasikan");
   const [sortOpen, setSortOpen] = useState(false);
+  const [halaman, setHalaman] = useState(1);
+  const hasilRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (window.matchMedia("(min-width: 1024px)").matches) setFilterOpen(true);
   }, []);
@@ -506,6 +597,9 @@ export function CatalogPage({
       document.body.style.overflow = previous;
     };
   }, [mobileFilterOpen, sortOpen]);
+  useEffect(() => {
+    setHalaman(1);
+  }, [applied, sortBy]);
   const filterBrands = [
     ...new Set([...brands, ...(initial.brands ?? [])]),
   ].sort((left, right) => left.localeCompare(right, "id"));
@@ -546,6 +640,19 @@ export function CatalogPage({
     };
     return [...result].sort(comparators[sortBy]);
   }, [applied, sortBy, cars]);
+  const totalHalaman = Math.max(
+    1,
+    Math.ceil(filtered.length / MOBIL_PER_HALAMAN),
+  );
+  const halamanAktif = Math.min(halaman, totalHalaman);
+  const mobilTampil = filtered.slice(
+    (halamanAktif - 1) * MOBIL_PER_HALAMAN,
+    halamanAktif * MOBIL_PER_HALAMAN,
+  );
+  function pindahHalaman(target: number) {
+    setHalaman(Math.min(Math.max(1, target), totalHalaman));
+    hasilRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (invalidYears) return false;
@@ -712,7 +819,7 @@ export function CatalogPage({
             {renderFilterForm(applyFilters)}
           </div>
         </Card>
-        <section aria-live="polite">
+        <section aria-live="polite" ref={hasilRef}>
           <div className="mb-4 grid grid-cols-2 gap-3 lg:hidden">
             <button
               type="button"
@@ -738,17 +845,26 @@ export function CatalogPage({
             </p>
             <label className="hidden items-center gap-2 text-sm text-brand-400 lg:flex">
               <span>Urutkan</span>
-              <select
-                value={sortBy}
-                onChange={(event) => setSortBy(event.target.value as SortValue)}
-                className="min-h-11 rounded-xl border border-silver bg-white px-3 text-sm font-medium text-brand-600"
-              >
-                {sortOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  value={sortBy}
+                  onChange={(event) =>
+                    setSortBy(event.target.value as SortValue)
+                  }
+                  className="min-h-11 appearance-none rounded-xl border border-silver bg-white pl-3 pr-10 text-sm font-medium text-brand-600 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+                >
+                  {sortOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={16}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-brand-400"
+                />
+              </div>
             </label>
           </div>
           {filtered.length === 0 ? (
@@ -758,11 +874,21 @@ export function CatalogPage({
             />
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:gap-5">
-              {filtered.map((car, index) => (
-                <CarCard key={car.slug} car={car} featured={index === 0} />
+              {mobilTampil.map((car, index) => (
+                <CarCard
+                  key={car.slug}
+                  car={car}
+                  featured={halamanAktif === 1 && index === 0}
+                />
               ))}
             </div>
           )}
+          <CatalogPagination
+            halaman={halamanAktif}
+            totalHalaman={totalHalaman}
+            totalItem={filtered.length}
+            onPilih={pindahHalaman}
+          />
         </section>
       </div>
       {mobileFilterOpen ? (
@@ -1438,9 +1564,7 @@ export function CarDetailPage({
     } catch (caught) {
       setNoticeTone("error");
       setNotice(
-        caught instanceof Error
-          ? caught.message
-          : "Gagal memulai percakapan.",
+        caught instanceof Error ? caught.message : "Gagal memulai percakapan.",
       );
       setChatBusy(false);
     }
@@ -1788,7 +1912,10 @@ export function CarDetailPage({
               ? "Tawar harga mobil langsung ke penjual."
               : "Masuk untuk mengajukan penawaran."}
           </p>
-          <form className="mt-4 grid gap-4" onSubmit={(e) => void submitOffer(e)}>
+          <form
+            className="mt-4 grid gap-4"
+            onSubmit={(e) => void submitOffer(e)}
+          >
             <RupiahInput
               label="Nominal penawaran"
               value={offer}
@@ -1820,7 +1947,10 @@ export function CarDetailPage({
               ? "Jadwalkan kunjungan dan test drive bersama penjual."
               : "Masuk untuk meminta test drive."}
           </p>
-          <form className="mt-4 grid gap-4" onSubmit={(e) => void submitDrive(e)}>
+          <form
+            className="mt-4 grid gap-4"
+            onSubmit={(e) => void submitDrive(e)}
+          >
             <Input
               label="Nama lengkap"
               value={driveName}
@@ -1927,6 +2057,35 @@ type GoogleIdentityWindow = Window & {
 };
 
 const googleClientId = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "").trim();
+
+function GoogleMark() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+      />
+    </svg>
+  );
+}
 
 export function LoginPage() {
   const router = useRouter();
@@ -2197,22 +2356,14 @@ export function LoginPage() {
           <span aria-hidden="true" className="h-px flex-1 bg-silver" />
         </div>
         <div className="mt-4 flex flex-col items-center">
-          <div
-            ref={googleButtonRef}
-            className={
-              gisReady && !googlePending
-                ? "flex min-h-12 items-center justify-center"
-                : "hidden"
-            }
-          />
-          {!gisReady || googlePending ? (
+          <div className="relative h-12 w-12">
             <button
               type="button"
               disabled={googlePending}
               aria-label={
                 isRegister ? "Daftar dengan Google" : "Masuk dengan Google"
               }
-              className="mx-auto grid h-12 w-12 place-items-center rounded-full border border-silver bg-white hover:bg-brand-50 disabled:cursor-wait disabled:opacity-60"
+              className="grid h-12 w-12 place-items-center rounded-full border border-silver bg-white transition-colors hover:bg-brand-50 disabled:cursor-wait disabled:opacity-60"
               onClick={() => {
                 if (!googleClientId) {
                   setNotice(
@@ -2227,14 +2378,17 @@ export function LoginPage() {
                 }
               }}
             >
-              <span
-                aria-hidden="true"
-                className="text-xl font-bold text-[#4285F4]"
-              >
-                G
-              </span>
+              <GoogleMark />
             </button>
-          ) : null}
+            <div
+              ref={googleButtonRef}
+              className={`absolute inset-0 flex items-center justify-center overflow-hidden rounded-full ${
+                gisReady && !googlePending
+                  ? "opacity-0"
+                  : "pointer-events-none opacity-0"
+              }`}
+            />
+          </div>
         </div>
         {notice ? (
           <p

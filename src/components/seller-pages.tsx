@@ -4,11 +4,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
 } from "react";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  X,
+} from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { formatNumber, formatRupiah } from "@/lib/data";
 import {
@@ -58,10 +66,31 @@ function statusLabel(status: string) {
   }
 }
 
+const IKLAN_PER_HALAMAN = 10;
+
+function pageWindow(current: number, total: number): Array<number | "gap"> {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, index) => index + 1);
+  }
+  const pages: Array<number | "gap"> = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  if (start > 2) pages.push("gap");
+  for (let page = start; page <= end; page += 1) pages.push(page);
+  if (end < total - 1) pages.push("gap");
+  pages.push(total);
+  return pages;
+}
+
 export function SellerListingsPage() {
   const [items, setItems] = useState<ApiSellerMobil[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [cari, setCari] = useState("");
+  const [filterStatus, setFilterStatus] = useState("");
+  const [urutkan, setUrutkan] = useState("terbaru");
+  const [halaman, setHalaman] = useState(1);
+  const daftarRef = useRef<HTMLDivElement | null>(null);
 
   async function loadListings() {
     setLoading(true);
@@ -83,6 +112,39 @@ export function SellerListingsPage() {
   useEffect(() => {
     void loadListings();
   }, []);
+
+  const tampil = useMemo(() => {
+    const kunci = cari.trim().toLocaleLowerCase("id");
+    const hasil = items.filter((car) => {
+      const judul =
+        `${car.merk.nama} ${car.model} ${car.tahun}`.toLocaleLowerCase("id");
+      return (!kunci || judul.includes(kunci)) && (!filterStatus || car.status === filterStatus);
+    });
+    const urutan: Record<string, (a: ApiSellerMobil, b: ApiSellerMobil) => number> = {
+      terbaru: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      "harga-tinggi": (a, b) => b.harga - a.harga,
+      "harga-rendah": (a, b) => a.harga - b.harga,
+      "dilihat-terbanyak": (a, b) => b.statistik.dilihat - a.statistik.dilihat,
+    };
+    return [...hasil].sort(urutan[urutkan] ?? urutan.terbaru);
+  }, [items, cari, filterStatus, urutkan]);
+
+  const totalHalaman = Math.max(1, Math.ceil(tampil.length / IKLAN_PER_HALAMAN));
+  const halamanAktif = Math.min(halaman, totalHalaman);
+  const iklanTampil = tampil.slice(
+    (halamanAktif - 1) * IKLAN_PER_HALAMAN,
+    halamanAktif * IKLAN_PER_HALAMAN,
+  );
+  useEffect(() => {
+    setHalaman(1);
+  }, [cari, filterStatus, urutkan]);
+  function pindahHalaman(target: number) {
+    setHalaman(Math.min(Math.max(1, target), totalHalaman));
+    daftarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  const filterAktif = cari.trim() !== "" || filterStatus !== "";
+  function hapusFilter() { setCari(""); setFilterStatus(""); setUrutkan("terbaru"); }
 
   return (
     <>
@@ -116,7 +178,70 @@ export function SellerListingsPage() {
         </Card>
       ) : items.length ? (
         <>
-          <div className="hidden overflow-x-auto rounded-2xl border border-silver bg-white md:block">
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <div className="relative min-w-0 flex-1">
+              <label className="sr-only" htmlFor="seller-cari-iklan">Cari iklan</label>
+              <input
+                id="seller-cari-iklan"
+                type="text"
+                value={cari}
+                onChange={(e) => setCari(e.target.value)}
+                placeholder="Cari merek, model, atau tahun…"
+                className="min-h-11 w-full rounded-lg border border-silver bg-white px-3 pr-10 text-sm text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+              />
+              <Search size={16} aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-brand-400" />
+            </div>
+            <div className="relative">
+              <select
+                value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value)}
+                className="min-h-11 appearance-none rounded-lg border border-silver bg-white pl-3 pr-10 text-sm text-brand-600 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+                aria-label="Filter status"
+              >
+                <option value="">Semua status</option>
+                <option value="AKTIF">Aktif</option>
+                <option value="PENDING">Pending</option>
+                <option value="DITOLAK">Ditolak</option>
+                <option value="NONAKTIF">Nonaktif</option>
+                <option value="TERJUAL">Terjual</option>
+              </select>
+              <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-brand-400" />
+            </div>
+            <div className="relative">
+              <select
+                value={urutkan}
+                onChange={(e) => setUrutkan(e.target.value)}
+                className="min-h-11 appearance-none rounded-lg border border-silver bg-white pl-3 pr-10 text-sm text-brand-600 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+                aria-label="Urutkan"
+              >
+                <option value="terbaru">Terbaru</option>
+                <option value="harga-tinggi">Harga tertinggi</option>
+                <option value="harga-rendah">Harga terendah</option>
+                <option value="dilihat-terbanyak">Dilihat terbanyak</option>
+              </select>
+              <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-brand-400" />
+            </div>
+            {filterAktif ? (
+              <button type="button" onClick={hapusFilter} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-silver px-3 text-sm font-semibold text-brand-600 transition-colors hover:bg-brand-50">
+                <X size={16} aria-hidden="true" />
+                Hapus filter
+              </button>
+            ) : null}
+          </div>
+          {tampil.length === 0 ? (
+            <Card>
+              <p className="text-sm text-brand-500">Tidak ada iklan cocok dengan filter.</p>
+            </Card>
+          ) : (
+            <>
+              <div ref={daftarRef} className="scroll-mt-32" />
+              <p className="mb-2 text-xs text-brand-400">
+                Menampilkan {(halamanAktif - 1) * IKLAN_PER_HALAMAN + 1}–
+                {Math.min(tampil.length, halamanAktif * IKLAN_PER_HALAMAN)} dari{" "}
+                {tampil.length} iklan
+                {tampil.length !== items.length ? ` (total ${items.length})` : ""}
+              </p>
+              <div className="hidden overflow-x-auto rounded-2xl border border-silver bg-white md:block">
             <table className="w-full min-w-[680px] text-left text-sm">
               <thead className="bg-brand-50 text-brand-600">
                 <tr>
@@ -136,7 +261,7 @@ export function SellerListingsPage() {
                 </tr>
               </thead>
               <tbody>
-                {items.map((car) => (
+                {iklanTampil.map((car) => (
                   <tr className="border-t border-silver" key={car.id}>
                     <td className="p-4 font-semibold text-brand-600">
                       {car.merk.nama} {car.model} {car.tahun}
@@ -168,7 +293,7 @@ export function SellerListingsPage() {
             </table>
           </div>
           <div className="grid gap-3 md:hidden">
-            {items.map((car) => (
+            {iklanTampil.map((car) => (
               <Card key={car.id}>
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -212,6 +337,67 @@ export function SellerListingsPage() {
               </Card>
             ))}
           </div>
+              {totalHalaman > 1 ? (
+                <nav
+                  aria-label="Navigasi halaman iklan"
+                  className="mt-4 flex flex-col items-center justify-between gap-3 rounded-2xl border border-silver bg-white px-4 py-3 sm:flex-row"
+                >
+                  <div className="flex flex-wrap items-center justify-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => pindahHalaman(halamanAktif - 1)}
+                      disabled={halamanAktif === 1}
+                      className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-semibold text-brand-600 transition-colors hover:bg-brand-50 disabled:cursor-not-allowed disabled:text-brand-300 disabled:hover:bg-transparent"
+                    >
+                      <ChevronLeft size={16} aria-hidden="true" />
+                      Sebelumnya
+                    </button>
+                    <ul className="flex flex-wrap items-center justify-center gap-1">
+                      {pageWindow(halamanAktif, totalHalaman).map((item, index) =>
+                        item === "gap" ? (
+                          <li
+                            key={`gap-${index}`}
+                            aria-hidden="true"
+                            className="px-1 text-sm text-brand-400"
+                          >
+                            …
+                          </li>
+                        ) : (
+                          <li key={item}>
+                            <button
+                              type="button"
+                              onClick={() => pindahHalaman(item)}
+                              aria-label={`Halaman ${item}`}
+                              aria-current={item === halamanAktif ? "page" : undefined}
+                              className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold transition-colors ${
+                                item === halamanAktif
+                                  ? "bg-accent-500 text-white"
+                                  : "text-brand-600 hover:bg-brand-50"
+                              }`}
+                            >
+                              {item}
+                            </button>
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                    <button
+                      type="button"
+                      onClick={() => pindahHalaman(halamanAktif + 1)}
+                      disabled={halamanAktif === totalHalaman}
+                      className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-semibold text-brand-600 transition-colors hover:bg-brand-50 disabled:cursor-not-allowed disabled:text-brand-300 disabled:hover:bg-transparent"
+                    >
+                      Berikutnya
+                      <ChevronRight size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+                  <p className="text-xs text-brand-400 sm:text-sm">
+                    Halaman {halamanAktif} dari {totalHalaman}
+                  </p>
+                </nav>
+              ) : null}
+            </>
+          )}
         </>
       ) : (
         <EmptyState

@@ -189,7 +189,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         <Link
           href={item.href}
           aria-haspopup="menu"
-          className={`inline-flex min-h-11 items-center gap-1 text-sm font-medium transition-colors hover:text-accent-200 ${tone}`}
+          className={`inline-flex min-h-11 items-center gap-2 text-sm font-medium transition-colors hover:text-accent-200 ${tone}`}
         >
           {item.label}
           <ChevronDown
@@ -198,13 +198,13 @@ export function SiteShell({ children }: { children: ReactNode }) {
             className="transition-transform group-hover:rotate-180"
           />
         </Link>
-        <div className="invisible absolute left-0 top-full z-20 pt-1 opacity-0 transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-          <div className="w-48 rounded-xl border border-silver bg-white p-1.5 shadow-lg">
+        <div className="invisible absolute left-0 top-full z-20 pt-2 opacity-0 transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+          <div className="w-52 rounded-xl border border-silver bg-white p-2 shadow-lg">
             {item.menu.map((sub) => (
               <Link
                 key={sub.href}
                 href={sub.href}
-                className={`block rounded-lg px-3 py-2 text-sm transition-colors ${
+                className={`block rounded-lg px-3.5 py-2.5 text-sm transition-colors ${
                   isLinkActive(sub.href)
                     ? "bg-brand-50 font-semibold text-brand-600"
                     : "font-medium text-brand-500 hover:bg-brand-50 hover:text-brand-600"
@@ -300,7 +300,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                     aria-label="Pilih kota"
                     value={searchCity}
                     onChange={(event) => setSearchCity(event.target.value)}
-                    className="min-h-11 w-full appearance-none rounded-lg border border-silver bg-white pl-9 pr-9 text-sm text-brand-900 shadow-sm focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+                    className="min-h-11 w-full appearance-none rounded-lg border border-silver bg-white pl-9 pr-10 text-sm text-brand-900 shadow-sm focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
                   >
                     <option value="">Semua kota</option>
                     {cities.map((city) => (
@@ -312,7 +312,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   <ChevronDown
                     aria-hidden="true"
                     size={16}
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-brand-400"
+                    className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-brand-400"
                   />
                 </div>
               </form>
