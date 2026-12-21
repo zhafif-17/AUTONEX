@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useId, useState, type ChangeEvent, type FormEvent } from "react";
 import { ImagePlus, Images, Plus, Trash2, Upload } from "lucide-react";
-import { bannerImageOptions } from "@/lib/banners";
 import type { ApiBanner } from "@/lib/api-types";
 import {
   fileNameToBannerAlt,
@@ -19,7 +18,6 @@ import {
   EmptyState,
   Input,
   PageTitle,
-  Select,
 } from "@/components/ui";
 
 type BannerForm = {
@@ -29,7 +27,7 @@ type BannerForm = {
 };
 
 const emptyForm = (): BannerForm => ({
-  image: bannerImageOptions[0].value,
+  image: "",
   alt: "",
   href: "",
 });
@@ -171,16 +169,14 @@ function AdminBannersContent() {
     }
   }
 
-  function resetUploadedImage() {
-    setForm((current) => ({ ...current, image: bannerImageOptions[0].value }));
-    setUploadName("");
-    setNoticeTone("info");
-    setNotice("Gambar unggahan dibatalkan, memakai gambar galeri.");
-  }
-
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const alt = form.alt.trim();
+    if (!form.image || !uploadedImage) {
+      setNoticeTone("error");
+      setNotice("Pilih gambar banner dari folder lokal.");
+      return;
+    }
     if (!alt) {
       setNoticeTone("error");
       setNotice("Isi teks alternatif agar banner mudah dipahami.");
@@ -265,24 +261,8 @@ function AdminBannersContent() {
         </div>
         <form className="mt-4 grid gap-4" onSubmit={submit}>
           <div className="grid items-start gap-4 sm:grid-cols-2">
-            <Select
-              label="Gambar dari galeri AUTONEX"
-              value={uploadedImage ? "" : form.image}
-              onChange={(event) => {
-                if (event.target.value) setValue("image", event.target.value);
-              }}
-            >
-              {uploadedImage ? (
-                <option value="">Gambar unggahan dipakai</option>
-              ) : null}
-              {bannerImageOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </Select>
             <div className="grid content-start gap-1.5 text-sm font-medium text-brand-600">
-              <span>Atau unggah gambar dari perangkat</span>
+              <span>Gambar dari folder lokal</span>
               <div className="flex min-h-11 items-center gap-2 rounded-lg border border-silver bg-white p-1.5 pl-2.5">
                 <input
                   id={fileInputId}
@@ -333,25 +313,20 @@ function AdminBannersContent() {
                 <ImagePlus size={12} aria-hidden="true" className="mr-1" />
                 Gambar dari perangkat
               </Badge>
-              <Button
-                type="button"
-                variant="quiet"
-                onClick={resetUploadedImage}
-              >
-                Batalkan gambar unggahan
-              </Button>
             </div>
           ) : null}
-          <div className="overflow-hidden rounded-xl border border-silver">
-            <Image
-              src={form.image}
-              alt={form.alt || "Pratinjau banner"}
-              width={480}
-              height={240}
-              unoptimized={uploadedImage}
-              className="aspect-[2/1] w-full object-cover"
-            />
-          </div>
+          {uploadedImage ? (
+            <div className="overflow-hidden rounded-xl border border-silver">
+              <Image
+                src={form.image}
+                alt={form.alt || "Pratinjau banner"}
+                width={480}
+                height={240}
+                unoptimized
+                className="aspect-[2/1] w-full object-cover"
+              />
+            </div>
+          ) : null}
           <Button
             type="submit"
             className="justify-self-start"

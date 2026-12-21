@@ -1,15 +1,31 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import {
   useCallback,
   useEffect,
+  useId,
   useState,
+  type ChangeEvent,
   type FormEvent,
   type TextareaHTMLAttributes,
 } from "react";
-import { CalendarDays, Clock, Pencil, Plus, Trash2, X } from "lucide-react";
-import { articleHref, articleImageOptions } from "@/lib/articles";
+import {
+  CalendarDays,
+  Clock,
+  ImagePlus,
+  Pencil,
+  Plus,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import { articleHref } from "@/lib/articles";
+import {
+  fileNameToBannerAlt,
+  imageFileToBannerDataUrl,
+} from "@/lib/image-upload";
 import { apiFetch } from "@/lib/api";
 import { mapArtikelToArticle, type ApiArtikel } from "@/lib/api-types";
 import { useAuth } from "@/components/auth-provider";
@@ -20,7 +36,6 @@ import {
   EmptyState,
   Input,
   PageTitle,
-  Select,
 } from "@/components/ui";
 
 type SectionDraft = {
@@ -45,7 +60,7 @@ const emptyForm = (): ArticleForm => ({
   title: "",
   category: "",
   excerpt: "",
-  image: articleImageOptions[0].value,
+  image: "",
   imageAlt: "",
   cta: "Lihat katalog",
   ctaHref: "/mobil",
@@ -173,6 +188,44 @@ function AdminArticlesContent() {
   const [notice, setNotice] = useState("");
   const [noticeTone, setNoticeTone] = useState<"info" | "error">("info");
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadName, setUploadName] = useState("");
+  const fileInputId = useId();
+  const uploadedImage = form.image.startsWith("data:");
+
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    setUploadName(file.name);
+    setNotice("");
+    try {
+      const dataUrl = await imageFileToBannerDataUrl(file);
+      setForm((current) => ({
+        ...current,
+        image: dataUrl,
+        imageAlt: current.imageAlt.trim()
+          ? current.imageAlt
+          : fileNameToBannerAlt(file.name),
+      }));
+      setNoticeTone("info");
+      setNotice(
+        `Gambar dari perangkat siap dipakai. Klik "${
+          editingId ? "Simpan perubahan" : "Terbitkan artikel"
+        }" untuk menyimpannya.`,
+      );
+    } catch (caught) {
+      setNoticeTone("error");
+      setNotice(
+        caught instanceof Error ? caught.message : "Gambar gagal diproses.",
+      );
+    } finally {
+      setUploading(false);
+      input.value = "";
+    }
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -226,10 +279,12 @@ function AdminArticlesContent() {
   function resetForm() {
     setForm(emptyForm());
     setEditingId(null);
+    setUploadName("");
   }
 
   function startEdit(item: ApiArtikel) {
     setEditingId(item.id);
+    setUploadName("");
     setForm({
       title: item.judul,
       category: item.kategori,
@@ -275,6 +330,11 @@ function AdminArticlesContent() {
     ) {
       setNoticeTone("error");
       setNotice("Setiap bagian wajib punya subjudul dan isi paragraf.");
+      return;
+    }
+    if (!form.image || (!editingId && !uploadedImage)) {
+      setNoticeTone("error");
+      setNotice("Pilih gambar artikel dari folder lokal.");
       return;
     }
 
@@ -397,17 +457,36 @@ function AdminArticlesContent() {
                 ),
               )}
             </datalist>
-            <Select
-              label="Gambar"
-              value={form.image}
-              onChange={(event) => setValue("image", event.target.value)}
-            >
-              {articleImageOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </Select>
+            <div className="grid content-start gap-1.5 text-sm font-medium text-brand-600">
+              <span>Gambar dari folder lokal</span>
+              <div className="flex min-h-11 items-center gap-2 rounded-lg border border-silver bg-white p-1.5 pl-2.5">
+                <input
+                  id={fileInputId}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleFileChange}
+                  disabled={uploading || busy}
+                  aria-label="Unggah gambar artikel dari folder lokal"
+                  className="peer sr-only"
+                />
+                <label
+                  htmlFor={fileInputId}
+                  className="inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-brand-50 px-2.5 text-sm font-semibold text-brand-600 transition-colors hover:bg-brand-100 peer-focus-visible:ring-2 peer-focus-visible:ring-accent-100 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+                >
+                  <Upload size={14} aria-hidden="true" />
+                  Pilih gambar
+                </label>
+                <span className="min-w-0 flex-1 truncate text-xs font-normal text-brand-400">
+                  {uploading
+                    ? "Memproses gambar..."
+                    : uploadName || "Belum ada file dipilih"}
+                </span>
+              </div>
+              <span className="text-xs font-normal text-brand-400">
+                JPG, PNG, atau WEBP maksimal 12 MB. Gambar otomatis dikompres
+                sebelum disimpan.
+              </span>
+            </div>
             <Input
               label="Alt text gambar"
               value={form.imageAlt}
@@ -429,6 +508,27 @@ function AdminArticlesContent() {
               placeholder="/mobil"
             />
           </div>
+
+          {uploadedImage ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="blue">
+                <ImagePlus size={12} aria-hidden="true" className="mr-1" />
+                Gambar dari perangkat
+              </Badge>
+            </div>
+          ) : null}
+          {form.image && (editingId || uploadedImage) ? (
+            <div className="overflow-hidden rounded-xl border border-silver">
+              <Image
+                src={form.image}
+                alt={form.imageAlt || "Pratinjau gambar artikel"}
+                width={640}
+                height={360}
+                unoptimized={!form.image.startsWith("/images/")}
+                className="aspect-[16/9] w-full object-cover"
+              />
+            </div>
+          ) : null}
 
           <TextArea
             label="Ringkasan"
@@ -498,7 +598,12 @@ function AdminArticlesContent() {
             </Button>
           </div>
 
-          <Button type="submit" className="justify-self-start" loading={busy} disabled={busy}>
+          <Button
+            type="submit"
+            className="justify-self-start"
+            loading={busy || uploading}
+            disabled={busy || uploading}
+          >
             {editingId ? "Simpan perubahan" : "Terbitkan artikel"}
           </Button>
         </form>

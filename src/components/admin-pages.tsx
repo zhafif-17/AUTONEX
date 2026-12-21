@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import type {
   ApiAdminMerk,
@@ -24,6 +25,22 @@ const roleLabel: Record<ApiPeran, string> = {
   SELLER: "Penjual",
   ADMIN: "Admin",
 };
+
+const MERK_PER_HALAMAN = 10;
+
+function pageWindow(current: number, total: number): Array<number | "gap"> {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, index) => index + 1);
+  }
+  const pages: Array<number | "gap"> = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  if (start > 2) pages.push("gap");
+  for (let page = start; page <= end; page += 1) pages.push(page);
+  if (end < total - 1) pages.push("gap");
+  pages.push(total);
+  return pages;
+}
 
 export function UsersAdminPage() {
   const { account } = useAuth();
@@ -342,6 +359,13 @@ export function BrandsAdminPage() {
   const [notice, setNotice] = useState("");
   const [noticeTone, setNoticeTone] = useState<"info" | "error">("info");
   const [busy, setBusy] = useState(false);
+  const [halaman, setHalaman] = useState(1);
+  const totalHalaman = Math.max(1, Math.ceil(items.length / MERK_PER_HALAMAN));
+  const halamanAktif = Math.min(halaman, totalHalaman);
+  const mulai = (halamanAktif - 1) * MERK_PER_HALAMAN;
+  const itemTampil = items.slice(mulai, mulai + MERK_PER_HALAMAN);
+  const tombolDasar =
+    "inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-semibold text-brand-600 transition-colors hover:bg-brand-50 disabled:cursor-not-allowed disabled:text-brand-300 disabled:hover:bg-transparent";
 
   async function loadBrands() {
     setLoading(true);
@@ -457,6 +481,7 @@ export function BrandsAdminPage() {
         >
           <Input
             label="Nama merk baru"
+            className="!min-h-10 !rounded"
             value={newName}
             onChange={(event) => setNewName(event.target.value)}
             minLength={2}
@@ -464,7 +489,12 @@ export function BrandsAdminPage() {
             required
             placeholder="Masukkan nama merk"
           />
-          <Button type="submit" loading={busy} disabled={busy}>
+          <Button
+            type="submit"
+            className="!min-h-10 !py-1.5"
+            loading={busy}
+            disabled={busy}
+          >
             Tambah Merk
           </Button>
         </form>
@@ -486,67 +516,136 @@ export function BrandsAdminPage() {
           </Button>
         </Card>
       ) : items.length ? (
-        <div className="grid gap-3">
-          {items.map((item) => (
-            <Card key={item.id} className="!p-4">
-              {editId === item.id ? (
-                <form
-                  className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end"
-                  onSubmit={(event) => void save(event, item.id)}
-                >
-                  <Input
-                    label="Ubah nama merk"
-                    value={editName}
-                    onChange={(event) => setEditName(event.target.value)}
-                    required
-                    maxLength={60}
-                  />
-                  <Button type="submit" loading={busy} disabled={busy}>
-                    Simpan
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="quiet"
-                    onClick={() => {
-                      setEditId(null);
-                      setEditName("");
-                    }}
+        <>
+          <div className="grid gap-3">
+            {itemTampil.map((item) => (
+              <Card key={item.id} className="!p-4">
+                {editId === item.id ? (
+                  <form
+                    className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end"
+                    onSubmit={(event) => void save(event, item.id)}
                   >
-                    Batal
-                  </Button>
-                </form>
-              ) : (
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-brand-600">{item.nama}</p>
-                    <p className="text-xs text-brand-400">
-                      {item.jumlahMobil} mobil · slug {item.slug}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
+                    <Input
+                      label="Ubah nama merk"
+                      value={editName}
+                      onChange={(event) => setEditName(event.target.value)}
+                      required
+                      maxLength={60}
+                    />
+                    <Button type="submit" loading={busy} disabled={busy}>
+                      Simpan
+                    </Button>
                     <Button
-                      variant="secondary"
-                      disabled={busy}
+                      type="button"
+                      variant="quiet"
                       onClick={() => {
-                        setEditId(item.id);
-                        setEditName(item.nama);
+                        setEditId(null);
+                        setEditName("");
                       }}
                     >
-                      Ubah Nama
+                      Batal
                     </Button>
-                    <Button
-                      variant="danger"
-                      disabled={busy || item.jumlahMobil > 0}
-                      onClick={() => void remove(item)}
-                    >
-                      Hapus
-                    </Button>
+                  </form>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-semibold text-brand-600">
+                        {item.nama}
+                      </p>
+                      <p className="text-xs text-brand-400">
+                        {item.jumlahMobil} mobil · slug {item.slug}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => {
+                          setEditId(item.id);
+                          setEditName(item.nama);
+                        }}
+                      >
+                        Ubah Nama
+                      </Button>
+                      <Button
+                        variant="danger"
+                        disabled={busy || item.jumlahMobil > 0}
+                        onClick={() => void remove(item)}
+                      >
+                        Hapus
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              )}
-            </Card>
-          ))}
-        </div>
+                )}
+              </Card>
+            ))}
+          </div>
+          {totalHalaman > 1 ? (
+            <nav
+              aria-label="Navigasi halaman master merk"
+              className="mt-6 flex flex-col items-center justify-between gap-3 rounded-2xl border border-silver bg-white px-4 py-3 sm:flex-row"
+            >
+              <div className="flex flex-wrap items-center justify-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setHalaman(Math.max(1, halamanAktif - 1))}
+                  disabled={halamanAktif === 1}
+                  className={tombolDasar}
+                >
+                  <ChevronLeft size={16} aria-hidden="true" />
+                  Sebelumnya
+                </button>
+                <ul className="flex flex-wrap items-center justify-center gap-1">
+                  {pageWindow(halamanAktif, totalHalaman).map((item, index) =>
+                    item === "gap" ? (
+                      <li
+                        key={`gap-${index}`}
+                        aria-hidden="true"
+                        className="px-1 text-sm text-brand-400"
+                      >
+                        …
+                      </li>
+                    ) : (
+                      <li key={item}>
+                        <button
+                          type="button"
+                          onClick={() => setHalaman(item)}
+                          aria-label={`Halaman ${item}`}
+                          aria-current={
+                            item === halamanAktif ? "page" : undefined
+                          }
+                          className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold transition-colors ${
+                            item === halamanAktif
+                              ? "bg-accent-500 text-white"
+                              : "text-brand-600 hover:bg-brand-50"
+                          }`}
+                        >
+                          {item}
+                        </button>
+                      </li>
+                    ),
+                  )}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setHalaman(Math.min(totalHalaman, halamanAktif + 1))
+                  }
+                  disabled={halamanAktif === totalHalaman}
+                  className={tombolDasar}
+                >
+                  Berikutnya
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              </div>
+              <p className="text-xs text-brand-400 sm:text-sm">
+                Menampilkan {mulai + 1}–
+                {Math.min(items.length, mulai + MERK_PER_HALAMAN)} dari{" "}
+                {items.length} merk
+              </p>
+            </nav>
+          ) : null}
+        </>
       ) : (
         <EmptyState
           title="Belum ada merk."
