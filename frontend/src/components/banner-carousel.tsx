@@ -138,7 +138,7 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
               className="relative aspect-[2/1] w-full shrink-0 overflow-hidden"
             >
               {banner.href ? (
-                <Link href={banner.href} className="block h-full w-full">
+                <Link href={banner.href} className="relative block h-full w-full">
                   <Image
                     src={banner.image}
                     alt={banner.alt}

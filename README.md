@@ -8,11 +8,11 @@ AUTONEX adalah prototipe marketplace mobil bekas. Proyek ini menggunakan Next.js
 - npm
 - Laragon dengan MySQL 8 dan Redis, atau Docker, hanya bila ingin menjalankan backend API
 
-Versi dependensi tercatat di `package-lock.json`. Frontend membaca data dari backend API, jadi jalankan API dan isi `.env.local` sebelum membuka halaman.
+Struktur proyek: frontend Next.js berada di `frontend/`, backend NestJS berada di `backend/`. Versi dependensi tercatat di `frontend/package-lock.json` dan `backend/package-lock.json`. Frontend membaca data dari backend API, jadi jalankan API dan isi `frontend/.env.local` sebelum membuka halaman.
 
 ## Menjalankan di komputer lokal
 
-1. Buka terminal pada folder proyek.
+1. Buka terminal pada folder `frontend/`.
 2. Instal dependensi:
 
    ```bash
@@ -29,18 +29,18 @@ Versi dependensi tercatat di `package-lock.json`. Frontend membaca data dari bac
 
 Tekan `Ctrl+C` di terminal untuk menghentikan server.
 
-### Variabel frontend (`.env.local`)
+### Variabel frontend (`frontend/.env.local`)
 
 | Variabel                      | Fungsi                                                                                              |
 | ----------------------------- | --------------------------------------------------------------------------------------------------- |
 | `API_INTERNAL_URL`            | Alamat backend untuk rewrite `/api/*` dan `/uploads/*` (default `http://127.0.0.1:4000`).           |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Client ID Google Identity Services; harus sama dengan `GOOGLE_CLIENT_ID` di `api/.env`.             |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Client ID Google Identity Services; harus sama dengan `GOOGLE_CLIENT_ID` di `backend/.env`.             |
 | `NEXT_PUBLIC_API_URL`         | Opsional. Origin WebSocket `/chat` bila API tidak berada di host yang sama dengan halaman.          |
 | `NEXT_PUBLIC_SITE_URL`, `SITE_URL` | Opsional. Basis URL metadata, sitemap, dan robots (fallback `http://localhost:3000`).          |
 
 ## Backend API
 
-Backend NestJS berada di `api/` dan memakai Prisma dengan MySQL.
+Backend NestJS berada di `backend/` dan memakai Prisma dengan MySQL.
 
 ### Menjalankan dengan Laragon
 
@@ -56,18 +56,18 @@ Backend NestJS berada di `api/` dan memakai Prisma dengan MySQL.
    FLUSH PRIVILEGES;
    ```
 
-3. Salin `api/.env.example` ke `api/.env`, lalu sesuaikan `DATABASE_URL`, `SHADOW_DATABASE_URL`, dan `REDIS_URL` dengan kredensial Laragon.
+3. Salin `backend/.env.example` ke `backend/.env`, lalu sesuaikan `DATABASE_URL`, `SHADOW_DATABASE_URL`, dan `REDIS_URL` dengan kredensial Laragon.
 4. Instal dependensi dan jalankan migrasi:
 
    ```bash
-   npm --prefix api install
-   npm --prefix api run prisma:migrate
+   npm --prefix backend install
+   npm --prefix backend run prisma:migrate
    ```
 
 5. Jalankan API:
 
    ```bash
-   npm --prefix api run start:dev
+   npm --prefix backend run start:dev
    ```
 
 API berjalan di `http://localhost:4000`.
@@ -76,18 +76,18 @@ API berjalan di `http://localhost:4000`.
 
 ```bash
 docker compose up -d mysql redis
-npm --prefix api run prisma:deploy
+npm --prefix backend run prisma:deploy
 ```
 
 | Perintah                               | Fungsi                                         |
 | -------------------------------------- | ---------------------------------------------- |
-| `npm --prefix api run start:dev`       | Menjalankan API dengan pemantauan berkas.      |
-| `npm --prefix api run build`           | Membuat build produksi API.                    |
-| `npm --prefix api run prisma:generate` | Membuat Prisma Client dari skema.              |
-| `npm --prefix api run prisma:migrate`  | Membuat dan menerapkan migrasi baru.           |
-| `npm --prefix api run prisma:deploy`   | Menerapkan migrasi yang sudah ada.             |
-| `npm --prefix api run prisma:status`   | Memeriksa status migrasi dan koneksi database. |
-| `npm --prefix api run db:seed`         | Mengisi data contoh situs ke database.         |
+| `npm --prefix backend run start:dev`       | Menjalankan API dengan pemantauan berkas.      |
+| `npm --prefix backend run build`           | Membuat build produksi API.                    |
+| `npm --prefix backend run prisma:generate` | Membuat Prisma Client dari skema.              |
+| `npm --prefix backend run prisma:migrate`  | Membuat dan menerapkan migrasi baru.           |
+| `npm --prefix backend run prisma:deploy`   | Menerapkan migrasi yang sudah ada.             |
+| `npm --prefix backend run prisma:status`   | Memeriksa status migrasi dan koneksi database. |
+| `npm --prefix backend run db:seed`         | Mengisi data contoh situs ke database.         |
 
 ### Autentikasi (`/api/auth`)
 
@@ -106,7 +106,7 @@ Setiap endpoint wajib login, kecuali yang ditandai `@Publik()`. Peran dibatasi d
 
 Perlindungan CSRF memakai pola double-submit: server menyiapkan cookie `csrf` yang bisa dibaca JavaScript, lalu setiap `POST`, `PATCH`, `PUT`, dan `DELETE` wajib mengirim header `X-CSRF-Token` bernilai sama. Tanpa itu server menjawab 403. Endpoint `POST /api/auth/google` dikecualikan karena menjadi titik masuk pertama sebelum cookie terbentuk.
 
-Variabel `JWT_SECRET` dan `GOOGLE_CLIENT_ID` wajib diisi di `api/.env`. Bila `SMTP_HOST` dibiarkan kosong (mis. di komputer lokal), email tidak dikirim dan kode verifikasi ditulis ke log server dengan awalan `[mode lokal]`.
+Variabel `JWT_SECRET` dan `GOOGLE_CLIENT_ID` wajib diisi di `backend/.env`. Bila `SMTP_HOST` dibiarkan kosong (mis. di komputer lokal), email tidak dikirim dan kode verifikasi ditulis ke log server dengan awalan `[mode lokal]`.
 
 Frontend memanggil API lewat rewrite Next.js `/api/*` (lihat `next.config.ts` dan `API_INTERNAL_URL` di `.env.local`) agar cookie sesi tetap satu origin. Halaman publik memakai server component, sedangkan halaman akun, penjual, dan admin memakai `apiFetch` di browser dengan header `X-CSRF-Token`. Data dummy Tahap 1 tidak lagi ditampilkan oleh halaman-halaman tersebut.
 
@@ -183,7 +183,7 @@ Validasi iklan mengikuti PRD Bab 6 bagian Q: model maksimal 100 karakter, tahun 
 
 Inspeksi mengikuti PRD Bab 6 bagian C: kondisi mesin, bodi dan cat, interior, serta kaki-kaki wajib diisi maksimal 500 karakter; riwayat kecelakaan wajib `Ya` atau `Tidak`; tanggal inspeksi berformat `YYYY-MM-DD`; nomor sertifikat (maksimal 100 karakter) dan catatan (maksimal 500 karakter) opsional. Satu iklan hanya memiliki satu laporan inspeksi dan hanya penjual pemilik iklan yang dapat menyimpannya.
 
-Foto disimpan di `UPLOAD_DIR` (default `api/uploads`) dengan nama acak dan disajikan pada URL `/uploads/mobil/<nama-berkas>`. Next.js meneruskan `/uploads/*` ke backend lewat rewrite, sehingga gambar tetap satu origin dengan halaman. Folder `api/uploads` diabaikan Git.
+Foto disimpan di `UPLOAD_DIR` (default `backend/uploads`) dengan nama acak dan disajikan pada URL `/uploads/mobil/<nama-berkas>`. Next.js meneruskan `/uploads/*` ke backend lewat rewrite, sehingga gambar tetap satu origin dengan halaman. Folder `backend/uploads` diabaikan Git.
 
 ### Katalog Publik (`/api/mobil`)
 
@@ -277,19 +277,19 @@ Statistik hanya untuk iklan milik penjual (`404` untuk iklan penjual lain). `jum
 - **Rate limit**: `@nestjs/throttler` berbasis memori. Default 100 permintaan per 60 detik per IP (`RATE_LIMIT_LIMIT`, `RATE_LIMIT_TTL` dalam milidetik). `POST /api/auth/google` dan `POST /api/auth/kirim-ulang` dibatasi 5 permintaan per 15 menit. Kelebihan batas menghasilkan `429` dengan pesan `Terlalu banyak permintaan. Coba lagi beberapa menit lagi.`
 - **Validasi input**: `ValidationPipe` global dengan `whitelist`, `forbidNonWhitelisted`, dan `transform`; field asing ditolak `400`.
 - **CORS**: hanya origin dari `CORS_ORIGIN` (dipisah koma) yang diizinkan, dengan `credentials`, metode `GET/POST/PATCH/PUT/DELETE`, dan header `Content-Type`/`X-CSRF-Token`.
-- **Rahasia**: seluruh kredensial (`DATABASE_URL`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, SMTP, `CORS_ORIGIN`, dll.) dibaca dari `api/.env`; `.env` tidak di-commit, salin dari `api/.env.example`. `JWT_SECRET` wajib minimal 32 karakter acak (`openssl rand -hex 32`); nilai pendek/mudah ditebak ditolak saat API dinyalakan.
+- **Rahasia**: seluruh kredensial (`DATABASE_URL`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, SMTP, `CORS_ORIGIN`, dll.) dibaca dari `backend/.env`; `.env` tidak di-commit, salin dari `backend/.env.example`. `JWT_SECRET` wajib minimal 32 karakter acak (`openssl rand -hex 32`); nilai pendek/mudah ditebak ditolak saat API dinyalakan.
 - **Token**: token sesi dan token verifikasi ditandatangani dengan issuer `autonex-api` dan dipisah lewat klaim `tahap`, sehingga token verifikasi tidak bisa dipakai sebagai sesi.
 - **Google Login**: ID token diverifikasi terhadap `GOOGLE_CLIENT_ID`, penerbit Google, dan `email_verified` sebelum akun dibuat.
 - **SMTP**: port 587 memakai STARTTLS wajib dengan TLS minimal 1.2; alamat email di log disamarkan.
-- **Reverse proxy**: setel `TRUST_PROXY=true` di `api/.env` saat API di belakang nginx/Caddy agar rate limit membaca IP klien sebenarnya.
+- **Reverse proxy**: setel `TRUST_PROXY=true` di `backend/.env` saat API di belakang nginx/Caddy agar rate limit membaca IP klien sebenarnya.
 
 ### Data contoh
 
 ```bash
-npm --prefix api run db:seed
+npm --prefix backend run db:seed
 ```
 
-Seed membaca `src/lib/data.ts`, `src/lib/banners.ts`, dan `src/lib/demo-accounts.ts`, lalu mengisi tabel `Merk`, `User`, `ProfilPenjual`, `Mobil`, `FotoMobil`, `InspeksiMobil`, dan `Banner`. Seed aman dijalankan berulang. Setelah seed, seluruh halaman membaca data dari API, bukan langsung dari berkas seed.
+Seed membaca `frontend/src/lib/data.ts`, `frontend/src/lib/banners.ts`, dan `frontend/src/lib/demo-accounts.ts`, lalu mengisi tabel `Merk`, `User`, `ProfilPenjual`, `Mobil`, `FotoMobil`, `InspeksiMobil`, dan `Banner`. Seed aman dijalankan berulang. Setelah seed, seluruh halaman membaca data dari API, bukan langsung dari berkas seed.
 
 ## Build produksi
 
@@ -329,17 +329,17 @@ Seed membuat akun contoh `admin@autonex.test`, `seller@autonex.test`, dan `buyer
 
 ## Data dan gambar
 
-- `src/lib/data.ts` dan `src/lib/banners.ts` menjadi sumber data seed; halaman tidak mengimpor mobil contoh secara langsung.
-- `public/data/carsome-vehicle-catalog.json` berisi pilihan merek, model, tahun, varian, mesin, dan transmisi untuk formulir kendaraan.
-- `public/images/` menyimpan banner dan logo; foto mobil berasal dari unggahan penjual di `api/uploads`.
+- `frontend/src/lib/data.ts` dan `frontend/src/lib/banners.ts` menjadi sumber data seed; halaman tidak mengimpor mobil contoh secara langsung.
+- `frontend/public/data/carsome-vehicle-catalog.json` berisi pilihan merek, model, tahun, varian, mesin, dan transmisi untuk formulir kendaraan.
+- `frontend/public/images/` menyimpan banner dan logo; foto mobil berasal dari unggahan penjual di `backend/uploads`.
 
 Untuk memperbarui katalog pilihan kendaraan dari sumber Carsome, jalankan:
 
 ```bash
-node scripts/scrape-carsome-catalog.mjs
+node frontend/scripts/scrape-carsome-catalog.mjs
 ```
 
-Perintah tersebut memerlukan akses internet dan akan menulis ulang `public/data/carsome-vehicle-catalog.json`. Tidak diperlukan untuk menjalankan aplikasi biasa.
+Perintah tersebut memerlukan akses internet dan akan menulis ulang `frontend/public/data/carsome-vehicle-catalog.json`. Tidak diperlukan untuk menjalankan aplikasi biasa.
 
 ## Status integrasi
 

@@ -8,10 +8,10 @@
  * Jalankan dari folder `api`: `npm run db:seed`
  * Script bersifat idempotent (upsert), jadi aman dijalankan berulang.
  */
-import { cars, brands, sellerProfile, type Car } from "../../src/lib/data.ts";
-import { defaultBanners } from "../../src/lib/banners.ts";
-import { demoAccounts } from "../../src/lib/demo-accounts.ts";
-import { automotiveArticles } from "../../src/lib/articles.ts";
+import { cars, brands, sellerProfile, type Car } from "../../frontend/src/lib/data.ts";
+import { defaultBanners } from "../../frontend/src/lib/banners.ts";
+import { demoAccounts } from "../../frontend/src/lib/demo-accounts.ts";
+import { automotiveArticles } from "../../frontend/src/lib/articles.ts";
 import pkg from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 
