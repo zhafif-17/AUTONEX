@@ -192,13 +192,17 @@ export function PageTitle({
   title,
   description,
   action,
+  className = "mb-7",
 }: {
   title: string;
   description?: string;
   action?: ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <div
+      className={`${className} flex flex-col justify-between gap-4 sm:flex-row sm:items-end`}
+    >
       <div>
         <h1 className="text-3xl font-bold leading-tight text-brand-600 sm:text-5xl">
           {title}

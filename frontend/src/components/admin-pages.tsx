@@ -45,7 +45,6 @@ function pageWindow(current: number, total: number): Array<number | "gap"> {
 export function UsersAdminPage() {
   const { account } = useAuth();
   const [users, setUsers] = useState<ApiPengguna[]>([]);
-  const [total, setTotal] = useState(0);
   const [halaman, setHalaman] = useState(1);
   const [totalHalaman, setTotalHalaman] = useState(1);
   const [perHalaman, setPerHalaman] = useState(20);
@@ -76,7 +75,6 @@ export function UsersAdminPage() {
           );
           if (!active) return;
           setUsers(data.pengguna ?? []);
-          setTotal(data.total);
           setHalaman(data.halaman);
           setTotalHalaman(data.totalHalaman);
           setPerHalaman(data.perHalaman);
@@ -199,11 +197,8 @@ export function UsersAdminPage() {
       <PageTitle
         title="Kelola Pengguna"
         description="Perbarui peran Seller atau status akun pengguna."
+        className="mb-4"
       />
-      <p className="mb-4 rounded-lg bg-brand-50 px-4 py-2 text-xs text-brand-400">
-        Akun Admin yang sedang digunakan tidak dapat mengubah perannya sendiri.
-        Total {total} akun.
-      </p>
       <Card className="mb-4">
         <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
           <Input
@@ -491,6 +486,7 @@ export function BrandsAdminPage() {
       <PageTitle
         title="Master Merk"
         description="Tambah merk baru, ubah nama, atau hapus merk yang belum dipakai."
+        className="mb-4"
       />
       <Card className="mb-5">
         <form
@@ -499,7 +495,7 @@ export function BrandsAdminPage() {
         >
           <Input
             label="Nama merk baru"
-            className="!min-h-10 !rounded"
+            className="!min-h-10"
             value={newName}
             onChange={(event) => setNewName(event.target.value)}
             minLength={2}
