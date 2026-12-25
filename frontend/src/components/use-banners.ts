@@ -42,8 +42,26 @@ export function useBanners() {
   }, []);
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    let active = true;
+    apiFetch<{ banner: ApiBanner[] }>("/api/admin/banner")
+      .then((data) => {
+        if (active) setBanners(sortBanners(data.banner ?? []));
+      })
+      .catch((caught) => {
+        if (!active) return;
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Gagal memuat daftar banner.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const createBanner = useCallback(async (input: BannerInput) => {
     const data = await apiFetch<{ banner: ApiBanner }>("/api/admin/banner", {

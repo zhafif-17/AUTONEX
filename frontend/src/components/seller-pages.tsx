@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -110,7 +112,25 @@ export function SellerListingsPage() {
   }
 
   useEffect(() => {
-    void loadListings();
+    let active = true;
+    apiFetch<{ mobil: ApiSellerMobil[] }>("/api/penjual/mobil")
+      .then((data) => {
+        if (active) setItems(data.mobil ?? []);
+      })
+      .catch((caught) => {
+        if (!active) return;
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Gagal memuat daftar iklan.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const tampil = useMemo(() => {
@@ -135,16 +155,18 @@ export function SellerListingsPage() {
     (halamanAktif - 1) * IKLAN_PER_HALAMAN,
     halamanAktif * IKLAN_PER_HALAMAN,
   );
-  useEffect(() => {
-    setHalaman(1);
-  }, [cari, filterStatus, urutkan]);
   function pindahHalaman(target: number) {
     setHalaman(Math.min(Math.max(1, target), totalHalaman));
     daftarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   const filterAktif = cari.trim() !== "" || filterStatus !== "";
-  function hapusFilter() { setCari(""); setFilterStatus(""); setUrutkan("terbaru"); }
+  function hapusFilter() {
+    setCari("");
+    setFilterStatus("");
+    setUrutkan("terbaru");
+    setHalaman(1);
+  }
 
   return (
     <>
@@ -185,7 +207,10 @@ export function SellerListingsPage() {
                 id="seller-cari-iklan"
                 type="text"
                 value={cari}
-                onChange={(e) => setCari(e.target.value)}
+                onChange={(e) => {
+                  setCari(e.target.value);
+                  setHalaman(1);
+                }}
                 placeholder="Cari merek, model, atau tahun…"
                 className="min-h-11 w-full rounded-lg border border-silver bg-white px-3 pr-10 text-sm text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
               />
@@ -194,7 +219,10 @@ export function SellerListingsPage() {
             <div className="relative min-w-0 flex-1 sm:flex-none">
               <select
                 value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
+                onChange={(e) => {
+                  setFilterStatus(e.target.value);
+                  setHalaman(1);
+                }}
                 className="min-h-11 w-full appearance-none rounded-lg border border-silver bg-white pl-3 pr-10 text-sm text-brand-600 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
                 aria-label="Filter status"
               >
@@ -210,7 +238,10 @@ export function SellerListingsPage() {
             <div className="relative min-w-0 flex-1 sm:flex-none">
               <select
                 value={urutkan}
-                onChange={(e) => setUrutkan(e.target.value)}
+                onChange={(e) => {
+                  setUrutkan(e.target.value);
+                  setHalaman(1);
+                }}
                 className="min-h-11 w-full appearance-none rounded-lg border border-silver bg-white pl-3 pr-10 text-sm text-brand-600 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
                 aria-label="Urutkan"
               >
@@ -844,7 +875,7 @@ export function EditListingPage({ id }: { id: string }) {
   const [error, setError] = useState("");
   const uploadRef = useRef<HTMLInputElement | null>(null);
 
-  function applyMobil(data: ApiSellerMobil) {
+  const applyMobil = useCallback(function applyMobil(data: ApiSellerMobil) {
     setMobil(data);
     setForm({
       merkId: String(data.merk.id),
@@ -870,9 +901,9 @@ export function EditListingPage({ id }: { id: string }) {
       nomorSertifikat: data.inspeksi?.nomorSertifikat ?? "",
       catatan: data.inspeksi?.catatan ?? "",
     });
-  }
+  }, []);
 
-  async function loadListing() {
+  const loadListing = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -891,12 +922,34 @@ export function EditListingPage({ id }: { id: string }) {
     } finally {
       setLoading(false);
     }
-  }
+  }, [applyMobil, id]);
 
   useEffect(() => {
-    void loadListing();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+    let active = true;
+    Promise.all([
+      apiFetch<{ mobil: ApiSellerMobil }>(
+        `/api/penjual/mobil/${encodeURIComponent(id)}`,
+      ),
+      apiFetch<ApiKatalog>("/api/mobil").catch(() => null),
+    ])
+      .then(([detail, katalog]) => {
+        if (!active) return;
+        applyMobil(detail.mobil);
+        setMerkOptions(katalog?.merk ?? []);
+      })
+      .catch((caught) => {
+        if (!active) return;
+        setError(
+          caught instanceof Error ? caught.message : "Gagal memuat iklan.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [applyMobil, id]);
 
   function setValue<K extends keyof ListingForm>(key: K, value: string) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -1284,10 +1337,12 @@ export function EditListingPage({ id }: { id: string }) {
                     key={foto.id}
                     className="overflow-hidden rounded-xl border border-silver"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <Image
                       src={foto.url}
                       alt={`Foto ${index + 1}`}
+                      width={480}
+                      height={360}
+                      unoptimized
                       className="aspect-[4/3] w-full object-cover"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2 p-2">
@@ -1541,7 +1596,36 @@ export function LeadsPage() {
   }
 
   useEffect(() => {
-    void loadLeads();
+    let active = true;
+    apiFetch<{
+      calonPembeli: ApiCalonPembeli[];
+      ringkasan: {
+        totalCalonPembeli: number;
+        totalMobil: number;
+        totalPercakapan: number;
+        totalPenawaran: number;
+        totalTestDrive: number;
+      };
+    }>("/api/penjual/calon-pembeli")
+      .then((data) => {
+        if (!active) return;
+        setItems(data.calonPembeli ?? []);
+        setRingkasan(data.ringkasan ?? null);
+      })
+      .catch((caught) => {
+        if (!active) return;
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Gagal memuat calon pembeli.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -1679,7 +1763,25 @@ export function IncomingOffersPage() {
   }
 
   useEffect(() => {
-    void loadOffers();
+    let active = true;
+    apiFetch<{ penawaran: ApiPenawaranMasuk[] }>("/api/penjual/penawaran")
+      .then((data) => {
+        if (active) setOffers(data.penawaran ?? []);
+      })
+      .catch((caught) => {
+        if (!active) return;
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Gagal memuat penawaran masuk.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function respond(id: string, status: "DITERIMA" | "DITOLAK") {

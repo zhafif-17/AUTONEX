@@ -62,6 +62,11 @@ export default async function Page({ searchParams }: PageProps<"/bandingkan">) {
   );
 
   return (
-    <ComparePage cars={cars} unavailable={invalid} options={options} />
+    <ComparePage
+      key={requestedSlugs.join("|")}
+      cars={cars}
+      unavailable={invalid}
+      options={options}
+    />
   );
 }

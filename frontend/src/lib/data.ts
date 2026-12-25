@@ -384,7 +384,6 @@ export const brands = [
 export const cities = [...new Set(cars.map((car) => car.city))].sort(
   (left, right) => left.localeCompare(right, "id"),
 );
-export const featuredCars = cars.slice(0, 3);
 export const sellerProfile = {
   id: "toko-nusantara",
   name: "Dimas Motor Bekasi",

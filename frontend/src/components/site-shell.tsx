@@ -115,10 +115,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
         ? sellerLinks
         : buyerLinks;
   useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
     let active = true;
     apiFetch<ApiKatalog>("/api/mobil")
       .then((data) => {
@@ -147,10 +143,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!account || account.role === "ADMIN") {
-      setUnreadChat(0);
-      return;
-    }
+    if (!account || account.role === "ADMIN") return;
     let active = true;
     const refresh = () => {
       fetchUnreadChatCount()
@@ -184,7 +177,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [account?.id, account?.role]);
+  }, [account]);
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   function submitSearch(event: FormEvent<HTMLFormElement>) {
@@ -294,9 +287,12 @@ export function SiteShell({ children }: { children: ReactNode }) {
   }
   function logout() {
     signOut();
+    setUnreadChat(0);
     setMenuOpen(false);
     router.push("/");
   }
+  const unreadChatDisplay =
+    account && account.role !== "ADMIN" ? unreadChat : 0;
 
   return (
     <>
@@ -494,7 +490,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         roleLabel={roleLabel}
         isActive={isLinkActive}
         onLogout={logout}
-        unreadChat={unreadChat}
+        unreadChat={unreadChatDisplay}
       />
       {area === "public" ? (
         <main className="w-full min-w-0 flex-1">{children}</main>
@@ -525,7 +521,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   >
                     {item.label}
                     {item.href === "/chat" ? (
-                      <UnreadBadge count={unreadChat} className="ml-auto" />
+                      <UnreadBadge count={unreadChatDisplay} className="ml-auto" />
                     ) : null}
                   </Link>
                 ))}

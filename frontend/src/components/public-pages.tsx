@@ -581,15 +581,12 @@ export function CatalogPage({
     initial.brands ?? [],
   );
   const [applied, setApplied] = useState(initial);
-  const [filterOpen, setFilterOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(true);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [sortBy, setSortBy] = useState<SortValue>("direkomendasikan");
   const [sortOpen, setSortOpen] = useState(false);
   const [halaman, setHalaman] = useState(1);
   const hasilRef = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    if (window.matchMedia("(min-width: 1024px)").matches) setFilterOpen(true);
-  }, []);
   useEffect(() => {
     if (!mobileFilterOpen && !sortOpen) return;
     const previous = document.body.style.overflow;
@@ -598,9 +595,6 @@ export function CatalogPage({
       document.body.style.overflow = previous;
     };
   }, [mobileFilterOpen, sortOpen]);
-  useEffect(() => {
-    setHalaman(1);
-  }, [applied, sortBy]);
   const filterBrands = [
     ...new Set([...brands, ...(initial.brands ?? [])]),
   ].sort((left, right) => left.localeCompare(right, "id"));
@@ -676,6 +670,7 @@ export function CatalogPage({
       scroll: false,
     });
     setApplied(next);
+    setHalaman(1);
     return true;
   }
   function renderFilterForm(
@@ -776,6 +771,7 @@ export function CatalogPage({
             setYearTo("");
             setSelectedBrands([]);
             setApplied({});
+            setHalaman(1);
             router.replace("/mobil", { scroll: false });
             onDone?.();
           }}
@@ -849,9 +845,10 @@ export function CatalogPage({
               <div className="relative">
                 <select
                   value={sortBy}
-                  onChange={(event) =>
-                    setSortBy(event.target.value as SortValue)
-                  }
+                  onChange={(event) => {
+                    setSortBy(event.target.value as SortValue);
+                    setHalaman(1);
+                  }}
                   className="min-h-11 appearance-none rounded-xl border border-silver bg-white pl-3 pr-10 text-sm font-medium text-brand-600 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
                 >
                   {sortOptions.map((option) => (
@@ -953,6 +950,7 @@ export function CatalogPage({
                   checked={sortBy === option.value}
                   onChange={() => {
                     setSortBy(option.value);
+                    setHalaman(1);
                     setSortOpen(false);
                   }}
                 />
@@ -985,11 +983,6 @@ export function ComparePage({
     [cars],
   );
   const [slugs, setSlugs] = useState<string[]>(selectedSlugs);
-  const selectedKey = selectedSlugs.join("|");
-  useEffect(() => {
-    setSlugs(selectedSlugs);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedKey]);
   function setSlugAt(index: number, value: string) {
     setSlugs((current) => {
       const next = [...current];
@@ -1616,7 +1609,10 @@ export function CarDetailPage({
   const [photo, setPhoto] = useState(0);
   const [notice, setNotice] = useState("");
   const [noticeTone, setNoticeTone] = useState<"info" | "error">("info");
-  const [inWishlist, setInWishlist] = useState(false);
+  const [wishlistState, setWishlistState] = useState<{
+    carId: string;
+    found: boolean;
+  } | null>(null);
   const [wishlistBusy, setWishlistBusy] = useState(false);
   const [chatBusy, setChatBusy] = useState(false);
   const [offer, setOffer] = useState("");
@@ -1635,26 +1631,25 @@ export function CarDetailPage({
     tone: "info" | "error";
     text: string;
   } | null>(null);
+  const inWishlist = Boolean(
+    car?.id &&
+      account?.role === "BUYER" &&
+      wishlistState?.carId === car.id &&
+      wishlistState.found,
+  );
+  const driveNameValue = driveName || account?.name || "";
 
   useEffect(() => {
-    if (account?.name && !driveName) {
-      setDriveName(account.name);
-    }
-  }, [account?.name, driveName]);
-
-  useEffect(() => {
-    if (!car?.id || account?.role !== "BUYER") {
-      setInWishlist(false);
-      return;
-    }
+    const carId = car?.id;
+    if (!carId || account?.role !== "BUYER") return;
     let active = true;
     apiFetch<{ wishlist: ApiWishlistItem[] }>("/api/wishlist")
       .then((data) => {
         if (!active) return;
         const found = (data.wishlist ?? []).some(
-          (item) => item.mobilId === car.id,
+          (item) => item.mobilId === carId,
         );
-        setInWishlist(found);
+        setWishlistState({ carId, found });
       })
       .catch(() => null);
     return () => {
@@ -1730,14 +1725,14 @@ export function CarDetailPage({
         await apiFetch(`/api/wishlist/${encodeURIComponent(car.id)}`, {
           method: "DELETE",
         });
-        setInWishlist(false);
+        setWishlistState({ carId: car.id, found: false });
         void showToast("info", "Dihapus dari wishlist.");
       } else {
         await apiFetch("/api/wishlist", {
           method: "POST",
           body: JSON.stringify({ mobilId: car.id }),
         });
-        setInWishlist(true);
+        setWishlistState({ carId: car.id, found: true });
         void showToast(
           "success",
           `${car.brand} ${car.model} ditambahkan ke wishlist.`,
@@ -1824,7 +1819,7 @@ export function CarDetailPage({
       return;
     }
     const cleanedPhone = phone.replace(/\D/g, "");
-    if (!driveName.trim()) {
+    if (!driveNameValue.trim()) {
       setDriveNotice({ tone: "error", text: "Nama wajib diisi." });
       return;
     }
@@ -1850,7 +1845,7 @@ export function CarDetailPage({
         method: "POST",
         body: JSON.stringify({
           mobilId: car.id,
-          nama: driveName.trim(),
+          nama: driveNameValue.trim(),
           nomorTelepon: cleanedPhone,
           tanggal: testDate,
           jam: testTime,
@@ -2108,7 +2103,7 @@ export function CarDetailPage({
           >
             <Input
               label="Nama lengkap"
-              value={driveName}
+              value={driveNameValue}
               onChange={(event) => setDriveName(event.target.value)}
               placeholder="Nama Anda"
               maxLength={100}
@@ -2586,18 +2581,28 @@ export function VerifyPage() {
   const inputs = useRef<Array<HTMLInputElement | null>>([]);
 
   useEffect(() => {
-    try {
-      const raw = window.sessionStorage.getItem(VERIFIKASI_META_KEY);
-      if (raw) {
-        const meta = JSON.parse(raw) as Partial<VerifikasiMeta>;
-        if (typeof meta.email === "string") setTargetEmail(meta.email);
-        if (typeof meta.cooldownDetik === "number" && meta.cooldownDetik >= 0) {
-          setCooldown(meta.cooldownDetik);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const raw = window.sessionStorage.getItem(VERIFIKASI_META_KEY);
+        if (raw) {
+          const meta = JSON.parse(raw) as Partial<VerifikasiMeta>;
+          if (typeof meta.email === "string") setTargetEmail(meta.email);
+          if (
+            typeof meta.cooldownDetik === "number" &&
+            meta.cooldownDetik >= 0
+          ) {
+            setCooldown(meta.cooldownDetik);
+          }
         }
+      } catch {
+        // Abaikan bila sessionStorage tidak tersedia.
       }
-    } catch {
-      // Abaikan bila sessionStorage tidak tersedia.
-    }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {

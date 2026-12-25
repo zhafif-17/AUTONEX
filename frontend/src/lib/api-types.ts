@@ -160,18 +160,6 @@ export type ApiSellerMobil = {
   updatedAt: string;
 };
 
-export type ApiSellerStatistik = {
-  mobilId: string;
-  slug: string;
-  judul: string;
-  status: ApiStatusIklan;
-  jumlahDilihat: number;
-  jumlahWishlist: number;
-  jumlahPenawaran: number;
-  jumlahPercakapan: number;
-  jumlahTestDrive: number;
-};
-
 export type ApiWishlistItem = {
   id: string;
   mobilId: string;
@@ -409,31 +397,6 @@ export function mapDetailToCar(mobil: ApiMobilDetail): Car {
     status: mobil.status,
     owner: mobil.adalahPemilik,
     views: mobil.jumlahDilihat,
-    createdAt: mobil.createdAt,
-  };
-}
-
-export function mapSellerMobilToCar(mobil: ApiSellerMobil): Car {
-  return {
-    id: mobil.id,
-    slug: mobil.slug,
-    brand: mobil.merk.nama,
-    model: mobil.model,
-    year: mobil.tahun,
-    image: mobil.foto[0]?.url,
-    photos: mobil.foto.map((foto) => ({ id: foto.id, url: foto.url })),
-    transmission: mobil.transmisi === "MATIC" ? "Matic" : "Manual",
-    price: mobil.harga,
-    mileage: mobil.kilometer,
-    city: mobil.kota,
-    sellerId: "",
-    seller: "",
-    description: mobil.deskripsi,
-    inspection: mapInspeksi(mobil.inspeksi),
-    status: mobil.status,
-    views: mobil.statistik.dilihat,
-    wishlists: mobil.statistik.wishlist,
-    offers: mobil.statistik.penawaran,
     createdAt: mobil.createdAt,
   };
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 export default function Error({
   reset,
 }: {
@@ -23,12 +25,12 @@ export default function Error({
           >
             Coba Lagi
           </button>
-          <a
+          <Link
             className="inline-flex min-h-11 items-center rounded-lg border border-brand-600 px-4 text-sm font-semibold text-brand-600 hover:bg-brand-50"
             href="/"
           >
             Kembali ke Beranda
-          </a>
+          </Link>
         </div>
       </section>
     </main>

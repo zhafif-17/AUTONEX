@@ -52,28 +52,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
     let storedSource: "api" | "demo" | undefined;
 
-    try {
-      const raw = window.sessionStorage.getItem(AUTH_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<StoredAccount>;
-        if (
-          typeof parsed.name === "string" &&
-          typeof parsed.email === "string" &&
-          isValidRole(parsed.role)
-        ) {
-          storedSource = parsed.source;
-          setAccount({
-            id: typeof parsed.id === "string" ? parsed.id : undefined,
-            name: parsed.name,
-            email: parsed.email,
-            role: parsed.role,
-          });
-        }
-      }
-    } catch {
-      // Ignore corrupt demo session data.
-    }
-
     async function hydrateSession() {
       try {
         const data = await apiFetch<{
@@ -134,7 +112,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    void hydrateSession();
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const raw = window.sessionStorage.getItem(AUTH_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<StoredAccount>;
+          if (
+            typeof parsed.name === "string" &&
+            typeof parsed.email === "string" &&
+            isValidRole(parsed.role)
+          ) {
+            storedSource = parsed.source;
+            setAccount({
+              id: typeof parsed.id === "string" ? parsed.id : undefined,
+              name: parsed.name,
+              email: parsed.email,
+              role: parsed.role,
+            });
+          }
+        }
+      } catch {
+        // Ignore corrupt demo session data.
+      }
+      void hydrateSession();
+    });
     return () => {
       active = false;
     };

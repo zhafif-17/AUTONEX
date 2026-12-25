@@ -1,11 +1,10 @@
 /**
  * Seed data contoh situs AUTONEX ke MySQL.
  *
- * Sumber data: `src/lib/data.ts`, `src/lib/demo-accounts.ts`, dan daftar akun
- * contoh pada `src/components/admin-pages.tsx`. File ini sengaja mengimpor
- * sumber aslinya supaya tidak ada duplikasi angka yang bisa melenceng.
+ * Sumber data: `frontend/src/lib/data.ts`, `frontend/src/lib/demo-accounts.ts`,
+ * dan daftar akun contoh pada seed ini.
  *
- * Jalankan dari folder `api`: `npm run db:seed`
+ * Jalankan dari folder `backend`: `npm run db:seed`
  * Script bersifat idempotent (upsert), jadi aman dijalankan berulang.
  */
 import { cars, brands, sellerProfile, type Car } from "../../frontend/src/lib/data.ts";

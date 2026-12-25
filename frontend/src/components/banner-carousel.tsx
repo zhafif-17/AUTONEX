@@ -13,20 +13,21 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
   const [index, setIndex] = useState(0);
   const [drag, setDrag] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [documentVisible, setDocumentVisible] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const [documentVisible, setDocumentVisible] = useState(
+    () => typeof document === "undefined" || !document.hidden,
+  );
   const startX = useRef(0);
   const startY = useRef(0);
   const dragging = useRef(false);
   const total = banners.length;
 
   useEffect(() => {
-    if (index > total - 1) setIndex(Math.max(0, total - 1));
-  }, [index, total]);
-
-  useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(query.matches);
     const handleChange = (event: MediaQueryListEvent) =>
       setReducedMotion(event.matches);
     query.addEventListener("change", handleChange);
@@ -35,7 +36,6 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
 
   useEffect(() => {
     const handleVisibility = () => setDocumentVisible(!document.hidden);
-    handleVisibility();
     document.addEventListener("visibilitychange", handleVisibility);
     return () =>
       document.removeEventListener("visibilitychange", handleVisibility);

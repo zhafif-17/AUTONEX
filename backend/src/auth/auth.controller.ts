@@ -16,6 +16,7 @@ import {
   COOKIE_SESI,
   COOKIE_VERIFIKASI,
   opsiCookie,
+  opsiHapusCookie,
   SESI_BERLAKU_MS,
   VERIFIKASI_BERLAKU_MS,
 } from "./cookie";
@@ -134,7 +135,7 @@ export class AuthController {
   @Publik()
   @TanpaCsrf()
   keluar(@Res({ passthrough: true }) res: Response) {
-    const { maxAge: _, ...hapusOpsi } = opsiCookie(0);
+    const hapusOpsi = opsiHapusCookie();
     res.clearCookie(COOKIE_SESI, hapusOpsi);
     res.clearCookie(COOKIE_VERIFIKASI, hapusOpsi);
     return { keluar: true };

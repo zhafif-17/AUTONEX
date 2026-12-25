@@ -271,8 +271,24 @@ function AdminArticlesContent() {
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    apiFetch<{ artikel: ApiArtikel[] }>("/api/artikel")
+      .then((data) => {
+        if (active) setItems(data.artikel ?? []);
+      })
+      .catch((caught) => {
+        if (!active) return;
+        setError(
+          caught instanceof Error ? caught.message : "Gagal memuat artikel.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function setValue<K extends keyof ArticleForm>(
     key: K,

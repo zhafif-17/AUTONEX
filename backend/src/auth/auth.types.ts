@@ -7,10 +7,8 @@ export type PenggunaSesi = {
   role: Role;
 };
 
-declare global {
-  namespace Express {
-    interface Request {
-      pengguna?: PenggunaSesi;
-    }
+declare module "express-serve-static-core" {
+  interface Request {
+    pengguna?: PenggunaSesi;
   }
 }

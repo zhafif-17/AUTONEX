@@ -383,7 +383,25 @@ export function BrandsAdminPage() {
   }
 
   useEffect(() => {
-    void loadBrands();
+    let active = true;
+    apiFetch<{ merk: ApiAdminMerk[] }>("/api/admin/merk")
+      .then((data) => {
+        if (active) setItems(data.merk ?? []);
+      })
+      .catch((caught) => {
+        if (!active) return;
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Gagal memuat master merk.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function add(event: FormEvent<HTMLFormElement>) {

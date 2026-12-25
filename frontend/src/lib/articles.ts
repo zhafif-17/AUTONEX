@@ -272,27 +272,6 @@ export function articleHref(slug: string) {
   return `/artikel/${slug}`;
 }
 
-export const articleImageOptions = [
-  {
-    value: "/images/toyota-avanza-front-angle-low-view-844132.webp",
-    label: "Toyota Avanza tampak depan",
-  },
-  {
-    value: "/images/honda-hr-v-1.5-e-2021.jpg",
-    label: "Honda HR-V",
-  },
-  {
-    value: "/images/mitsubishi-xpander-ultimate-2020.jpg",
-    label: "Mitsubishi Xpander",
-  },
-  {
-    value: "/images/hero-banner-moody-sports-cars.jpg",
-    label: "Deretan mobil",
-  },
-] as const;
-
 export function categoriesForArticles(articles: Article[]) {
   return ["Semua", ...new Set(articles.map((article) => article.category))];
 }
-
-export const articleCategories = categoriesForArticles(automotiveArticles);

@@ -56,7 +56,23 @@ export function WishlistPage() {
   }
 
   useEffect(() => {
-    void loadWishlist();
+    let active = true;
+    apiFetch<{ wishlist: ApiWishlistItem[] }>("/api/wishlist")
+      .then((data) => {
+        if (active) setItems(data.wishlist ?? []);
+      })
+      .catch((caught) => {
+        if (!active) return;
+        setError(
+          caught instanceof Error ? caught.message : "Gagal memuat wishlist.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function remove(item: ApiWishlistItem) {
@@ -209,7 +225,25 @@ export function ActivityPage() {
   }
 
   useEffect(() => {
-    void loadOffers();
+    let active = true;
+    apiFetch<{ penawaran: ApiPenawaranRiwayat[] }>("/api/penawaran")
+      .then((data) => {
+        if (active) setOffers(data.penawaran ?? []);
+      })
+      .catch((caught) => {
+        if (!active) return;
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Gagal memuat riwayat penawaran.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -626,7 +660,25 @@ export function ChatListPage() {
   }
 
   useEffect(() => {
-    void loadConversations();
+    let active = true;
+    apiFetch<{ percakapan: ApiPercakapan[] }>("/api/percakapan")
+      .then((data) => {
+        if (active) setConversations(data.percakapan ?? []);
+      })
+      .catch((caught) => {
+        if (!active) return;
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Gagal memuat percakapan.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -708,14 +760,24 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
     null,
   );
   const [messages, setMessages] = useState<ApiPesan[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loadedId, setLoadedId] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState<{
+    conversationId: string;
+    message: string;
+  } | null>(null);
   const [connected, setConnected] = useState(false);
   const [text, setText] = useState("");
   const [notice, setNotice] = useState("");
   const [sending, setSending] = useState(false);
   const socketRef = useRef<Socket | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const loading =
+    loadedId !== conversationId &&
+    requestError?.conversationId !== conversationId;
+  const error =
+    requestError?.conversationId === conversationId
+      ? requestError.message
+      : "";
 
   useEffect(() => {
     const element = textareaRef.current;
@@ -726,8 +788,6 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError("");
     apiFetch<{ percakapan: ApiPercakapanDetail }>(
       `/api/percakapan/${encodeURIComponent(conversationId)}`,
     )
@@ -735,16 +795,18 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
         if (!active) return;
         setConversation(data.percakapan);
         setMessages(data.percakapan.pesan ?? []);
+        setLoadedId(conversationId);
         void markConversationRead(conversationId).catch(() => null);
       })
       .catch((caught) => {
         if (!active) return;
-        setError(
-          caught instanceof Error ? caught.message : "Gagal memuat percakapan.",
-        );
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+        setRequestError({
+          conversationId,
+          message:
+            caught instanceof Error
+              ? caught.message
+              : "Gagal memuat percakapan.",
+        });
       });
     return () => {
       active = false;
@@ -752,7 +814,7 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
   }, [conversationId]);
 
   useEffect(() => {
-    if (!conversation || !account) return;
+    if (!conversation || !account || loading) return;
     const socket = io(`${apiSocketOrigin()}/chat`, {
       withCredentials: true,
       transports: ["websocket", "polling"],
@@ -787,7 +849,7 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [conversation, account]);
+  }, [conversation, account, loading]);
 
   function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "build": "nest build",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main",
@@ -49,8 +51,10 @@
     "@types/multer": "^2.3.0",
     "@types/node": "^22.0.0",
     "@types/nodemailer": "^8.0.2",
+    "eslint": "^9.39.5",
     "prisma": "6.19.3",
     "socket.io-client": "^4.8.4",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.77.0"
   }
 }
