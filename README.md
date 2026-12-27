@@ -46,7 +46,7 @@ Prasyarat: Node.js 20.9 atau lebih baru, npm, dan Docker atau Docker Compose. My
    cp backend/.env.example backend/.env
    ```
 
-   Sesuaikan `backend/.env`: gunakan host `127.0.0.1` untuk MySQL dan Redis lokal, isi `JWT_SECRET` minimal 32 karakter acak, `GOOGLE_CLIENT_ID`, dan `UPLOAD_DIR="uploads"`. `SMTP_HOST` boleh dikosongkan di lokal, kode verifikasi akan ditulis ke log server.
+   Sesuaikan `backend/.env` untuk MySQL dan Redis lokal, misalnya `DATABASE_URL="mysql://autonex:autonex_dev@127.0.0.1:3306/autonex"`, `SHADOW_DATABASE_URL="mysql://autonex:autonex_dev@127.0.0.1:3306/autonex_shadow"`, dan `REDIS_URL="redis://127.0.0.1:6379"`. Isi `JWT_SECRET` minimal 32 karakter acak, `GOOGLE_CLIENT_ID`, dan `UPLOAD_DIR="uploads"`. `SMTP_HOST` boleh dikosongkan di lokal, kode verifikasi akan ditulis ke log server.
 
    Siapkan `frontend/.env.local`:
 
@@ -64,7 +64,7 @@ Prasyarat: Node.js 20.9 atau lebih baru, npm, dan Docker atau Docker Compose. My
    docker compose up -d mysql redis
    ```
 
-   Database `autonex`, database `autonex_shadow`, pengguna `autonex`, dan kata sandi pengembangan disiapkan oleh `docker-compose.yml` serta `docker/mysql-init/01-shadow.sql`.
+   Database `autonex`, database bayangan `autonex_shadow`, pengguna `autonex`, dan kata sandi pengembangan disiapkan oleh `docker-compose.yml` serta `docker/mysql-init/01-shadow.sh`.
 
 3. Instal dependensi dan jalankan migrasi Prisma:
 
@@ -98,6 +98,10 @@ Daftar variabel mengikuti `backend/.env.example`. Variabel `NEXT_PUBLIC_*`, `SIT
 | `DATABASE_URL` | Koneksi MySQL Prisma, contoh `mysql://autonex:PASSWORD@mysql:3306/autonex`. |
 | `SHADOW_DATABASE_URL` | Database bayangan untuk `prisma migrate dev`; opsional di produksi. |
 | `REDIS_URL` | Koneksi Redis untuk antrean email BullMQ. |
+| `MYSQL_ROOT_PASSWORD` | Kata sandi root untuk layanan MySQL Docker Compose. |
+| `MYSQL_DATABASE` | Nama database yang dibuat layanan MySQL Docker Compose. |
+| `MYSQL_USER` | Pengguna database yang dibuat layanan MySQL Docker Compose. |
+| `MYSQL_PASSWORD` | Kata sandi pengguna database untuk layanan MySQL Docker Compose. |
 | `JWT_SECRET` | Kunci tanda tangan JWT, minimal 32 karakter acak. |
 | `GOOGLE_CLIENT_ID` | Client ID Google untuk verifikasi ID token di backend. |
 | `SMTP_HOST` | Host SMTP pengirim email kode verifikasi; kosongkan untuk mode lokal. |
@@ -111,7 +115,7 @@ Daftar variabel mengikuti `backend/.env.example`. Variabel `NEXT_PUBLIC_*`, `SIT
 | `UPLOAD_DIR` | Folder penyimpanan foto iklan, default `./uploads` di lokal atau `/app/uploads` di Docker. |
 | `PORT` | Port API, default `4000`. |
 | `TRUST_PROXY` | Isi `true` bila API berada di belakang reverse proxy nginx atau Caddy. |
-| `NEXT_PUBLIC_API_URL` | Origin API untuk koneksi WebSocket `/chat` bila berbeda host. |
+| `NEXT_PUBLIC_API_URL` | Origin publik API dan WebSocket. Di produksi samakan dengan domain web agar cookie sesi dan CSRF tetap same-origin. |
 | `NEXT_PUBLIC_SITE_URL` | Basis URL metadata, sitemap, dan robots di frontend. |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Client ID Google Identity Services di frontend. |
 | `SITE_URL` | Basis URL sitemap dan metadata dari backend. |
@@ -143,32 +147,50 @@ Login hanya memakai akun Google. Setelah memilih akun Google, backend mengirim k
 
 ## Deploy ke VPS dengan Docker Compose
 
-1. Siapkan VPS dengan Docker Engine, Docker Compose, domain, dan reverse proxy HTTPS seperti nginx atau Caddy. Arahkan domain web ke layanan web dan domain API ke layanan api.
-2. Salin konfigurasi produksi ke `.env` di server, lalu isi nilai berikut:
-   - `DATABASE_URL="mysql://autonex:PASSWORD_KUAT@mysql:3306/autonex"`
-   - `REDIS_URL="redis://redis:6379"`
-   - `JWT_SECRET` hasil `openssl rand -hex 32`
-   - `GOOGLE_CLIENT_ID` dan `NEXT_PUBLIC_GOOGLE_CLIENT_ID`
-   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`
-   - `CORS_ORIGIN="https://domain-anda.com"`
-   - `SITE_URL`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_API_URL`
-   - `UPLOAD_DIR="/app/uploads"`
-   - `TRUST_PROXY="true"`
-3. Jalankan seluruh layanan:
+1. Siapkan VPS dengan Docker Engine, Docker Compose, domain, dan reverse proxy HTTPS seperti nginx atau Caddy. Arahkan satu domain publik ke VPS; reverse proxy meneruskan halaman web ke layanan web, lalu `/api`, `/uploads`, dan `/socket.io` ke layanan api.
+2. Salin konfigurasi produksi:
 
    ```bash
-   docker compose up -d --build
+   cp backend/.env.example backend/.env
    ```
 
-   Volume `mysql_data` menyimpan data MySQL, sedangkan volume `uploads_data` menyimpan foto iklan di `UPLOAD_DIR`.
+   Isi nilai produksi di `backend/.env`:
+   - `MYSQL_ROOT_PASSWORD` dan `MYSQL_PASSWORD` dengan kredensial kuat. `MYSQL_DATABASE` dan `MYSQL_USER` boleh tetap `autonex`.
+   - `DATABASE_URL="mysql://autonex:PASSWORD_KUAT@mysql:3306/autonex"` dan `SHADOW_DATABASE_URL="mysql://autonex:PASSWORD_KUAT@mysql:3306/autonex_shadow"`, samakan dengan kredensial MySQL di atas.
+   - `REDIS_URL="redis://redis:6379"`
+   - `JWT_SECRET` hasil `openssl rand -hex 32`
+   - `GOOGLE_CLIENT_ID` dan `NEXT_PUBLIC_GOOGLE_CLIENT_ID` dengan Client ID yang sama
+   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`
+   - `CORS_ORIGIN="https://autonex.domain-anda.com"`
+   - `SITE_URL="https://autonex.domain-anda.com"`, `NEXT_PUBLIC_SITE_URL="https://autonex.domain-anda.com"`, dan `NEXT_PUBLIC_API_URL="https://autonex.domain-anda.com"`
+   - `UPLOAD_DIR="/app/uploads"`
+   - `TRUST_PROXY="true"`
+
+   Nilai `NEXT_PUBLIC_*` dan `SITE_URL` dibaca saat build image web. Samakan `NEXT_PUBLIC_API_URL` dengan domain web agar permintaan API dan koneksi Socket.io chat memakai origin yang sama dengan cookie sesi dan CSRF.
+3. Jalankan seluruh layanan. Port `3000` dan `4000` hanya terikat ke `127.0.0.1` VPS, sedangkan `3306` dan `6379` juga terikat ke localhost:
+
+   ```bash
+   docker compose --env-file backend/.env up -d --build
+   ```
+
+   Volume `mysql_data` menyimpan data MySQL, `redis_data` menyimpan data Redis, sedangkan `uploads_data` menyimpan foto iklan di `UPLOAD_DIR`.
 4. Terapkan migrasi database di container API:
 
    ```bash
-   docker compose exec api npm run prisma:deploy
+   docker compose --env-file backend/.env exec api npm run prisma:deploy
    ```
 
-   Isi data contoh bila diperlukan dengan `docker compose exec api npm run db:seed`.
-5. Atur reverse proxy agar meneruskan HTTPS ke layanan web dan api, lalu pastikan `TRUST_PROXY="true"` dan `CORS_ORIGIN` sudah memakai domain publik.
+   Isi data contoh bila diperlukan dengan `docker compose --env-file backend/.env exec api npm run db:seed`.
+5. Atur DNS `autonex.domain-anda.com` ke IP VPS. Siapkan sertifikat Let's Encrypt, lalu pasang reverse proxy HTTPS. Contoh konfigurasi Nginx ada di `docs/nginx-autonex.conf.example`:
+
+   ```bash
+   sudo certbot certonly --standalone -d autonex.domain-anda.com
+   sudo cp docs/nginx-autonex.conf.example /etc/nginx/conf.d/autonex.conf
+   sudo nginx -t
+   sudo systemctl reload nginx
+   ```
+
+   Ganti `domain-anda.com` di konfigurasi Nginx dan `backend/.env`. Tambahkan `https://autonex.domain-anda.com` ke Authorized JavaScript origins Client ID Google di Google Cloud Console. Setelah mengubah nilai `NEXT_PUBLIC_*` atau `SITE_URL`, build ulang web dengan `docker compose --env-file backend/.env up -d --build web`.
 
 ## Data dan Gambar
 

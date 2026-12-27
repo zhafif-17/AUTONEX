@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+SHADOW_DATABASE="${MYSQL_DATABASE:-autonex}_shadow"
+
+mysql --protocol=socket -uroot -p"${MYSQL_ROOT_PASSWORD}" <<EOSQL
+CREATE DATABASE IF NOT EXISTS \`${SHADOW_DATABASE}\`;
+GRANT ALL PRIVILEGES ON \`${SHADOW_DATABASE}\`.* TO '${MYSQL_USER}'@'%';
+FLUSH PRIVILEGES;
+EOSQL

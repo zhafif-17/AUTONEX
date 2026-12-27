@@ -1,0 +1,63 @@
+# Contoh reverse proxy HTTPS untuk VPS. Ganti domain-anda.com dengan domain sendiri.
+# Sertifikat mengikuti path Let's Encrypt dari certbot.
+
+map $http_upgrade $connection_upgrade {
+  default upgrade;
+  "" close;
+}
+
+server {
+  listen 80;
+  server_name autonex.domain-anda.com;
+  return 301 https://$host$request_uri;
+}
+
+server {
+  listen 443 ssl http2;
+  server_name autonex.domain-anda.com;
+
+  ssl_certificate /etc/letsencrypt/live/autonex.domain-anda.com/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/autonex.domain-anda.com/privkey.pem;
+
+  # Unggah hingga 8 foto per iklan (maksimal 5 MB per foto di API).
+  client_max_body_size 50m;
+
+  location /api/ {
+    proxy_pass http://127.0.0.1:4000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+
+  location /uploads/ {
+    proxy_pass http://127.0.0.1:4000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+
+  location /socket.io/ {
+    proxy_pass http://127.0.0.1:4000;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 120s;
+  }
+
+  location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}
