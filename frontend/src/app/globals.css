@@ -142,7 +142,8 @@ a {
 .motion-ready .motion-card {
   opacity: 0;
 }
-.motion-ready .motion-card.is-revealed {
+.motion-ready .motion-card.is-revealed,
+.motion-ready .motion-card[data-motion-revealed="true"] {
   opacity: 1;
   animation: card-enter 1200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   animation-delay: var(--motion-delay, 0ms);

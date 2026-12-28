@@ -125,6 +125,13 @@ Daftar variabel mengikuti `backend/.env.example`. Variabel `NEXT_PUBLIC_*`, `SIT
 
 Login hanya memakai akun Google. Setelah memilih akun Google, backend mengirim kode 6 digit ke email tersebut. Masukkan kode di `/verifikasi` untuk membuat sesi. Seed membuat akun contoh antara lain `admin@autonex.test`, `seller@autonex.test`, dan `buyer@autonex.test` dengan peran masing-masing; tidak ada login email dan kata sandi. Untuk menguji area Admin atau Penjual dengan akun Google Anda, ubah peran akun lewat Admin atau langsung di database.
 
+Siapkan OAuth Client ID jenis **Web application** di Google Cloud Console (Google Identity Services):
+
+- **Authorized JavaScript origins**: `http://localhost:3000` untuk lokal, dan `https://autonex.domain-anda.com` untuk produksi.
+- **Authorized redirect URIs**: `http://localhost:3000` untuk lokal, dan `https://autonex.domain-anda.com` untuk produksi (alur tombol Google memakai ID token tanpa pengalihan, tetapi URI ini memudahkan verifikasi consent screen).
+
+Client ID yang sama diisi ke `GOOGLE_CLIENT_ID` (backend), `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (frontend/root `.env`), lalu build ulang web karena nilai `NEXT_PUBLIC_*` dibaca saat build.
+
 ## Perintah yang Tersedia
 
 | Perintah | Fungsi |

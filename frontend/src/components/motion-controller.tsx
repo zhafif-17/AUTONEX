@@ -36,20 +36,26 @@ export function MotionController() {
 
         visible.forEach((entry, index) => {
           const card = entry.target as HTMLElement;
-          if (card.classList.contains("is-revealed")) return;
+          if (card.dataset.motionRevealed === "true") return;
           card.style.setProperty(
             "--motion-delay",
             `${Math.min(index * STAGGER_MS, MAX_DELAY_MS)}ms`,
           );
+          card.dataset.motionRevealed = "true";
           card.classList.add("is-revealed");
           observer.unobserve(card);
         });
       },
-      { rootMargin: "0px 0px -6% 0px", threshold: 0.06 },
+      { rootMargin: "0px 0px -4% 0px", threshold: 0.01 },
     );
 
     function observe(card: Element) {
-      if (observed.has(card) || card.classList.contains("is-revealed")) return;
+      if (
+        observed.has(card) ||
+        (card as HTMLElement).dataset.motionRevealed === "true"
+      ) {
+        return;
+      }
       observed.add(card);
       observer.observe(card);
     }
@@ -59,7 +65,7 @@ export function MotionController() {
         observe(node);
       }
       node
-        .querySelectorAll?.(".motion-card:not(.is-revealed)")
+        .querySelectorAll?.(".motion-card:not([data-motion-revealed='true'])")
         .forEach(observe);
     }
 
@@ -77,9 +83,10 @@ export function MotionController() {
     const handleReducedMotion = (event: MediaQueryListEvent) => {
       if (event.matches) {
         root.classList.remove("motion-ready");
-        document
-          .querySelectorAll(".motion-card")
-          .forEach((card) => card.classList.add("is-revealed"));
+        document.querySelectorAll(".motion-card").forEach((card) => {
+          (card as HTMLElement).dataset.motionRevealed = "true";
+          card.classList.add("is-revealed");
+        });
       } else {
         root.classList.add("motion-ready");
       }

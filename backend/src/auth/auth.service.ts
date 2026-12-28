@@ -142,9 +142,13 @@ export class AuthService {
     const { email, googleSub } = muatan;
     const nama = muatan.nama?.trim() || email.split("@")[0];
 
+    const akunGoogle = await this.prisma.user.findUnique({
+      where: { googleSub },
+    });
+    if (akunGoogle) return akunGoogle;
+
     const terdaftar = await this.prisma.user.findUnique({ where: { email } });
     if (terdaftar) {
-      if (terdaftar.googleSub === googleSub) return terdaftar;
       // Email sudah diverifikasi Google, jadi akun yang sama diselaraskan.
       return this.prisma.user.update({
         where: { id: terdaftar.id },
@@ -157,9 +161,9 @@ export class AuthService {
         data: { email, nama, googleSub, role: "BUYER" },
       });
     } catch (error) {
-      // Permintaan ganda bisa membuat email yang sama tercatat dua kali.
-      const adaSekarang = await this.prisma.user.findUnique({
-        where: { email },
+      // Permintaan ganda bisa membuat akun yang sama tercatat dua kali.
+      const adaSekarang = await this.prisma.user.findFirst({
+        where: { OR: [{ email }, { googleSub }] },
       });
       if (adaSekarang) return adaSekarang;
       throw error;

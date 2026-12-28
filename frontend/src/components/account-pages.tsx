@@ -890,7 +890,7 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
     return (
       <>
         <PageTitle title="Ruang Chat" description="Memuat percakapan..." />
-        <Card>
+        <Card key="chat-room-loading">
           <div className="h-5 w-1/2 animate-pulse rounded bg-brand-100" />
           <div className="mt-3 h-5 w-1/3 animate-pulse rounded bg-brand-100" />
         </Card>
@@ -905,7 +905,7 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
           title="Ruang Chat"
           description="Percakapan tidak ditemukan."
         />
-        <Card>
+        <Card key="chat-room-error">
           <p className="text-sm text-amber-800">
             {error || "Percakapan tidak ditemukan."}
           </p>
@@ -942,7 +942,7 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
           Lihat iklan mobil
         </Link>
       </div>
-      <Card className="flex min-h-[520px] flex-col !p-0">
+      <Card key="chat-room-body" className="flex min-h-[520px] flex-col !p-0">
         <div className="flex-1 space-y-4 p-4 sm:p-6" aria-live="polite">
           {messages.length ? (
             messages.map((message) => {
