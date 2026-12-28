@@ -35,7 +35,7 @@ export function MotionController() {
         clickTimers.delete(button);
       };
       button.addEventListener("animationend", cleanup, { once: true });
-      clickTimers.set(button, window.setTimeout(cleanup, 260));
+      clickTimers.set(button, window.setTimeout(cleanup, 320));
     };
     document.addEventListener("click", handleButtonClick);
 
