@@ -164,4 +164,51 @@ a {
   .motion-card:hover {
     transform: none;
   }
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active,
+  a.rounded-lg[class*="bg-accent-"]:active,
+  a.rounded-lg[class*="bg-brand-600"]:active,
+  a.rounded-lg[class*="border-white/"]:active {
+    scale: none;
+  }
+  .is-button-clicked {
+    animation: none;
+  }
+}
+
+/* Button click press & spring animation across native buttons, ARIA buttons, and CTA links. */
+@keyframes button-press {
+  0% {
+    scale: 0.95;
+  }
+  55% {
+    scale: 1.02;
+  }
+  100% {
+    scale: 1;
+  }
+}
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+a.rounded-lg[class*="bg-accent-"],
+a.rounded-lg[class*="bg-brand-600"],
+a.rounded-lg[class*="border-white/"] {
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    opacity 150ms ease,
+    box-shadow 150ms ease,
+    width 200ms ease,
+    scale 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active,
+a.rounded-lg[class*="bg-accent-"]:active,
+a.rounded-lg[class*="bg-brand-600"]:active,
+a.rounded-lg[class*="border-white/"]:active {
+  scale: 0.95;
+}
+.is-button-clicked {
+  animation: button-press 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }

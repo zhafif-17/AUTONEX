@@ -4,6 +4,8 @@ import { useEffect } from "react";
 
 const STAGGER_MS = 120;
 const MAX_DELAY_MS = 480;
+const BUTTON_SELECTOR =
+  'button:not(:disabled), [role="button"]:not([aria-disabled="true"]), a.rounded-lg[class*="bg-accent-"], a.rounded-lg[class*="bg-brand-600"], a.rounded-lg[class*="border-white/"]';
 
 export function MotionController() {
   useEffect(() => {
@@ -12,12 +14,39 @@ export function MotionController() {
       "(prefers-reduced-motion: reduce)",
     );
 
+    const clickTimers = new WeakMap<HTMLElement, number>();
+    const handleButtonClick = (event: MouseEvent) => {
+      if (reducedMotion.matches) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest(BUTTON_SELECTOR);
+      if (!(button instanceof HTMLElement)) return;
+      if (button instanceof HTMLButtonElement && button.disabled) return;
+
+      const prevTimer = clickTimers.get(button);
+      if (prevTimer) window.clearTimeout(prevTimer);
+
+      button.classList.remove("is-button-clicked");
+      void button.offsetWidth;
+      button.classList.add("is-button-clicked");
+
+      const cleanup = () => {
+        button.classList.remove("is-button-clicked");
+        clickTimers.delete(button);
+      };
+      button.addEventListener("animationend", cleanup, { once: true });
+      clickTimers.set(button, window.setTimeout(cleanup, 260));
+    };
+    document.addEventListener("click", handleButtonClick);
+
     if (
       reducedMotion.matches ||
       typeof IntersectionObserver === "undefined"
     ) {
       root.classList.remove("motion-ready");
-      return;
+      return () => {
+        document.removeEventListener("click", handleButtonClick);
+      };
     }
 
     root.classList.add("motion-ready");
@@ -94,6 +123,7 @@ export function MotionController() {
     reducedMotion.addEventListener("change", handleReducedMotion);
 
     return () => {
+      document.removeEventListener("click", handleButtonClick);
       observer.disconnect();
       mutations.disconnect();
       reducedMotion.removeEventListener("change", handleReducedMotion);

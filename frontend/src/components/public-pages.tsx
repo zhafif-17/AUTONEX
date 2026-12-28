@@ -468,7 +468,7 @@ const sortOptions = [
   { value: "cicilan-tinggi", label: "Cicilan: Tinggi ke Rendah" },
 ] as const;
 type SortValue = (typeof sortOptions)[number]["value"];
-const MOBIL_PER_HALAMAN = 9;
+const MOBIL_PER_HALAMAN = 8;
 
 function pageWindow(current: number, total: number): Array<number | "gap"> {
   if (total <= 7) {
@@ -872,12 +872,8 @@ export function CatalogPage({
             />
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:gap-5">
-              {mobilTampil.map((car, index) => (
-                <CarCard
-                  key={car.slug}
-                  car={car}
-                  featured={halamanAktif === 1 && index === 0}
-                />
+              {mobilTampil.map((car) => (
+                <CarCard key={car.slug} car={car} />
               ))}
             </div>
           )}
@@ -978,8 +974,7 @@ export function ComparePage({
 }) {
   const router = useRouter();
   const selectedSlugs = useMemo(
-    () =>
-      COMPARE_KEYS.map((_, index) => cars[index]?.slug ?? ""),
+    () => COMPARE_KEYS.map((_, index) => cars[index]?.slug ?? ""),
     [cars],
   );
   const [slugs, setSlugs] = useState<string[]>(selectedSlugs);
@@ -1062,9 +1057,7 @@ export function ComparePage({
               value={slugs[index] ?? ""}
               onChange={(event) => setSlugAt(index, event.target.value)}
             >
-              {index >= 2 ? (
-                <option value="">— Tidak dipilih —</option>
-              ) : null}
+              {index >= 2 ? <option value="">— Tidak dipilih —</option> : null}
               {options.map((car) => (
                 <option value={car.slug} key={car.slug}>
                   {car.brand} {car.model} {car.year}
@@ -1520,9 +1513,7 @@ export function InstallmentSimulator({
     return (
       <>
         {formFields}
-        <div
-          className={`mt-5 grid gap-4 ${validLoan ? "lg:grid-cols-2" : ""}`}
-        >
+        <div className={`mt-5 grid gap-4 ${validLoan ? "lg:grid-cols-2" : ""}`}>
           {monthlyCard}
           {startCard}
         </div>
@@ -1633,9 +1624,9 @@ export function CarDetailPage({
   } | null>(null);
   const inWishlist = Boolean(
     car?.id &&
-      account?.role === "BUYER" &&
-      wishlistState?.carId === car.id &&
-      wishlistState.found,
+    account?.role === "BUYER" &&
+    wishlistState?.carId === car.id &&
+    wishlistState.found,
   );
   const driveNameValue = driveName || account?.name || "";
 
