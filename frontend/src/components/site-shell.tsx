@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  Suspense,
   useCallback,
   useEffect,
   useState,
@@ -72,8 +73,25 @@ const adminLinks = [
   { href: "/admin/merk", label: "Master Merk" },
   { href: "/admin/artikel", label: "Kelola Artikel" },
   { href: "/admin/banner", label: "Kelola Banner" },
+  { href: "/admin/newsletter", label: "Kelola Newsletter" },
 ];
 const footerBrandFallback: Array<{ nama: string; slug: string }> = [];
+
+function HeaderSearchSync({
+  onSync,
+}: {
+  onSync: (query: string, city: string) => void;
+}) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    if (pathname !== "/mobil") return;
+    onSync(searchParams.get("q") ?? "", searchParams.get("kota") ?? "");
+  }, [pathname, searchParams, onSync]);
+
+  return null;
+}
 
 export function SiteShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -180,6 +198,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
   }, [account]);
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const syncHeaderSearch = useCallback((query: string, city: string) => {
+    setSearchQuery(query);
+    setSearchCity(city);
+  }, []);
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const params = new URLSearchParams();
@@ -296,6 +318,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
   return (
     <>
+      <Suspense fallback={null}>
+        <HeaderSearchSync onSync={syncHeaderSearch} />
+      </Suspense>
       <MotionController />
       {area === "public" ? (
         <div className="sticky top-0 z-40">
@@ -422,16 +447,16 @@ export function SiteShell({ children }: { children: ReactNode }) {
         </div>
       ) : (
         <header className="sticky top-0 z-40 bg-brand-600 text-white">
-          <div className="mx-auto flex min-h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto flex min-h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8">
             <Link
               href="/"
-              className="rounded-sm text-xl font-bold tracking-[0.08em]"
+              className="justify-self-start rounded-sm text-xl font-bold tracking-[0.08em]"
               aria-label="AUTONEX, beranda"
             >
               AUTONEX
             </Link>
             <nav
-              className="hidden items-center gap-5 lg:flex"
+              className="hidden items-center justify-center gap-4 whitespace-nowrap lg:flex xl:gap-5"
               aria-label="Navigasi utama"
             >
               {publicLinks.map((item) =>
@@ -443,32 +468,17 @@ export function SiteShell({ children }: { children: ReactNode }) {
               >
                 {simulatorLink.label}
               </Link>
-              {account ? (
-                <>
-                  <Link
-                    className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-white hover:text-accent-200"
-                    href={profilePath}
-                    title={`${account.name} (${roleLabel})`}
-                  >
-                    Profil
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={logout}
-                    className="inline-flex min-h-11 items-center rounded-lg border border-white/30 px-4 text-sm font-semibold hover:bg-white/10"
-                  >
-                    Keluar
-                  </button>
-                </>
-              ) : (
+            </nav>
+            <div className="hidden items-center justify-self-end lg:flex">
+              {!account ? (
                 <Link
                   className="inline-flex min-h-11 items-center rounded-lg border border-white/30 px-4 text-sm font-semibold hover:bg-white/10"
                   href="/masuk"
                 >
                   Masuk
                 </Link>
-              )}
-            </nav>
+              ) : null}
+            </div>
             <button
               type="button"
               aria-label="Buka menu"
@@ -525,6 +535,15 @@ export function SiteShell({ children }: { children: ReactNode }) {
                     ) : null}
                   </Link>
                 ))}
+                {account ? (
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className={`mt-2 flex min-h-11 w-full shrink-0 items-center rounded-lg px-3 text-left text-sm font-medium transition-colors ${area === "buyer" ? "text-red-600 hover:bg-red-50 hover:text-red-700" : "text-red-400 hover:bg-red-500/10 hover:text-red-300"}`}
+                  >
+                    Keluar
+                  </button>
+                ) : null}
               </nav>
             </aside>
             <main className="min-w-0">{children}</main>

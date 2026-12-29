@@ -95,6 +95,7 @@ export class JwtAuthGuard implements CanActivate {
         nama: true,
         role: true,
         isActive: true,
+        terakhirAktifAt: true,
       },
     });
 
@@ -105,6 +106,16 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException(
         "Akun Anda dinonaktifkan. Hubungi Admin AUTONEX.",
       );
+    }
+
+    const sekarang = new Date();
+    if (sekarang.getTime() - user.terakhirAktifAt.getTime() > 60 * 60 * 1000) {
+      void this.prisma.user
+        .update({
+          where: { id: user.id },
+          data: { terakhirAktifAt: sekarang },
+        })
+        .catch(() => undefined);
     }
 
     return {

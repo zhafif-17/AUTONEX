@@ -108,6 +108,8 @@ export class UbahStatusDto {
   isActive!: boolean;
 }
 
+export type FilterTidakAktif = "30-60" | "30" | "60";
+
 export class DaftarPenggunaQueryDto {
   @IsOptional()
   @Transform(rapikan)
@@ -120,6 +122,33 @@ export class DaftarPenggunaQueryDto {
     message: "Filter peran tidak dikenal.",
   })
   peran?: Role;
+
+  @IsOptional()
+  @IsIn(["30-60", "30", "60"], {
+    message: "Filter tidak aktif harus bernilai 30-60, 30, atau 60 hari.",
+  })
+  tidakAktif?: FilterTidakAktif;
+
+  @IsOptional()
+  @Transform(({ value }) => Number(value))
+  @IsInt({ message: "Halaman harus bilangan bulat." })
+  @Min(1, { message: "Halaman minimal 1." })
+  halaman?: number;
+
+  @IsOptional()
+  @Transform(({ value }) => Number(value))
+  @IsInt({ message: "Jumlah per halaman harus bilangan bulat." })
+  @Min(1, { message: "Jumlah per halaman minimal 1." })
+  @Max(100, { message: "Jumlah per halaman maksimal 100." })
+  perHalaman?: number;
+}
+
+export class DaftarNewsletterQueryDto {
+  @IsOptional()
+  @Transform(rapikan)
+  @IsString({ message: "Kata kunci harus berupa teks." })
+  @MaxLength(100, { message: "Kata kunci maksimal 100 karakter." })
+  cari?: string;
 
   @IsOptional()
   @Transform(({ value }) => Number(value))

@@ -266,10 +266,16 @@ export class AuthService {
       );
     }
 
-    await this.prisma.kodeVerifikasi.update({
-      where: { id: catatan.id },
-      data: { digunakanAt: sekarang },
-    });
+    await this.prisma.$transaction([
+      this.prisma.kodeVerifikasi.update({
+        where: { id: catatan.id },
+        data: { digunakanAt: sekarang },
+      }),
+      this.prisma.user.update({
+        where: { id: user.id },
+        data: { terakhirAktifAt: sekarang },
+      }),
+    ]);
 
     return {
       id: user.id,

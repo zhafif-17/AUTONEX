@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -58,5 +59,12 @@ export class PenggunaController {
         dto.isActive,
       ),
     };
+  }
+
+  /** DELETE /api/admin/pengguna/:id */
+  @Delete(":id")
+  @HttpCode(HttpStatus.OK)
+  async hapus(@Param("id") id: string, @Req() req: Request) {
+    return this.pengguna.hapus(aktorDari(req), id);
   }
 }

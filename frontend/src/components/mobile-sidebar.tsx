@@ -17,6 +17,7 @@ import {
   Info,
   LogIn,
   LogOut,
+  Mail,
   MessageCircle,
   Newspaper,
   Repeat,
@@ -65,6 +66,7 @@ const adminLinks: SidebarLink[] = [
   { href: "/admin/merk", label: "Master Merek", icon: Tag },
   { href: "/admin/artikel", label: "Kelola Artikel", icon: Newspaper },
   { href: "/admin/banner", label: "Kelola Banner", icon: Images },
+  { href: "/admin/newsletter", label: "Kelola Newsletter", icon: Mail },
 ];
 const sellerWorkspaceLinks: SidebarLink[] = [
   { href: "/penjual/iklan", label: "Iklan Saya", icon: CarFront },

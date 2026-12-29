@@ -89,6 +89,7 @@ export type ApiPengguna = {
   nomorTelepon: string | null;
   role: ApiPeran;
   isActive: boolean;
+  terakhirAktifAt?: string;
   createdAt: string;
   profilPenjual: { namaToko: string; kota: string } | null;
 };
@@ -106,6 +107,20 @@ export type ApiAdminMerk = {
   nama: string;
   slug: string;
   jumlahMobil: number;
+};
+
+export type ApiAdminNewsletterItem = {
+  id: string;
+  email: string;
+  createdAt: string;
+};
+
+export type ApiAdminNewsletter = {
+  newsletter: ApiAdminNewsletterItem[];
+  total: number;
+  halaman: number;
+  perHalaman: number;
+  totalHalaman: number;
 };
 
 export type ApiArtikelSection = {

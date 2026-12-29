@@ -572,6 +572,15 @@ export function CatalogPage({
   brands: string[];
 }) {
   const router = useRouter();
+  const initialKey = JSON.stringify({
+    query: initial.query ?? "",
+    city: initial.city ?? "",
+    transmission: initial.transmission ?? "",
+    yearFrom: initial.yearFrom ?? "",
+    yearTo: initial.yearTo ?? "",
+    brands: initial.brands ?? [],
+  });
+  const [prevInitialKey, setPrevInitialKey] = useState(initialKey);
   const [query, setQuery] = useState(initial.query ?? "");
   const [city, setCity] = useState(initial.city ?? "");
   const [transmission, setTransmission] = useState(initial.transmission ?? "");
@@ -586,6 +595,17 @@ export function CatalogPage({
   const [sortBy, setSortBy] = useState<SortValue>("direkomendasikan");
   const [sortOpen, setSortOpen] = useState(false);
   const [halaman, setHalaman] = useState(1);
+  if (prevInitialKey !== initialKey) {
+    setPrevInitialKey(initialKey);
+    setQuery(initial.query ?? "");
+    setCity(initial.city ?? "");
+    setTransmission(initial.transmission ?? "");
+    setYearFrom(initial.yearFrom ?? "");
+    setYearTo(initial.yearTo ?? "");
+    setSelectedBrands(initial.brands ?? []);
+    setApplied(initial);
+    setHalaman(1);
+  }
   const hasilRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!mobileFilterOpen && !sortOpen) return;
