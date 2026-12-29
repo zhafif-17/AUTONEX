@@ -119,7 +119,7 @@ export function Select({
       <div className="relative">
         <select
           id={selectId}
-          className={`min-h-11 w-full appearance-none rounded-lg border border-silver bg-white pl-3 pr-10 text-brand-900 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100 disabled:cursor-not-allowed disabled:bg-brand-50 ${className}`}
+          className={`min-h-11 w-full appearance-none truncate rounded-lg border border-silver bg-white pl-3 pr-10 text-brand-900 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100 disabled:cursor-not-allowed disabled:bg-brand-50 ${className}`}
           {...props}
         >
           {children}
@@ -322,7 +322,7 @@ export function CarCard({
         <p className="mt-1 text-xs text-brand-400 sm:text-sm">
           {formatNumber(car.mileage)} km
         </p>
-        <p className="mt-2 text-base font-bold text-brand-900 sm:mt-4 sm:text-lg">
+        <p className="mt-2 text-sm font-bold tracking-tight text-brand-900 sm:mt-4 sm:text-lg sm:tracking-normal">
           {formatRupiah(car.price)}
         </p>
         <Link

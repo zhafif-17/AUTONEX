@@ -13,9 +13,9 @@ export function FaqPage() {
 
       <nav
         aria-label="Kategori pertanyaan"
-        className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"
+        className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:overflow-visible sm:px-0"
       >
-        <div className="flex w-max gap-2 pb-1">
+        <div className="flex w-max gap-2 pb-1 sm:w-auto sm:flex-wrap">
           {faqCategories.map((category) => (
             <a
               key={category.id}
@@ -36,7 +36,7 @@ export function FaqPage() {
           <section
             key={category.id}
             id={category.id}
-            className="scroll-mt-6"
+            className="short-viewport-scroll-mt scroll-mt-32"
             aria-labelledby={`${category.id}-title`}
           >
             <h2

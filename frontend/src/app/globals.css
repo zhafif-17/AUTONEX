@@ -212,3 +212,16 @@ a.rounded-lg[class*="border-white/"]:active {
 .is-button-clicked {
   animation: button-press 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* Di viewport pendek (landscape ponsel), header ikut menggulir agar konten tidak tertutup. */
+@media (max-height: 480px) {
+  .short-viewport-static {
+    position: static;
+  }
+  .short-viewport-top-0 {
+    top: 0;
+  }
+  .short-viewport-scroll-mt {
+    scroll-margin-top: 1rem;
+  }
+}

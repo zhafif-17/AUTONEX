@@ -118,7 +118,7 @@ export function ArticlesPage({ articles }: { articles: Article[] }) {
           href={articleHref(featured.slug)}
           className="motion-card group grid overflow-hidden rounded-2xl border border-silver bg-white shadow-card hover:border-accent-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 lg:grid-cols-2"
         >
-          <span className="relative block aspect-[16/9] w-full overflow-hidden bg-snow lg:aspect-auto lg:h-full lg:min-h-64">
+          <span className="relative block aspect-[1.91/1] w-full overflow-hidden bg-snow lg:self-center">
             <Image
               src={featured.image}
               alt={featured.imageAlt}
@@ -317,7 +317,7 @@ export function ArticleDetailPage({
         >
           Artikel lainnya
         </h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+        <div className="mt-4 grid gap-4 sm:grid-cols-3 sm:gap-5">
           {related.map((item) => (
             <ArticleCard key={item.slug} article={item} />
           ))}

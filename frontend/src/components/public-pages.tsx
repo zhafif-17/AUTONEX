@@ -194,7 +194,7 @@ export function HomePage({
           </h2>
           <Link
             href="/mobil"
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-600 hover:text-accent-700"
+            className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap text-sm font-semibold text-accent-600 hover:text-accent-700"
           >
             Lihat Semua
           </Link>
@@ -287,7 +287,7 @@ export function HomePage({
               tambah mobil Anda di AUTONEX.
             </p>
           </div>
-          <div className="sticky top-0 z-20 -mx-4 bg-snow px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+          <div className="short-viewport-top-0 sticky top-[124px] z-20 -mx-4 bg-snow px-4 sm:-mx-6 sm:px-6 lg:top-[116px] lg:-mx-8 lg:px-8">
             <div
               role="tablist"
               aria-label="Panduan cara jual beli mobil"
@@ -396,7 +396,7 @@ export function HomePage({
                 </Link>
               </div>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-3 sm:gap-5">
               {homeArticles.map((article) => (
                 <Link
                   key={article.slug}
@@ -836,7 +836,11 @@ export function CatalogPage({
             {renderFilterForm(applyFilters)}
           </div>
         </Card>
-        <section aria-live="polite" ref={hasilRef}>
+        <section
+          aria-live="polite"
+          ref={hasilRef}
+          className="short-viewport-scroll-mt scroll-mt-32"
+        >
           <div className="mb-4 grid grid-cols-2 gap-3 lg:hidden">
             <button
               type="button"
@@ -1050,7 +1054,7 @@ export function ComparePage({
     cars.length <= 2
       ? "grid gap-4 md:grid-cols-2"
       : cars.length === 3
-        ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        ? "grid gap-4 sm:grid-cols-3"
         : "grid gap-4 sm:grid-cols-2 lg:grid-cols-4";
   const selectLabels = [
     "Mobil pertama",
@@ -2395,12 +2399,12 @@ export function LoginPage() {
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex min-h-screen justify-center overflow-y-auto bg-brand-900/45 sm:items-center sm:p-6">
+    <div className="fixed inset-0 z-[60] flex justify-center overflow-y-auto bg-brand-900/45 sm:p-6">
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-title"
-        className="flex min-h-screen w-full max-w-[448px] flex-col bg-white px-4 pb-6 pt-5 sm:min-h-0 sm:max-w-sm sm:rounded-2xl sm:p-5 sm:shadow-card"
+        className="my-auto flex min-h-screen w-full max-w-[448px] flex-col bg-white px-4 pb-6 pt-5 sm:min-h-0 sm:max-w-sm sm:rounded-2xl sm:p-5 sm:shadow-card"
       >
         <div className="flex items-center justify-between">
           <h1 id="auth-title" className="text-xl font-bold text-brand-900">

@@ -323,7 +323,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       </Suspense>
       <MotionController />
       {area === "public" ? (
-        <div className="sticky top-0 z-40">
+        <div className="short-viewport-static sticky top-0 z-40">
           <div className="bg-white text-brand-900">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6 lg:flex-nowrap lg:px-8">
               <Link
@@ -553,7 +553,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <footer className="mt-12 bg-brand-600 text-white">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
           <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
-            <div className="lg:col-span-3">
+            <div className="min-w-0 lg:col-span-3">
               <Link
                 href="/"
                 className="inline-block font-heading text-xl font-bold tracking-[0.08em]"
@@ -574,7 +574,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 <MessageCircle size={18} />
               </div>
             </div>
-            <div className="lg:col-span-9">
+            <div className="min-w-0 lg:col-span-9">
               <div className="mb-10">
                 <h2 className="font-heading text-[1.25rem] font-bold text-white">
                   Berlangganan Newsletter Kami

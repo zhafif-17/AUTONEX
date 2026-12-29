@@ -150,7 +150,7 @@ export function AboutPage() {
           >
             Nilai-nilai
           </h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
             {values.map((value, index) => (
               <Card key={value.title} className="!p-5">
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-50 text-sm font-semibold text-brand-600">
