@@ -1698,11 +1698,8 @@ export function CarDetailPage({
   function ensureBuyerRole(actionLabel: string): boolean {
     if (!account) {
       setNoticeTone("info");
-      setNotice(`Masuk dengan Google untuk ${actionLabel}.`);
-      void showToast(
-        "info",
-        `Silakan masuk terlebih dahulu untuk ${actionLabel}.`,
-      );
+      setNotice(`Login dengan Google untuk ${actionLabel}.`);
+      void showToast("info", `Silakan login untuk ${actionLabel}.`);
       router.push("/masuk");
       return false;
     }
@@ -1780,7 +1777,7 @@ export function CarDetailPage({
     if (!account) {
       setOfferNotice({
         tone: "info",
-        text: "Masuk dengan Google untuk mengajukan penawaran.",
+        text: "Login dengan Google untuk mengajukan penawaran.",
       });
       return;
     }

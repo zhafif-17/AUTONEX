@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { formatNumber, formatRupiah } from "@/lib/data";
+import { showToast } from "@/lib/notify";
 import {
   formatTanggal,
   formatWaktu,
@@ -92,6 +93,7 @@ export function SellerListingsPage() {
   const [filterStatus, setFilterStatus] = useState("");
   const [urutkan, setUrutkan] = useState("terbaru");
   const [halaman, setHalaman] = useState(1);
+  const [filterRingkas, setFilterRingkas] = useState(false);
   const daftarRef = useRef<HTMLDivElement | null>(null);
 
   async function loadListings() {
@@ -131,6 +133,14 @@ export function SellerListingsPage() {
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const sync = () => setFilterRingkas(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
   }, []);
 
   const tampil = useMemo(() => {
@@ -175,7 +185,7 @@ export function SellerListingsPage() {
         description="Kelola status, harga, dan statistik iklan mobil."
         action={
           <Link
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600"
+            className="inline-flex min-h-11 items-center justify-center self-start rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 sm:self-auto"
             href="/penjual/iklan/baru"
           >
             Buat Iklan
@@ -200,8 +210,8 @@ export function SellerListingsPage() {
         </Card>
       ) : items.length ? (
         <>
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            <div className="relative min-w-0 flex-1 basis-full sm:basis-0">
+          <div className="mb-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)_minmax(0,1.27fr)] items-center gap-1.5 sm:flex sm:flex-wrap sm:gap-3">
+            <div className="relative min-w-0 sm:flex-1 sm:basis-0">
               <label className="sr-only" htmlFor="seller-cari-iklan">Cari iklan</label>
               <input
                 id="seller-cari-iklan"
@@ -211,19 +221,23 @@ export function SellerListingsPage() {
                   setCari(e.target.value);
                   setHalaman(1);
                 }}
-                placeholder="Cari merek, model, atau tahun…"
-                className="min-h-11 w-full rounded-lg border border-silver bg-white px-3 pr-10 text-sm text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+                placeholder={
+                  filterRingkas
+                    ? "Cari iklan…"
+                    : "Cari merek, model, atau tahun…"
+                }
+                className="min-h-11 w-full rounded-lg border border-silver bg-white pl-1.5 pr-6 text-xs text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100 sm:pl-3 sm:pr-10 sm:text-sm"
               />
-              <Search size={16} aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-brand-400" />
+              <Search size={16} aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-brand-400 sm:right-3 sm:h-4 sm:w-4" />
             </div>
-            <div className="relative min-w-0 flex-1 sm:flex-none">
+            <div className="relative min-w-0 sm:flex-none">
               <select
                 value={filterStatus}
                 onChange={(e) => {
                   setFilterStatus(e.target.value);
                   setHalaman(1);
                 }}
-                className="min-h-11 w-full appearance-none rounded-lg border border-silver bg-white pl-3 pr-10 text-sm text-brand-600 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+                className="min-h-11 w-full appearance-none rounded-lg border border-silver bg-white pl-1.5 pr-[23px] text-[11px] text-brand-600 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100 sm:pl-3 sm:pr-10 sm:text-sm"
                 aria-label="Filter status"
               >
                 <option value="">Semua status</option>
@@ -233,16 +247,16 @@ export function SellerListingsPage() {
                 <option value="NONAKTIF">Nonaktif</option>
                 <option value="TERJUAL">Terjual</option>
               </select>
-              <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-brand-400" />
+              <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-brand-400 sm:right-3.5 sm:h-4 sm:w-4" />
             </div>
-            <div className="relative min-w-0 flex-1 sm:flex-none">
+            <div className="relative min-w-0 sm:flex-none">
               <select
                 value={urutkan}
                 onChange={(e) => {
                   setUrutkan(e.target.value);
                   setHalaman(1);
                 }}
-                className="min-h-11 w-full appearance-none rounded-lg border border-silver bg-white pl-3 pr-10 text-sm text-brand-600 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+                className="min-h-11 w-full appearance-none rounded-lg border border-silver bg-white pl-1.5 pr-[23px] text-[11px] text-brand-600 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100 sm:pl-3 sm:pr-10 sm:text-sm"
                 aria-label="Urutkan"
               >
                 <option value="terbaru">Terbaru</option>
@@ -250,10 +264,10 @@ export function SellerListingsPage() {
                 <option value="harga-rendah">Harga terendah</option>
                 <option value="dilihat-terbanyak">Dilihat terbanyak</option>
               </select>
-              <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-brand-400" />
+              <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-brand-400 sm:right-3.5 sm:h-4 sm:w-4" />
             </div>
             {filterAktif ? (
-              <button type="button" onClick={hapusFilter} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-silver px-3 text-sm font-semibold text-brand-600 transition-colors hover:bg-brand-50">
+              <button type="button" onClick={hapusFilter} className="col-span-3 inline-flex min-h-11 w-fit items-center gap-1 whitespace-nowrap rounded-lg border border-silver px-3 text-sm font-semibold text-brand-600 transition-colors hover:bg-brand-50 sm:col-auto">
                 <X size={16} aria-hidden="true" />
                 Hapus filter
               </button>
@@ -984,11 +998,13 @@ export function EditListingPage({ id }: { id: string }) {
       applyMobil(data.mobil);
       setNoticeTone("info");
       setNotice("Perubahan iklan berhasil disimpan.");
+      void showToast("success", "Perubahan iklan berhasil disimpan.");
     } catch (caught) {
+      const message =
+        caught instanceof Error ? caught.message : "Gagal menyimpan iklan.";
       setNoticeTone("error");
-      setNotice(
-        caught instanceof Error ? caught.message : "Gagal menyimpan iklan.",
-      );
+      setNotice(message);
+      void showToast("error", message);
     } finally {
       setSaving(false);
     }
@@ -1005,11 +1021,13 @@ export function EditListingPage({ id }: { id: string }) {
       applyMobil(data.mobil);
       setNoticeTone("info");
       setNotice(`Status iklan diubah menjadi ${statusLabel(status)}.`);
+      void showToast("success", `Status iklan diubah menjadi ${statusLabel(status)}.`);
     } catch (caught) {
+      const message =
+        caught instanceof Error ? caught.message : "Gagal mengubah status.";
       setNoticeTone("error");
-      setNotice(
-        caught instanceof Error ? caught.message : "Gagal mengubah status.",
-      );
+      setNotice(message);
+      void showToast("error", message);
     }
   }
 
@@ -1021,11 +1039,13 @@ export function EditListingPage({ id }: { id: string }) {
     if ((mobil.foto?.length ?? 0) + selected.length > 8) {
       setNoticeTone("error");
       setNotice("Maksimal 8 foto per iklan.");
+      void showToast("error", "Maksimal 8 foto per iklan.");
       return;
     }
     if (selected.some((file) => file.size > 5 * 1024 * 1024)) {
       setNoticeTone("error");
       setNotice("Foto melebihi 5 MB. Kompres foto lalu unggah lagi.");
+      void showToast("error", "Foto melebihi 5 MB. Kompres foto lalu unggah lagi.");
       return;
     }
 
@@ -1041,11 +1061,13 @@ export function EditListingPage({ id }: { id: string }) {
       await loadListing();
       setNoticeTone("info");
       setNotice("Foto berhasil diunggah.");
+      void showToast("success", "Foto berhasil diunggah.");
     } catch (caught) {
+      const message =
+        caught instanceof Error ? caught.message : "Gagal mengunggah foto.";
       setNoticeTone("error");
-      setNotice(
-        caught instanceof Error ? caught.message : "Gagal mengunggah foto.",
-      );
+      setNotice(message);
+      void showToast("error", message);
     } finally {
       setPhotoBusy(false);
     }
@@ -1063,11 +1085,13 @@ export function EditListingPage({ id }: { id: string }) {
       await loadListing();
       setNoticeTone("info");
       setNotice("Foto dihapus.");
+      void showToast("success", "Foto dihapus.");
     } catch (caught) {
+      const message =
+        caught instanceof Error ? caught.message : "Gagal menghapus foto.";
       setNoticeTone("error");
-      setNotice(
-        caught instanceof Error ? caught.message : "Gagal menghapus foto.",
-      );
+      setNotice(message);
+      void showToast("error", message);
     } finally {
       setPhotoBusy(false);
     }
@@ -1085,11 +1109,13 @@ export function EditListingPage({ id }: { id: string }) {
       await loadListing();
       setNoticeTone("info");
       setNotice("Urutan foto diperbarui.");
+      void showToast("success", "Urutan foto diperbarui.");
     } catch (caught) {
+      const message =
+        caught instanceof Error ? caught.message : "Gagal mengubah urutan foto.";
       setNoticeTone("error");
-      setNotice(
-        caught instanceof Error ? caught.message : "Gagal mengubah urutan foto.",
-      );
+      setNotice(message);
+      void showToast("error", message);
     } finally {
       setPhotoBusy(false);
     }
@@ -1101,32 +1127,33 @@ export function EditListingPage({ id }: { id: string }) {
     setInspectBusy(true);
     setNotice("");
     try {
-      const data = await apiFetch<{ mobil: ApiSellerMobil }>(
-        `/api/penjual/mobil/${encodeURIComponent(mobil.id)}/inspeksi`,
-        {
-          method: "PUT",
-          body: JSON.stringify({
-            kondisiMesin: inspection.kondisiMesin.trim(),
-            kondisiBodi: inspection.kondisiBodi.trim(),
-            kondisiInterior: inspection.kondisiInterior.trim(),
-            kondisiKakiKaki: inspection.kondisiKakiKaki.trim(),
-            pernahKecelakaan: inspection.pernahKecelakaan === "true",
-            tanggalInspeksi: inspection.tanggalInspeksi,
-            nomorSertifikat: inspection.nomorSertifikat.trim() || undefined,
-            catatan: inspection.catatan.trim() || undefined,
-          }),
-        },
-      );
-      applyMobil(data.mobil);
+      const data = await apiFetch<{
+        inspeksi: NonNullable<ApiSellerMobil["inspeksi"]>;
+      }>(`/api/penjual/mobil/${encodeURIComponent(mobil.id)}/inspeksi`, {
+        method: "PUT",
+        body: JSON.stringify({
+          kondisiMesin: inspection.kondisiMesin.trim(),
+          kondisiBodi: inspection.kondisiBodi.trim(),
+          kondisiInterior: inspection.kondisiInterior.trim(),
+          kondisiKakiKaki: inspection.kondisiKakiKaki.trim(),
+          pernahKecelakaan: inspection.pernahKecelakaan === "true",
+          tanggalInspeksi: inspection.tanggalInspeksi,
+          nomorSertifikat: inspection.nomorSertifikat.trim() || undefined,
+          catatan: inspection.catatan.trim() || undefined,
+        }),
+      });
+      applyMobil({ ...mobil, inspeksi: data.inspeksi, punyaInspeksi: true });
       setNoticeTone("info");
       setNotice("Laporan inspeksi berhasil disimpan.");
+      void showToast("success", "Laporan inspeksi berhasil disimpan.");
     } catch (caught) {
-      setNoticeTone("error");
-      setNotice(
+      const message =
         caught instanceof Error
           ? caught.message
-          : "Gagal menyimpan inspeksi.",
-      );
+          : "Gagal menyimpan inspeksi.";
+      setNoticeTone("error");
+      setNotice(message);
+      void showToast("error", message);
     } finally {
       setInspectBusy(false);
     }
@@ -1157,12 +1184,14 @@ export function EditListingPage({ id }: { id: string }) {
       }
       setNoticeTone("info");
       setNotice(data.pesan);
+      void showToast("info", data.pesan);
       await loadListing();
     } catch (caught) {
+      const message =
+        caught instanceof Error ? caught.message : "Gagal menghapus iklan.";
       setNoticeTone("error");
-      setNotice(
-        caught instanceof Error ? caught.message : "Gagal menghapus iklan.",
-      );
+      setNotice(message);
+      void showToast("error", message);
     } finally {
       setDeleteBusy(false);
     }
@@ -1208,6 +1237,7 @@ export function EditListingPage({ id }: { id: string }) {
       <PageTitle
         title="Edit Iklan"
         description={`${mobil.merk.nama} ${mobil.model} ${mobil.tahun}`}
+        className="mb-4"
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Badge tone={statusTone(mobil.status)}>

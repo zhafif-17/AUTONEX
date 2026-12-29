@@ -225,3 +225,25 @@ a.rounded-lg[class*="border-white/"]:active {
     scroll-margin-top: 1rem;
   }
 }
+
+/* Toast SweetAlert lebih ringkas, dipakai semua notifikasi lewat showToast. */
+html body.swal2-toast-shown .swal2-container {
+  width: 300px;
+  max-width: calc(100vw - 20px);
+}
+.swal2-popup.swal2-toast.autonex-toast {
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.autonex-toast .swal2-title.autonex-toast-title {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.autonex-toast .swal2-icon.autonex-toast-icon {
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  margin: 0 8px 0 0;
+  font-size: 9px;
+}

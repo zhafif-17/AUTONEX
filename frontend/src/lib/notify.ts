@@ -11,6 +11,11 @@ export async function showToast(icon: ToastIcon, title: string) {
       showConfirmButton: false,
       timer: 2600,
       timerProgressBar: true,
+      customClass: {
+        popup: "autonex-toast",
+        title: "autonex-toast-title",
+        icon: "autonex-toast-icon",
+      },
       didOpen: (toast) => {
         toast.addEventListener("mouseenter", Swal.stopTimer);
         toast.addEventListener("mouseleave", Swal.resumeTimer);
