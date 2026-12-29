@@ -1695,11 +1695,20 @@ export function CarDetailPage({
     if (!account) {
       setNoticeTone("info");
       setNotice(`Masuk dengan Google untuk ${actionLabel}.`);
+      void showToast(
+        "info",
+        `Silakan masuk terlebih dahulu untuk ${actionLabel}.`,
+      );
+      router.push("/masuk");
       return false;
     }
     if (account.role !== "BUYER") {
       setNoticeTone("error");
       setNotice(`Fitur ${actionLabel} hanya tersedia untuk akun Pembeli.`);
+      void showToast(
+        "warning",
+        `Fitur ${actionLabel} hanya tersedia untuk akun Pembeli.`,
+      );
       return false;
     }
     return true;
@@ -1883,8 +1892,8 @@ export function CarDetailPage({
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-5 flex flex-wrap items-center gap-2 text-sm text-brand-400">
+    <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-brand-400 sm:mb-5">
         <Link
           className="inline-flex min-h-11 items-center hover:text-accent-600"
           href="/mobil"
@@ -1896,7 +1905,7 @@ export function CarDetailPage({
           {car.brand} {car.model}
         </span>
       </div>
-      <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-8">
         <section>
           <div className="overflow-hidden rounded-2xl border border-silver bg-white">
             <CarArtwork
@@ -1942,38 +1951,38 @@ export function CarDetailPage({
             <Badge>{car.transmission}</Badge>
             <Badge tone="blue">Tahun {car.year}</Badge>
           </div>
-          <h1 className="mt-4 text-3xl font-bold leading-tight text-brand-600 sm:text-4xl">
+          <h1 className="mt-3 text-xl font-bold leading-snug text-brand-600 sm:mt-4 sm:text-3xl lg:text-4xl">
             {car.brand} {car.model} {car.year}
           </h1>
           <p className="mt-2 flex items-center gap-2 text-sm text-brand-400">
             <MapPin size={16} aria-hidden="true" />
             {car.city} · {formatNumber(car.mileage)} km
           </p>
-          <p className="mt-5 text-3xl font-bold text-brand-900">
+          <p className="mt-3 text-2xl font-bold leading-tight text-brand-900 sm:mt-5 sm:text-3xl">
             {formatRupiah(car.price)}
           </p>
           <p className="mt-4 whitespace-pre-line text-brand-400">
             {car.description}
           </p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            <div>
+          <div className="mt-6 grid grid-cols-2 gap-2 sm:gap-3">
+            <div className="min-w-0">
               <Button
-                className="w-full"
+                className="w-full !px-2 text-xs sm:!px-4 sm:text-sm"
                 loading={chatBusy}
                 disabled={chatBusy}
                 onClick={() => void startChat()}
               >
                 Hubungi Penjual
               </Button>
-              <p className="mt-1 text-xs text-brand-400">
+              <p className="mt-1 text-[11px] leading-snug text-brand-400 sm:text-xs">
                 {account
                   ? "Mulai percakapan langsung dengan penjual."
                   : "Masuk untuk memulai chat."}
               </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <Button
-                className="w-full"
+                className="w-full !px-2 text-xs sm:!px-4 sm:text-sm"
                 variant="secondary"
                 loading={wishlistBusy}
                 disabled={wishlistBusy}
@@ -1981,12 +1990,12 @@ export function CarDetailPage({
               >
                 {inWishlist ? "Hapus dari Wishlist" : "Tambah ke Wishlist"}
               </Button>
-              <p className="mt-1 text-xs text-brand-400">
+              <p className="mt-1 text-[11px] leading-snug text-brand-400 sm:text-xs">
                 {account
                   ? inWishlist
                     ? "Tersimpan di wishlist Anda."
                     : "Simpan mobil ini ke wishlist Anda."
-                  : "Masuk untuk menyimpan mobil."}
+                  : "Masuk untuk simpan mobil."}
               </p>
             </div>
           </div>
@@ -2012,7 +2021,7 @@ export function CarDetailPage({
           ) : null}
         </section>
       </div>
-      <div className="mt-12 grid gap-6">
+      <div className="mt-6 grid gap-6">
         <Card>
           <h2 className="text-2xl font-bold text-brand-600">
             Laporan Inspeksi

@@ -334,10 +334,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 AUTONEX
               </Link>
               <form
-                className="order-3 flex w-full min-w-0 flex-wrap items-center gap-2 lg:order-1 lg:w-auto lg:flex-1 lg:flex-nowrap"
+                className="order-3 flex w-full min-w-0 flex-nowrap items-center gap-1.5 sm:gap-2 lg:order-1 lg:w-auto lg:flex-1"
                 onSubmit={submitSearch}
               >
-                <div className="order-1 flex w-full min-w-0 rounded-lg shadow-sm lg:order-2 lg:w-auto lg:flex-1 lg:rounded-none lg:shadow-none">
+                <div className="order-1 flex min-w-0 flex-1 rounded-lg shadow-sm lg:order-2 lg:w-auto lg:rounded-none lg:shadow-none">
                   <label className="sr-only" htmlFor="header-car-search">
                     Cari merek atau model mobil
                   </label>
@@ -347,31 +347,31 @@ export function SiteShell({ children }: { children: ReactNode }) {
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder="Cari merek, model, atau tipe mobil..."
-                    className="min-h-11 min-w-0 flex-1 rounded-l-lg border border-silver bg-white px-3 text-sm text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+                    className="min-h-11 min-w-0 flex-1 rounded-l-lg border border-silver bg-white px-2.5 text-xs text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100 sm:px-3 sm:text-sm"
                   />
                   <button
                     type="submit"
                     aria-label="Cari mobil"
-                    className="inline-flex min-h-11 min-w-12 items-center justify-center rounded-r-lg bg-accent-500 text-white hover:bg-accent-600"
+                    className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-r-lg bg-accent-500 text-white hover:bg-accent-600 sm:min-w-12"
                   >
-                    <Search aria-hidden="true" size={20} />
+                    <Search aria-hidden="true" size={19} />
                   </button>
                 </div>
                 <label className="sr-only" htmlFor="header-city">
                   Pilih kota
                 </label>
-                <div className="relative order-2 w-full min-w-0 shrink-0 lg:order-1 lg:w-48">
+                <div className="relative order-2 w-[126px] shrink-0 sm:w-44 lg:order-1 lg:w-48">
                   <MapPin
                     aria-hidden="true"
-                    size={16}
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand-400"
+                    size={15}
+                    className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-brand-400 sm:left-3"
                   />
                   <select
                     id="header-city"
                     aria-label="Pilih kota"
                     value={searchCity}
                     onChange={(event) => setSearchCity(event.target.value)}
-                    className="min-h-11 w-full appearance-none rounded-lg border border-silver bg-white pl-9 pr-10 text-sm text-brand-900 shadow-sm focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+                    className="min-h-11 w-full appearance-none truncate rounded-lg border border-silver bg-white pl-7 pr-7 text-xs text-brand-900 shadow-sm focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100 sm:pl-9 sm:pr-10 sm:text-sm"
                   >
                     <option value="">Semua kota</option>
                     {cities.map((city) => (
@@ -382,8 +382,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   </select>
                   <ChevronDown
                     aria-hidden="true"
-                    size={16}
-                    className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-brand-400"
+                    size={15}
+                    className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-brand-400 sm:right-3.5"
                   />
                 </div>
               </form>
@@ -407,7 +407,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   </>
                 ) : (
                   <Link
-                    className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"
+                    className="hidden min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 sm:inline-flex"
                     href="/masuk"
                   >
                     Login/daftar
