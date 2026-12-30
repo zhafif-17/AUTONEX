@@ -52,6 +52,10 @@ const roleLabel: Record<ApiPeran, string> = {
   ADMIN: "Admin",
 };
 
+function kontakPengguna(user: ApiPengguna) {
+  return user.email || user.nomorTelepon || "-";
+}
+
 const MERK_PER_HALAMAN = 10;
 
 function pageWindow(current: number, total: number): Array<number | "gap"> {
@@ -219,7 +223,7 @@ export function UsersAdminPage() {
   async function removeUser(user: ApiPengguna) {
     if (
       !window.confirm(
-        `Hapus permanen akun ${user.nama} (${user.email})? Semua iklan, penawaran, dan percakapan terkait akan ikut dihapus.`,
+        `Hapus permanen akun ${user.nama} (${kontakPengguna(user)})? Semua iklan, penawaran, dan percakapan terkait akan ikut dihapus.`,
       )
     ) {
       return;
@@ -231,7 +235,7 @@ export function UsersAdminPage() {
         method: "DELETE",
       });
       setNoticeTone("info");
-      setNotice(`Akun ${user.nama} (${user.email}) dihapus.`);
+      setNotice(`Akun ${user.nama} (${kontakPengguna(user)}) dihapus.`);
       if (users.length === 1 && halaman > 1) {
         setHalaman((value) => Math.max(1, value - 1));
       } else {
@@ -336,7 +340,7 @@ export function UsersAdminPage() {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="relative min-w-0 flex-1 basis-full sm:basis-0">
           <label className="sr-only" htmlFor="admin-cari-pengguna">
-            Cari nama atau email
+            Cari nama, email, atau nomor telepon
           </label>
           <input
             id="admin-cari-pengguna"
@@ -346,7 +350,7 @@ export function UsersAdminPage() {
               setCari(event.target.value);
               setHalaman(1);
             }}
-            placeholder="Cari nama atau email…"
+            placeholder="Cari nama, email, atau nomor telepon…"
             className="min-h-11 w-full rounded-lg border border-silver bg-white px-3 pr-10 text-sm text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
           />
           <Search
@@ -456,10 +460,10 @@ export function UsersAdminPage() {
                           {user.nama}
                         </p>
                         <p
-                          title={user.email}
+                          title={kontakPengguna(user)}
                           className="truncate text-xs text-brand-400"
                         >
-                          {user.email}
+                          {kontakPengguna(user)}
                         </p>
                       </td>
                       <td className="px-3 py-3.5 text-center">
@@ -508,7 +512,7 @@ export function UsersAdminPage() {
                         {user.nama}
                       </h2>
                       <p className="break-all text-sm text-brand-400">
-                        {user.email}
+                        {kontakPengguna(user)}
                       </p>
                       <p className="mt-1 text-xs text-brand-400">
                         Terakhir aktif: {lastActive.tanggal}

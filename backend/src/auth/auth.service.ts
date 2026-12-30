@@ -12,6 +12,7 @@ import { JwtService } from "@nestjs/jwt";
 import bcrypt from "bcrypt";
 import { OAuth2Client } from "google-auth-library";
 import { randomInt } from "node:crypto";
+import type { Role } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { MailService } from "../mail/mail.service";
 import {
@@ -29,16 +30,14 @@ const COOLDOWN_KIRIM_ULANG_MS = 60 * 1000;
 const BCRYPT_ROUNDS = 10;
 
 /** Penerbit ID token yang diterima Google Identity Services. */
-const PENERBIT_GOOGLE = [
-  "https://accounts.google.com",
-  "accounts.google.com",
-];
+const PENERBIT_GOOGLE = ["https://accounts.google.com", "accounts.google.com"];
 
 export type AkunPublik = {
   id: string;
   email: string;
+  nomorTelepon: string | null;
   nama: string;
-  role: "BUYER" | "SELLER" | "ADMIN";
+  role: Role;
 };
 
 export type HasilMintaKode = {
@@ -49,11 +48,28 @@ export type HasilMintaKode = {
 };
 
 /** Menyamarkan alamat email agar log tidak memuat data pribadi penuh. */
-function samarkanEmail(email: string): string {
+function samarkanEmail(email: string | null | undefined): string {
+  if (!email) return "***";
   const [nama, domain] = email.split("@");
   if (!domain) return "***";
   const awal = nama.slice(0, 2);
   return `${awal}${"*".repeat(Math.max(1, nama.length - 2))}@${domain}`;
+}
+
+function keAkunPublik(user: {
+  id: string;
+  email: string | null;
+  nomorTelepon: string | null;
+  nama: string;
+  role: Role;
+}): AkunPublik {
+  return {
+    id: user.id,
+    email: user.email ?? "",
+    nomorTelepon: user.nomorTelepon,
+    nama: user.nama,
+    role: user.role,
+  };
 }
 
 @Injectable()
@@ -127,6 +143,9 @@ export class AuthService {
       throw new UnauthorizedException(
         "Akun Anda dinonaktifkan. Hubungi Admin AUTONEX.",
       );
+    }
+    if (!user.email) {
+      throw new UnauthorizedException("Akun Google tidak memiliki email.");
     }
 
     const hasil = await this.buatDanKirimKode(user.id, user.email, user.nama);
@@ -278,10 +297,7 @@ export class AuthService {
     ]);
 
     return {
-      id: user.id,
-      email: user.email,
-      nama: user.nama,
-      role: user.role,
+      ...keAkunPublik(user),
     };
   }
 
@@ -313,6 +329,12 @@ export class AuthService {
           HttpStatus.TOO_MANY_REQUESTS,
         );
       }
+    }
+
+    if (!user.email) {
+      throw new BadRequestException(
+        "Akun ini tidak memiliki email untuk menerima kode verifikasi.",
+      );
     }
 
     this.logger.log(
@@ -387,9 +409,9 @@ export class AuthService {
 
     return {
       id: user.id,
-      email: user.email,
-      nama: user.nama,
+      email: user.email ?? "",
       nomorTelepon: user.nomorTelepon,
+      nama: user.nama,
       role: user.role,
       isActive: user.isActive,
       createdAt: user.createdAt,

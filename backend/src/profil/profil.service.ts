@@ -1,10 +1,16 @@
 import {
+  BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
 } from "@nestjs/common";
 import type { PenggunaSesi } from "../auth/auth.types";
+import {
+  normalisasiNomorTelepon,
+  variasiNomorTelepon,
+} from "../common/identitas";
 import { PrismaService } from "../prisma/prisma.service";
 import type { SimpanProfilPenjualDto, UbahProfilDto } from "./dto/profil.dto";
 
@@ -62,13 +68,38 @@ export class ProfilService {
   }
 
   async ubahProfilSaya(userId: string, dto: UbahProfilDto) {
+    let nomorTelepon: string | null | undefined;
+    if (dto.nomorTelepon !== undefined) {
+      if (!dto.nomorTelepon) {
+        nomorTelepon = null;
+      } else {
+        const nomor = normalisasiNomorTelepon(dto.nomorTelepon);
+        if (!nomor) {
+          throw new BadRequestException(
+            "Nomor telepon harus 10 sampai 15 digit angka.",
+          );
+        }
+        const bentrok = await this.prisma.user.findFirst({
+          where: {
+            id: { not: userId },
+            nomorTelepon: { in: variasiNomorTelepon(nomor) },
+          },
+          select: { id: true },
+        });
+        if (bentrok) {
+          throw new ConflictException(
+            "Nomor telepon sudah digunakan akun lain.",
+          );
+        }
+        nomorTelepon = nomor;
+      }
+    }
+
     const user = await this.prisma.user.update({
       where: { id: userId },
       data: {
         ...(dto.nama !== undefined ? { nama: dto.nama } : {}),
-        ...(dto.nomorTelepon !== undefined
-          ? { nomorTelepon: dto.nomorTelepon || null }
-          : {}),
+        ...(nomorTelepon !== undefined ? { nomorTelepon } : {}),
       },
       select: {
         id: true,
@@ -137,7 +168,7 @@ export class ProfilService {
     });
 
     this.logger.log(
-      `Penjual ${aktor.email} menyimpan profil toko "${profil.namaToko}".`,
+      `Penjual ${aktor.email || aktor.id} menyimpan profil toko "${profil.namaToko}".`,
     );
 
     return {

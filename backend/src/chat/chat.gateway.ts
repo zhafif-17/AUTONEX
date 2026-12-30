@@ -210,6 +210,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection {
       select: {
         id: true,
         email: true,
+        nomorTelepon: true,
         nama: true,
         role: true,
         isActive: true,
@@ -220,7 +221,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection {
 
     return {
       id: user.id,
-      email: user.email,
+      email: user.email ?? user.nomorTelepon ?? "",
       nama: user.nama,
       role: user.role,
     };

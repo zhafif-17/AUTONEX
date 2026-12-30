@@ -485,7 +485,7 @@ export function BuyerProfilePage() {
         const data = await apiFetch<{
           user: {
             id: string;
-            email: string;
+            email: string | null;
             nama: string;
             nomorTelepon: string | null;
             role: DemoRole;
@@ -494,7 +494,7 @@ export function BuyerProfilePage() {
         if (!active) return;
         setName(data.user.nama);
         setPhone(data.user.nomorTelepon ?? "");
-        setEmail(data.user.email);
+        setEmail(data.user.email ?? "");
       } catch (error) {
         if (!active) return;
         if (error instanceof ApiError && error.status === 401 && account) {
@@ -533,7 +533,10 @@ export function BuyerProfilePage() {
       setNotice("Nama harus berisi 3 sampai 100 karakter.");
       return;
     }
-    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+    if (
+      phoneDigits.length > 0 &&
+      (phoneDigits.length < 10 || phoneDigits.length > 15)
+    ) {
       setNoticeTone("error");
       setNotice("Nomor telepon harus berisi 10 sampai 15 digit.");
       return;
@@ -545,7 +548,7 @@ export function BuyerProfilePage() {
       const data = await apiFetch<{
         user: {
           id: string;
-          email: string;
+          email: string | null;
           nama: string;
           nomorTelepon: string | null;
           role: DemoRole;
@@ -559,12 +562,12 @@ export function BuyerProfilePage() {
       });
       setName(data.user.nama);
       setPhone(data.user.nomorTelepon ?? "");
-      setEmail(data.user.email);
+      setEmail(data.user.email ?? "");
       signIn(
         {
           id: data.user.id,
           name: data.user.nama,
-          email: data.user.email,
+          email: data.user.email ?? "",
           role: data.user.role,
         },
         "api",
@@ -585,7 +588,7 @@ export function BuyerProfilePage() {
     <>
       <PageTitle
         title="Profil Saya"
-        description="Perbarui nama dan nomor telepon pada akun Anda."
+        description="Perbarui nama dan tambahkan nomor telepon pada akun Anda."
       />
       {loading ? (
         <ProfileFormSkeleton />
@@ -603,20 +606,20 @@ export function BuyerProfilePage() {
             placeholder="Nama lengkap"
           />
           <Input
-            label="Nomor telepon"
+            label="Nomor telepon (opsional)"
             type="tel"
             disabled={loading || saving}
             value={phone}
             onChange={(event) => setPhone(event.target.value)}
             placeholder="0812XXXXXXXX"
-            hint="Nomor telepon 10 sampai 15 digit angka."
+            hint="Tambahkan nomor telepon setelah masuk dengan Google. Isi 10 sampai 15 digit angka."
           />
           <Input
-            label="Email akun Google"
+            label="Email akun"
             type="email"
             value={email}
             readOnly
-            placeholder=""
+            placeholder="Belum ada email"
           />
           <Button type="submit" disabled={loading || saving}>
             {saving ? "Menyimpan..." : "Simpan Profil"}

@@ -33,10 +33,11 @@ enum StatusPenawaran {
 
 model User {
   id             String                @id @default(cuid())
-  email          String                @unique @db.VarChar(255)
+  email          String?               @unique @db.VarChar(255)
   nama           String                @db.VarChar(100)
   nomorTelepon   String?               @db.VarChar(15)
-  googleSub      String                @unique @db.VarChar(255)
+  googleSub      String?               @unique @db.VarChar(255)
+  kataSandiHash  String?               @db.VarChar(100)
   role           Role                  @default(BUYER)
   isActive        Boolean               @default(true)
   terakhirAktifAt DateTime              @default(now())
@@ -52,6 +53,8 @@ model User {
   testDrive      PermintaanTestDrive[]
   ulasan         Ulasan[]
   kodeVerifikasi KodeVerifikasi[]
+
+  @@index([nomorTelepon])
 }
 
 model ProfilPenjual {

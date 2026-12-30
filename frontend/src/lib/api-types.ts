@@ -84,7 +84,7 @@ export type ApiBanner = {
 
 export type ApiPengguna = {
   id: string;
-  email: string;
+  email: string | null;
   nama: string;
   nomorTelepon: string | null;
   role: ApiPeran;

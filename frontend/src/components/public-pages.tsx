@@ -15,8 +15,6 @@ import {
   ChevronRight,
   ClipboardCheck,
   Clock,
-  Eye,
-  EyeOff,
   FileText,
   MapPin,
   MessageCircle,
@@ -2225,6 +2223,7 @@ type GoogleIdentityWindow = Window & {
             theme?: "outline" | "filled_blue" | "filled_black";
             size?: "large" | "medium" | "small";
             shape?: "rectangular" | "pill" | "circle" | "square";
+            width?: number;
           },
         ) => void;
       };
@@ -2265,30 +2264,26 @@ function GoogleMark() {
 
 export function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "register">("login");
-  const [name, setName] = useState("");
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [notice, setNotice] = useState("");
+  const [setuju, setSetuju] = useState(false);
   const [gisReady, setGisReady] = useState(false);
   const [gisError, setGisError] = useState(false);
   const [googlePending, setGooglePending] = useState(false);
   const googleButtonRef = useRef<HTMLDivElement | null>(null);
-  const isRegister = mode === "register";
-  const canSubmit = isRegister
-    ? name.trim().length >= 2 &&
-      identifier.trim().length > 0 &&
-      password.length >= 8 &&
-      acceptedTerms
-    : identifier.trim().length > 0 && password.length > 0;
+  const setujuRef = useRef(false);
 
   useEffect(() => {
     if (!googleClientId) return;
     let cancelled = false;
 
     async function handleCredential(response: GoogleCredentialResponse) {
+      if (!setujuRef.current) {
+        setNotice(
+          "Centang persetujuan Syarat dan Ketentuan serta Kebijakan Privasi terlebih dahulu.",
+        );
+        return;
+      }
+
       const idToken = response.credential?.trim();
       if (!idToken) {
         setNotice("Google tidak mengembalikan token login. Coba lagi.");
@@ -2334,11 +2329,16 @@ export function LoginPage() {
         },
         ux_mode: "popup",
       });
+      const lebarTombol = Math.max(
+        200,
+        Math.min(400, Math.floor(googleButtonRef.current.clientWidth)),
+      );
       gsi.renderButton(googleButtonRef.current, {
-        type: "icon",
-        shape: "circle",
+        type: "standard",
+        shape: "pill",
         size: "large",
         theme: "outline",
+        width: lebarTombol,
       });
       setGisReady(true);
       setGisError(false);
@@ -2380,168 +2380,44 @@ export function LoginPage() {
     };
   }, [router]);
 
-  function switchMode(nextMode: "login" | "register") {
-    setMode(nextMode);
-    setNotice("");
-    setShowPassword(false);
-  }
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setNotice(
-      isRegister
-        ? "Pendaftaran memakai akun Google. Tekan tombol Google di bawah untuk membuat akun baru."
-        : "AUTONEX memakai login Google. Tekan tombol Google di bawah untuk masuk.",
-    );
-  }
-
   return (
     <div className="fixed inset-0 z-[60] flex justify-center overflow-y-auto bg-brand-900/45 sm:p-6">
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-title"
-        className="my-auto flex min-h-screen w-full max-w-[448px] flex-col bg-white px-4 pb-6 pt-5 sm:min-h-0 sm:max-w-sm sm:rounded-2xl sm:p-5 sm:shadow-card"
+        className="my-auto min-h-screen w-full max-w-[448px] bg-white px-6 pb-8 pt-5 sm:min-h-0 sm:max-w-[420px] sm:rounded-2xl sm:px-8 sm:pb-10 sm:pt-6 sm:shadow-card"
       >
-        <div className="flex items-center justify-between">
-          <h1 id="auth-title" className="text-xl font-bold text-brand-900">
-            {isRegister ? "Daftar" : "Masuk"}
-          </h1>
+        <div className="flex justify-end">
           <Link
             href="/"
             aria-label="Tutup"
-            className="grid min-h-11 min-w-11 place-items-center rounded-lg text-brand-900 hover:bg-brand-50"
+            className="-mr-2 grid min-h-11 min-w-11 place-items-center rounded-lg text-brand-900 hover:bg-brand-50"
           >
-            <X aria-hidden="true" size={24} />
+            <X aria-hidden="true" size={26} />
           </Link>
         </div>
 
-        <form className="mt-5 grid gap-3" onSubmit={submit}>
-          {isRegister ? (
-            <>
-              <label className="sr-only" htmlFor="auth-name">
-                Nama
-              </label>
-              <input
-                id="auth-name"
-                autoComplete="name"
-                required
-                minLength={2}
-                maxLength={100}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Nama"
-                className="h-14 w-full rounded-2xl border border-silver bg-white px-4 text-base text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
-              />
-            </>
-          ) : null}
-          <label className="sr-only" htmlFor="auth-identifier">
-            Nomor handphone atau email
-          </label>
-          <input
-            id="auth-identifier"
-            autoComplete="username"
-            required
-            value={identifier}
-            onChange={(event) => setIdentifier(event.target.value)}
-            placeholder="Nomor handphone atau email"
-            className={`h-14 w-full rounded-2xl border ${isRegister ? "border-silver" : "border-brand-900"} bg-white px-4 text-base text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100`}
-          />
-          <div className="relative">
-            <label className="sr-only" htmlFor="auth-password">
-              Kata Sandi
-            </label>
-            <input
-              id="auth-password"
-              type={showPassword ? "text" : "password"}
-              autoComplete={isRegister ? "new-password" : "current-password"}
-              required
-              minLength={isRegister ? 8 : undefined}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Kata Sandi"
-              className="h-14 w-full rounded-2xl border border-silver bg-white px-4 pr-14 text-base text-brand-900 placeholder:text-brand-300 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
-            />
-            <button
-              type="button"
-              aria-label={
-                showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"
-              }
-              aria-pressed={showPassword}
-              className="absolute inset-y-0 right-0 grid min-h-11 w-12 place-items-center rounded-r-2xl text-brand-400 hover:text-brand-600"
-              onClick={() => setShowPassword((visible) => !visible)}
-            >
-              {showPassword ? (
-                <EyeOff aria-hidden="true" size={21} />
-              ) : (
-                <Eye aria-hidden="true" size={21} />
-              )}
-            </button>
-          </div>
+        <h1
+          id="auth-title"
+          className="mt-2 text-center text-[28px] leading-tight font-bold text-brand-900"
+        >
+          Masuk atau Daftar
+        </h1>
 
-          {isRegister ? (
-            <label className="flex cursor-pointer items-start gap-3 px-1 text-sm leading-6 text-brand-600">
-              <input
-                type="checkbox"
-                checked={acceptedTerms}
-                onChange={(event) => setAcceptedTerms(event.target.checked)}
-                className="mt-1 h-5 w-5 shrink-0 accent-accent-500"
-              />
-              <span>
-                Dengan mendaftar, saya menyetujui{" "}
-                <span className="font-semibold text-accent-600">
-                  Syarat &amp; Ketentuan
-                </span>{" "}
-                dan{" "}
-                <span className="font-semibold text-accent-600">
-                  Kebijakan Privasi
-                </span>{" "}
-                AUTONEX.
-              </span>
-            </label>
-          ) : (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                className="min-h-10 text-sm font-semibold text-accent-600 hover:text-accent-700"
-                onClick={() =>
-                  setNotice(
-                    "Pemulihan kata sandi akan tersedia setelah layanan akun AUTONEX terhubung.",
-                  )
-                }
-              >
-                Lupa kata sandi?
-              </button>
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={!canSubmit}
-            className="mt-1 min-h-12 w-full rounded-md bg-accent-500 px-4 text-base font-semibold text-white transition-colors hover:bg-accent-600 disabled:cursor-not-allowed disabled:bg-silver disabled:text-brand-400"
-          >
-            {isRegister ? "Daftar" : "Masuk"}
-          </button>
-        </form>
-
-        <div className="mt-6 flex items-center gap-3 text-brand-600">
-          <span aria-hidden="true" className="h-px flex-1 bg-silver" />
-          <span className="text-sm">
-            Atau {isRegister ? "daftar" : "masuk"} dengan
-          </span>
-          <span aria-hidden="true" className="h-px flex-1 bg-silver" />
-        </div>
-        <div className="mt-4 flex flex-col items-center">
-          <div className="relative h-12 w-12">
+        <div className="mt-8">
+          <div className="relative h-14 w-full">
             <button
               type="button"
               disabled={googlePending}
-              aria-label={
-                isRegister ? "Daftar dengan Google" : "Masuk dengan Google"
-              }
-              className="grid h-12 w-12 place-items-center rounded-full border border-silver bg-white transition-colors hover:bg-brand-50 disabled:cursor-wait disabled:opacity-60"
+              aria-label="Mulai dengan Google"
+              className="flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#F2F2F2] px-4 text-base font-medium text-brand-900 transition-colors hover:bg-[#E8E8E8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 disabled:cursor-wait disabled:opacity-60"
               onClick={() => {
-                if (!googleClientId) {
+                if (!setuju) {
+                  setNotice(
+                    "Centang persetujuan Syarat dan Ketentuan serta Kebijakan Privasi terlebih dahulu.",
+                  );
+                } else if (!googleClientId) {
                   setNotice(
                     "Login Google belum dikonfigurasi. Isi NEXT_PUBLIC_GOOGLE_CLIENT_ID di .env.local dan GOOGLE_CLIENT_ID di api/.env.",
                   );
@@ -2555,17 +2431,44 @@ export function LoginPage() {
               }}
             >
               <GoogleMark />
+              <span>{googlePending ? "Memproses..." : "Mulai dengan Google"}</span>
             </button>
             <div
               ref={googleButtonRef}
-              className={`absolute inset-0 flex items-center justify-center overflow-hidden rounded-full ${
-                gisReady && !googlePending
+              className={`absolute inset-0 flex items-center justify-center overflow-hidden rounded-xl ${
+                setuju && gisReady && !googlePending
                   ? "opacity-0"
                   : "pointer-events-none opacity-0"
               }`}
             />
           </div>
         </div>
+
+        <label className="mt-8 flex cursor-pointer items-start gap-3 text-base leading-7 text-brand-900">
+          <input
+            type="checkbox"
+            checked={setuju}
+            onChange={(event) => {
+              const checked = event.target.checked;
+              setSetuju(checked);
+              setujuRef.current = checked;
+              if (checked) setNotice("");
+            }}
+            className="mt-1.5 h-5 w-5 shrink-0 cursor-pointer rounded border-silver accent-accent-500"
+          />
+          <span>
+            Saya setuju dengan{" "}
+            <span className="font-semibold text-accent-600">
+              Syarat dan Ketentuan
+            </span>{" "}
+            serta{" "}
+            <span className="font-semibold text-accent-600">
+              Kebijakan Privasi
+            </span>{" "}
+            dari AUTONEX
+          </span>
+        </label>
+
         {notice ? (
           <p
             role="status"
@@ -2574,16 +2477,6 @@ export function LoginPage() {
             {notice}
           </p>
         ) : null}
-        <p className="mt-auto pt-6 text-center text-sm text-brand-600">
-          {isRegister ? "Sudah punya akun?" : "Belum punya akun?"}{" "}
-          <button
-            type="button"
-            className="font-semibold text-accent-600 hover:text-accent-700"
-            onClick={() => switchMode(isRegister ? "login" : "register")}
-          >
-            {isRegister ? "Masuk" : "Daftar"}
-          </button>
-        </p>
       </section>
     </div>
   );

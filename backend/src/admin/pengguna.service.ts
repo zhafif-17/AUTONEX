@@ -59,6 +59,7 @@ export class PenggunaService {
             OR: [
               { nama: { contains: query.cari } },
               { email: { contains: query.cari } },
+              { nomorTelepon: { contains: query.cari } },
             ],
           }
         : {}),
@@ -120,7 +121,7 @@ export class PenggunaService {
     });
 
     this.logger.log(
-      `Admin ${aktor.email} mengubah peran ${pengguna.email} dari ${pengguna.role} menjadi ${peran}.`,
+      `Admin ${aktor.email || aktor.id} mengubah peran ${pengguna.email ?? pengguna.id} dari ${pengguna.role} menjadi ${peran}.`,
     );
 
     return hasil;
@@ -153,7 +154,7 @@ export class PenggunaService {
     });
 
     this.logger.log(
-      `Admin ${aktor.email} ${isActive ? "mengaktifkan" : "menonaktifkan"} akun ${pengguna.email}.`,
+      `Admin ${aktor.email || aktor.id} ${isActive ? "mengaktifkan" : "menonaktifkan"} akun ${pengguna.email ?? pengguna.id}.`,
     );
 
     return hasil;
@@ -271,7 +272,9 @@ export class PenggunaService {
       }),
     );
 
-    this.logger.log(`Admin ${aktor.email} menghapus akun ${pengguna.email}.`);
+    this.logger.log(
+      `Admin ${aktor.email || aktor.id} menghapus akun ${pengguna.email ?? pengguna.id}.`,
+    );
 
     return { dihapus: true, id: pengguna.id };
   }
