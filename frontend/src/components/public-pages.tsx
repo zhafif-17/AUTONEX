@@ -2458,13 +2458,23 @@ export function LoginPage() {
           />
           <span>
             Saya setuju dengan{" "}
-            <span className="font-semibold text-accent-600">
+            <Link
+              href="/syarat-dan-ketentuan"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-accent-600 underline-offset-4 hover:underline"
+            >
               Syarat dan Ketentuan
-            </span>{" "}
+            </Link>{" "}
             serta{" "}
-            <span className="font-semibold text-accent-600">
+            <Link
+              href="/kebijakan-privasi"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-accent-600 underline-offset-4 hover:underline"
+            >
               Kebijakan Privasi
-            </span>{" "}
+            </Link>{" "}
             dari AUTONEX
           </span>
         </label>

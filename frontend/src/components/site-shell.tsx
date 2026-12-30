@@ -388,38 +388,38 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 </div>
               </form>
               <div className="order-2 ml-auto flex shrink-0 items-center gap-0 sm:gap-2 lg:order-2">
-                {account ? (
-                  <>
-                    <Link
-                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-brand-600 transition-colors hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
-                      href={profilePath}
-                      title={`${account.name} (${roleLabel})`}
-                      aria-label="Profil"
-                    >
-                      <svg
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
-                        className="h-8 w-8 fill-current"
-                      >
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z" />
-                      </svg>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={logout}
-                      className="hidden min-h-11 items-center px-2 text-sm font-medium text-brand-400 hover:text-accent-600 sm:inline-flex"
-                    >
-                      Keluar
-                    </button>
-                  </>
-                ) : (
-                  <Link
-                    className="hidden min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 sm:inline-flex"
-                    href="/masuk"
+                <Link
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-brand-600 transition-colors hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+                  href={account ? profilePath : "/masuk"}
+                  title={
+                    account
+                      ? `${account.name} (${roleLabel})`
+                      : "Masuk atau daftar"
+                  }
+                  aria-label={account ? "Profil" : "Masuk atau daftar"}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    className="h-8 w-8 shrink-0 fill-current"
                   >
-                    Login/daftar
-                  </Link>
-                )}
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z" />
+                  </svg>
+                  {!account ? (
+                    <span className="hidden whitespace-nowrap sm:inline">
+                      Masuk/Daftar
+                    </span>
+                  ) : null}
+                </Link>
+                {account ? (
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className="hidden min-h-11 items-center px-2 text-sm font-medium text-brand-400 hover:text-accent-600 sm:inline-flex"
+                  >
+                    Keluar
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   aria-label="Buka menu"
@@ -466,9 +466,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
               className="hidden items-center justify-center gap-4 whitespace-nowrap lg:flex xl:gap-5"
               aria-label="Navigasi utama"
             >
-              {publicLinks.map((item) =>
-                renderPublicLink(item, "text-white"),
-              )}
+              {publicLinks.map((item) => renderPublicLink(item, "text-white"))}
               <Link
                 className={`min-h-11 content-center text-sm font-medium transition-colors hover:text-accent-200 ${pathname === simulatorLink.href ? "text-white" : "text-brand-100"}`}
                 href={simulatorLink.href}
@@ -538,7 +536,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   >
                     {item.label}
                     {item.href === "/chat" ? (
-                      <UnreadBadge count={unreadChatDisplay} className="ml-auto" />
+                      <UnreadBadge
+                        count={unreadChatDisplay}
+                        className="ml-auto"
+                      />
                     ) : null}
                   </Link>
                 ))}
