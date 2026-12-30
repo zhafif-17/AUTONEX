@@ -247,3 +247,31 @@ html body.swal2-toast-shown .swal2-container {
   margin: 0 8px 0 0;
   font-size: 9px;
 }
+
+/* Skeleton loading dengan shimmer untuk semua kondisi memuat halaman. */
+@keyframes autonex-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+.autonex-skeleton {
+  background-color: #e2e8f0;
+  background-image: linear-gradient(
+    90deg,
+    #e2e8f0 25%,
+    #f8fafc 50%,
+    #e2e8f0 75%
+  );
+  background-size: 200% 100%;
+  animation: autonex-shimmer 1.4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .autonex-skeleton {
+    animation: none;
+    background-image: none;
+    background-color: #e2e8f0;
+  }
+}

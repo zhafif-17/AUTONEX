@@ -40,6 +40,11 @@ import {
   Input,
   PageTitle,
 } from "@/components/ui";
+import {
+  AdminBrandsSkeleton,
+  AdminNewsletterSkeleton,
+  AdminUsersSkeleton,
+} from "@/components/skeletons";
 
 const roleLabel: Record<ApiPeran, string> = {
   BUYER: "Pembeli",
@@ -404,10 +409,7 @@ export function UsersAdminPage() {
         ) : null}
       </div>
       {loading ? (
-        <Card>
-          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
-          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
-        </Card>
+        <AdminUsersSkeleton />
       ) : error ? (
         <Card>
           <p className="text-sm text-amber-800">{error}</p>
@@ -889,10 +891,7 @@ export function BrandsAdminPage() {
         ) : null}
       </div>
       {loading ? (
-        <Card>
-          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
-          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
-        </Card>
+        <AdminBrandsSkeleton />
       ) : error ? (
         <Card>
           <p className="text-sm text-amber-800">{error}</p>
@@ -1219,10 +1218,7 @@ export function NewsletterAdminPage() {
           description="Pantau dan unduh daftar email pelanggan newsletter AUTONEX."
           className="mb-4"
         />
-        <Card>
-          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
-          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
-        </Card>
+        <AdminNewsletterSkeleton />
       </>
     );
   }
@@ -1336,10 +1332,7 @@ export function NewsletterAdminPage() {
         </div>
       </div>
       {loading ? (
-        <Card>
-          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
-          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
-        </Card>
+        <AdminNewsletterSkeleton />
       ) : error ? (
         <Card>
           <p className="text-sm text-amber-800">{error}</p>

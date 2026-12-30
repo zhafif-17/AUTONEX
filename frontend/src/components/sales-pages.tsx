@@ -25,6 +25,7 @@ import {
   PageTitle,
   Select,
 } from "@/components/ui";
+import { Skeleton, SkeletonRegion } from "@/components/skeletons";
 
 type CatalogTransmission = { id: number; name: string };
 type CatalogEngine = {
@@ -139,6 +140,24 @@ function VehicleDetailsFields({ prefix }: { prefix: string }) {
     };
   }, []);
 
+  if (catalogStatus === "loading") {
+    return (
+      <SkeletonRegion
+        label="Memuat data merek..."
+        className="grid gap-4 sm:grid-cols-2"
+      >
+        <div className="grid gap-1.5 text-sm font-medium text-brand-600">
+          <span aria-hidden="true">Merek Mobil</span>
+          <Skeleton className="h-11 w-full rounded-lg" />
+        </div>
+        <div className="grid gap-1.5 text-sm font-medium text-brand-600">
+          <span aria-hidden="true">Model Mobil</span>
+          <Skeleton className="h-11 w-full rounded-lg" />
+        </div>
+      </SkeletonRegion>
+    );
+  }
+
   function chooseModel(name: string) {
     setModel(name);
     setYear("");
@@ -171,11 +190,9 @@ function VehicleDetailsFields({ prefix }: { prefix: string }) {
         required
       >
         <option value="">
-          {catalogStatus === "loading"
-            ? "Memuat data merek"
-            : catalogStatus === "error"
-              ? "Data merek tidak tersedia"
-              : "Pilih merek"}
+          {catalogStatus === "error"
+            ? "Data merek tidak tersedia"
+            : "Pilih merek"}
         </option>
         {(catalog?.brands ?? []).map((item) => (
           <option key={item.id} value={item.name}>

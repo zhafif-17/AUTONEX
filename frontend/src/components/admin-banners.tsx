@@ -19,6 +19,7 @@ import {
   Input,
   PageTitle,
 } from "@/components/ui";
+import { BannersSkeleton } from "@/components/skeletons";
 
 type BannerForm = {
   image: string;
@@ -42,10 +43,7 @@ export function BannersAdminPage() {
           title="Kelola Banner Beranda"
           description="Tambah atau hapus banner yang tampil di bagian atas beranda."
         />
-        <Card>
-          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
-          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
-        </Card>
+        <BannersSkeleton />
       </>
     );
   }
@@ -365,10 +363,7 @@ function AdminBannersContent() {
       </div>
 
       {loading ? (
-        <Card>
-          <div className="h-5 w-1/2 animate-pulse rounded bg-brand-100" />
-          <div className="mt-3 h-5 w-1/3 animate-pulse rounded bg-brand-100" />
-        </Card>
+        <BannersSkeleton />
       ) : error ? (
         <Card>
           <p className="text-sm text-amber-800">{error}</p>

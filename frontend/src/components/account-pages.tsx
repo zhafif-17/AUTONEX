@@ -29,6 +29,13 @@ import {
   PageTitle,
   UnreadBadge,
 } from "@/components/ui";
+import {
+  ActivityRowsSkeleton,
+  ChatListSkeleton,
+  ChatRoomSkeleton,
+  ProfileFormSkeleton,
+  WishlistSkeleton,
+} from "@/components/skeletons";
 import { useAuth } from "@/components/auth-provider";
 
 export function WishlistPage() {
@@ -102,10 +109,7 @@ export function WishlistPage() {
         description="Daftar mobil yang Anda simpan."
       />
       {loading ? (
-        <Card>
-          <div className="h-5 w-1/2 animate-pulse rounded bg-brand-100" />
-          <div className="mt-3 h-5 w-1/3 animate-pulse rounded bg-brand-100" />
-        </Card>
+        <WishlistSkeleton />
       ) : error ? (
         <Card>
           <p className="text-sm text-amber-800">{error}</p>
@@ -264,10 +268,7 @@ export function ActivityPage() {
           </button>
         </div>
         {loading ? (
-          <div className="mt-4 space-y-3">
-            <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
-            <div className="h-5 w-1/2 animate-pulse rounded bg-brand-100" />
-          </div>
+          <ActivityRowsSkeleton />
         ) : error ? (
           <p className="mt-4 text-sm text-amber-800">{error}</p>
         ) : offers.length ? (
@@ -586,6 +587,9 @@ export function BuyerProfilePage() {
         title="Profil Saya"
         description="Perbarui nama dan nomor telepon pada akun Anda."
       />
+      {loading ? (
+        <ProfileFormSkeleton />
+      ) : (
       <Card className="max-w-2xl">
         <form className="grid gap-4" onSubmit={(e) => void submitProfile(e)}>
           <Input
@@ -596,7 +600,7 @@ export function BuyerProfilePage() {
             disabled={loading || saving}
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder={loading ? "Memuat..." : "Nama lengkap"}
+            placeholder="Nama lengkap"
           />
           <Input
             label="Nomor telepon"
@@ -612,7 +616,7 @@ export function BuyerProfilePage() {
             type="email"
             value={email}
             readOnly
-            placeholder={loading ? "Memuat..." : ""}
+            placeholder=""
           />
           <Button type="submit" disabled={loading || saving}>
             {saving ? "Menyimpan..." : "Simpan Profil"}
@@ -631,6 +635,7 @@ export function BuyerProfilePage() {
           </p>
         ) : null}
       </Card>
+      )}
     </>
   );
 }
@@ -691,10 +696,7 @@ export function ChatListPage() {
       />
       <Card>
         {loading ? (
-          <div className="space-y-3">
-            <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
-            <div className="h-5 w-1/2 animate-pulse rounded bg-brand-100" />
-          </div>
+          <ChatListSkeleton />
         ) : error ? (
           <div>
             <p className="text-sm text-amber-800">{error}</p>
@@ -889,11 +891,8 @@ export function ChatRoomPage({ conversationId }: { conversationId: string }) {
   if (loading) {
     return (
       <>
-        <PageTitle title="Ruang Chat" description="Memuat percakapan..." />
-        <Card key="chat-room-loading">
-          <div className="h-5 w-1/2 animate-pulse rounded bg-brand-100" />
-          <div className="mt-3 h-5 w-1/3 animate-pulse rounded bg-brand-100" />
-        </Card>
+        <PageTitle title="Ruang Chat" />
+        <ChatRoomSkeleton />
       </>
     );
   }

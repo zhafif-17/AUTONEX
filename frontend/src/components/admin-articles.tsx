@@ -39,6 +39,7 @@ import {
   Input,
   PageTitle,
 } from "@/components/ui";
+import { ArticlesSkeleton } from "@/components/skeletons";
 
 type SectionDraft = {
   heading: string;
@@ -124,10 +125,7 @@ export function ArticlesAdminPage() {
           title="Kelola Artikel & Panduan"
           description="Buat dan hapus artikel otomotif yang tampil di situs publik."
         />
-        <Card>
-          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
-          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
-        </Card>
+        <ArticlesSkeleton />
       </>
     );
   }
@@ -680,10 +678,7 @@ function AdminArticlesContent() {
       </div>
 
       {loading ? (
-        <Card>
-          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
-          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
-        </Card>
+        <ArticlesSkeleton />
       ) : error ? (
         <Card>
           <p className="text-sm text-amber-800">{error}</p>

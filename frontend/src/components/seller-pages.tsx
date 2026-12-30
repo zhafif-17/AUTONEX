@@ -39,6 +39,13 @@ import {
   PageTitle,
   Select,
 } from "@/components/ui";
+import {
+  LeadsSkeleton,
+  OffersSkeleton,
+  ProfileFormSkeleton,
+  SellerEditSkeleton,
+  SellerListingsSkeleton,
+} from "@/components/skeletons";
 
 function statusTone(status: string) {
   return status === "AKTIF" || status === "DITERIMA"
@@ -193,10 +200,7 @@ export function SellerListingsPage() {
         }
       />
       {loading ? (
-        <Card>
-          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
-          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
-        </Card>
+        <SellerListingsSkeleton />
       ) : error ? (
         <Card>
           <p className="text-sm text-amber-800">{error}</p>
@@ -1200,11 +1204,8 @@ export function EditListingPage({ id }: { id: string }) {
   if (loading) {
     return (
       <>
-        <PageTitle title="Edit Iklan" description="Memuat iklan..." />
-        <Card>
-          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
-          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
-        </Card>
+        <PageTitle title="Edit Iklan" className="mb-4" />
+        <SellerEditSkeleton />
       </>
     );
   }
@@ -1665,10 +1666,7 @@ export function LeadsPage() {
         description="Pembeli yang menghubungi, mengajukan penawaran, atau meminta test drive."
       />
       {loading ? (
-        <Card>
-          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
-          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
-        </Card>
+        <LeadsSkeleton />
       ) : error ? (
         <Card>
           <p className="text-sm text-amber-800">{error}</p>
@@ -1848,10 +1846,7 @@ export function IncomingOffersPage() {
         description="Tinjau penawaran untuk iklan Anda."
       />
       {loading ? (
-        <Card>
-          <div className="h-5 w-2/3 animate-pulse rounded bg-brand-100" />
-          <div className="mt-3 h-5 w-1/2 animate-pulse rounded bg-brand-100" />
-        </Card>
+        <OffersSkeleton />
       ) : error ? (
         <Card>
           <p className="text-sm text-amber-800">{error}</p>
@@ -2060,6 +2055,9 @@ export function SellerProfilePage() {
         title="Profil Penjual"
         description="Lengkapi informasi toko sebelum membuat iklan."
       />
+      {loading ? (
+        <ProfileFormSkeleton label="Memuat profil penjual..." />
+      ) : (
       <Card className="max-w-2xl">
         <form className="grid gap-4" onSubmit={(e) => void submitSellerProfile(e)}>
           <Input
@@ -2070,7 +2068,7 @@ export function SellerProfilePage() {
             maxLength={100}
             required
             disabled={loading || saving}
-            placeholder={loading ? "Memuat..." : "Dimas Motor Bekasi"}
+            placeholder="Dimas Motor Bekasi"
           />
           <Input
             label="Kota"
@@ -2080,7 +2078,7 @@ export function SellerProfilePage() {
             maxLength={100}
             required
             disabled={loading || saving}
-            placeholder={loading ? "Memuat..." : "Bekasi"}
+            placeholder="Bekasi"
           />
           <Input
             label="Nomor telepon"
@@ -2109,6 +2107,7 @@ export function SellerProfilePage() {
           </p>
         ) : null}
       </Card>
+      )}
     </>
   );
 }
